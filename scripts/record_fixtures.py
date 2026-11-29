@@ -11,6 +11,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py routes       the four route examples (D77): untrimmed submissions and pages
     record_fixtures.py headers      Lotus's 425 and F-4 (D78): each filing's index and SEC header
     record_fixtures.py lucid        Lucid Group (D79): its record, pages, S-1 index and SEC header
+    record_fixtures.py form25       the six Form 25s (D81): each index and raw primary document
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -25,6 +26,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+import record_form25 as form25
 import record_headers as headers
 import record_lucid as lucid
 import record_pairs as pairs
@@ -64,8 +66,8 @@ MAX_UNCOMMON_UNIT_CONCEPTS = 40
 MAX_NULL_FY_CONCEPTS = 25
 
 # The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and the routes,
-# headers and lucid recorders in their own modules.
-RECORDERS = ("routes", "headers", "lucid")
+# headers, lucid and form25 recorders in their own modules.
+RECORDERS = ("routes", "headers", "lucid", "form25")
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS)
 
 MANIFEST: list[dict[str, JsonValue]] = []
@@ -234,6 +236,12 @@ def _write_page(filename: str, page: dict[str, JsonValue], url: str) -> None:
     write_fixture(filename, page, url, trimmed=True, compact=True)
 
 
+def _committed(name: str) -> bytes | None:
+    """A committed fixture's exact bytes, or None: form25 checks its examples against them."""
+    path = FIXTURES_DIR / name
+    return path.read_bytes() if path.exists() else None
+
+
 def record_pair(transport: EdgarTransport, selector: str) -> None:
     pairs.record_untrimmed_pair(
         transport, *pairs.UNTRIMMED_PAIRS[selector], write_raw_fixture, _write_page
@@ -271,6 +279,10 @@ def main(argv: Sequence[str] = ()) -> None:
     elif selector == "lucid":
         written = lucid.record_lucid(
             transport, write_raw_fixture, lambda name: (FIXTURES_DIR / name).exists()
+        )
+    elif selector == "form25":
+        written = form25.record_form25(
+            transport, write_raw_fixture, lambda name: (FIXTURES_DIR / name).exists(), _committed
         )
     else:
         record_chunk6(transport)
