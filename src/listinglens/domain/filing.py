@@ -41,6 +41,19 @@ class FilingDocument(BaseModel):
     content: SourceText
 
 
+class RawDocument(BaseModel):
+    """One filing document's exact bytes as the SEC served them (D81), never decoded here: the
+    reader decides how to read them. Served bytes can differ between fetches, so nothing hashes a
+    live document."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    accession_no: AccessionNumber
+    document_name: str
+    url: str
+    content: bytes
+
+
 class HeaderParty(BaseModel):
     """A company a filing's SEC header names, as a filer or a subject: its CIK and the SIC the
     header assigns it as of that filing (D79), never its name."""

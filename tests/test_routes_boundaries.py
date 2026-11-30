@@ -84,6 +84,11 @@ def test_routes_imports_only_what_the_boundary_allows() -> None:
     }
     allowed = "from listinglens.issuer.models import IssuerStructure\nimport re\n"
     assert find_unapproved_imports(allowed) == set()
+    # D81: the readings arrive as domain data, so routes/ never imports the reader.
+    reader = "from listinglens.reader.form25 import read_form25\n"
+    assert find_unapproved_imports(reader) == {"listinglens.reader.form25"}
+    readings = "from listinglens.domain.removal import RemovalReading\n"
+    assert find_unapproved_imports(readings) == set()
 
 
 def test_routes_reads_no_clock_no_randomness_no_environment_and_prints_nothing() -> None:

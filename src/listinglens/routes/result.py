@@ -185,3 +185,11 @@ def candidate_set(why: Reason, entry: rg.Registration, steps: Sequence[Step]) ->
             for role, ref in roles
         ),
     )
+
+
+def no_entry(record: IssuerRecord, cutoff: date, filings: Sequence[FilingRef]) -> RouteResult:
+    """No entry in the record: only its exchange listing and how that ended, if any."""
+    listing = ev.listing_of(filings, None, entry=False)
+    end = ends(filings, listing, None if listing is None else listing.on)
+    steps = [*listed(listing), *ending(end)]
+    return build(record, cutoff, steps, closing(filings, listing, end), listing)

@@ -14,6 +14,9 @@ _EFTS_SEC_GOV = "https://efts.sec.gov"
 _NASDAQ_TRADER = "https://" + NASDAQ_TRADER_HOST
 
 _DOCUMENT_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+# An XML form's record names its rendering, xsl{style}/{name}, which EDGAR serves for every XML
+# form; the raw document is {name} (D81). Form-agnostic, so ingestion holds no form literal (D14).
+_RAW_DOCUMENT_PATTERN = re.compile(r"(?:xsl[A-Za-z0-9_]+/)?([A-Za-z0-9][A-Za-z0-9._-]*)")
 
 
 def submissions_url(cik: Cik) -> str:
@@ -69,6 +72,16 @@ def filing_document_url(cik: Cik, accession: AccessionNumber, filename: str) -> 
     url = f"{_WWW_SEC_GOV}/Archives/edgar/data/{cik.bare}/{accession.bare}/{filename}"
     assert_allowed(url)
     return url
+
+
+def raw_document_name(listed: str) -> str:
+    """The raw document behind a primary document the submissions record names: the name itself
+    when it is a plain file name, or the name after exactly one xsl{style}/ rendering prefix.
+    Anything else is refused: the name is filer-supplied and becomes a URL."""
+    match = _RAW_DOCUMENT_PATTERN.fullmatch(listed)
+    if match is None:
+        raise InputValidationError(field="primary_document", value=listed)
+    return match.group(1)
 
 
 def full_text_search_url(

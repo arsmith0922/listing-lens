@@ -5,17 +5,21 @@ recorded."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.filing import FilingHeader, FilingRef
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.issuer import FormerName, IssuerRecord
+from listinglens.domain.removal import RemovalReading
 from listinglens.issuer.build import build_issuer_structure
+from listinglens.reader.form25 import read_form25
 from listinglens.routes.classify import CounterpartyRecord, classify_route
 from listinglens.routes.models import RouteResult
 from listinglens.routes.spac import ipo_header_to_check
-from tests.conftest import RepositoryFactory
+from tests.conftest import EDGAR_FIXTURES_DIR, RepositoryFactory
+from tests.form25_oracles import ORACLES as FORM25_ORACLES
 from tests.issuer_support import RECORDED, record_of, record_with
 from tests.routes_support import HAND
 from tests.tools_stack import recorded_routes
@@ -65,11 +69,12 @@ def classify(
     cutoff: str,
     counterparty: CounterpartyRecord | None = None,
     ipo_header: FilingHeader | None = None,
+    readings: Sequence[RemovalReading] = (),
 ) -> RouteResult:
     """The classifier at the cutoff, with the issuer facts built at the same cutoff."""
     day = D(cutoff)
     facts = build_issuer_structure(record, day)
-    return classify_route(record, facts, day, counterparty, ipo_header)
+    return classify_route(record, facts, day, counterparty, ipo_header, readings)
 
 
 def run(
@@ -77,8 +82,9 @@ def run(
     stem: str,
     cutoff: str,
     counterparty: CounterpartyRecord | None = None,
+    readings: Sequence[RemovalReading] = (),
 ) -> RouteResult:
-    return classify(record_of(factory, stem), cutoff, counterparty)
+    return classify(record_of(factory, stem), cutoff, counterparty, readings=readings)
 
 
 def header_of(
@@ -89,14 +95,33 @@ def header_of(
     return repository.filing_header(company, accession)
 
 
-def run_as_served(factory: RepositoryFactory, stem: str, cutoff: str) -> RouteResult:
+def run_as_served(
+    factory: RepositoryFactory, stem: str, cutoff: str, readings: Sequence[RemovalReading] = ()
+) -> RouteResult:
     """The classifier as the tool will call it (D79): with the IPO header ipo_header_to_check
     names, fetched over the recorded routes, and with none when it names nothing."""
     record, day = record_of(factory, stem), D(cutoff)
     facts = build_issuer_structure(record, day)
     named = ipo_header_to_check(record, facts, day)
     header = None if named is None else header_of(factory, named.accession_no, record.cik)
-    return classify_route(record, facts, day, ipo_header=header)
+    return classify_route(record, facts, day, ipo_header=header, readings=readings)
+
+
+# Each company's recorded Form 25 that its delisted stage rests on (D81).
+FORM25 = {
+    "lucid": "lucid_25nse",
+    "lcaa": "lcaa_25nse",
+    "luckin": "luckin_25nse",
+    "puda": "puda_25nse",
+    "credit_suisse": "credit_suisse_25nse",
+}
+
+
+def reading_of(stem: str) -> RemovalReading:
+    """The company's recorded Form 25 as the reader reads it, from the recorded bytes."""
+    oracle = FORM25_ORACLES[FORM25[stem]]
+    body = (EDGAR_FIXTURES_DIR / oracle.fixture).read_bytes()
+    return read_form25(body, oracle.document, oracle.cik, oracle.accession)
 
 
 def counterparty(

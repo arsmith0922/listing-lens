@@ -45,6 +45,7 @@ EventKind = Literal[
     "deregistered",
     "counterparty_link",
     "listing_transferred",
+    "class_removed",
 ]
 Reason = Literal["offering_forms_alike", "blank_check_before_listing", "merger_partner_unknown"]
 Role = Literal[

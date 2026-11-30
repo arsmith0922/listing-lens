@@ -9,10 +9,12 @@ from listinglens.domain.filing import FilingHeader, FilingRef
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.pathway import Pathway
+from listinglens.domain.removal import RemovalReading
 from listinglens.issuer.models import IssuerStructure
 from listinglens.routes import events as ev
 from listinglens.routes import forms
 from listinglens.routes import registrations as rg
+from listinglens.routes import removals as rm
 from listinglens.routes import result as rs
 from listinglens.routes import spac as sp
 from listinglens.routes.models import (
@@ -20,9 +22,9 @@ from listinglens.routes.models import (
     Counterparty,
     Reason,
     RouteResult,
-    ShellMerger,
     SpacEvidence,
 )
+from listinglens.routes.shell import shell_route
 
 # The route as of a cutoff (D78), a pure function of the record, its issuer facts and the date,
 # decided in this order: a shell merger in a reporting company that is not a listed SPAC; a
@@ -212,57 +214,22 @@ def _merger(
     )
 
 
-def _reverse(
-    record: IssuerRecord,
-    facts: IssuerStructure,
-    cutoff: date,
-    filings: Sequence[FilingRef],
-    shell: ev.Shell,
-) -> RouteResult:
-    """A shell merger: the 8-K is the entry, and the shell's own registration and any listing that
-    ended before the merger only its history. With none in effect on the merger's day, the
-    company's listing is the first 8-A12B on or after that day, with its certification."""
-    day = shell.merger.filed_date
-    held = filings if ev.listed_on(filings, day) else [r for r in filings if r.filed_date >= day]
-    listing = ev.listing_of(held, None, entry=False)
-    end = rs.ends(filings, listing, day)
-    steps = [*rs.step("merger_completed", shell.merger), *rs.listed(listing), *rs.ending(end)]
-    statement = ev.first(
-        filings, lambda ref: ref.form_type in forms.OFFERING | forms.MERGER and ref.filed_date < day
-    )
-    part = ShellMerger(
-        merger=ev.cite(shell.merger),
-        items=shell.items,
-        reported_before=ev.cite(shell.before),
-        reported_after=None if shell.after is None else ev.cite(shell.after),
-        shell_registration=None if statement is None else ev.cite(statement),
-        successors=tuple(ev.cite(ref) for ref in filings if ref.form_type in forms.SUCCESSORS),
-        former_names=tuple(n for n in facts.former_names if day <= n.to_date <= cutoff),
-    )
-    pairs: list[rs.Pair] = [("shell_merger", shell.merger), *rs.closing(filings, listing, end)]
-    return rs.build(record, cutoff, steps, pairs, listing, route=Pathway.REVERSE_MERGER, shell=part)
-
-
-def _none(record: IssuerRecord, cutoff: date, filings: Sequence[FilingRef]) -> RouteResult:
-    """No entry in the record: only its exchange listing and how that ended, if any."""
-    listing = ev.listing_of(filings, None, entry=False)
-    end = rs.ends(filings, listing, None if listing is None else listing.on)
-    steps = [*rs.listed(listing), *rs.ending(end)]
-    return rs.build(record, cutoff, steps, rs.closing(filings, listing, end), listing)
-
-
 def classify_route(
     record: IssuerRecord,
     facts: IssuerStructure,
     cutoff: date,
     counterparty: CounterpartyRecord | None = None,
     ipo_header: FilingHeader | None = None,
+    readings: Sequence[RemovalReading] = (),
 ) -> RouteResult:
     """How the company entered, or is entering, the US public markets as of the cutoff. The IPO
-    header, when a caller supplies it, is the one ipo_header_to_check names (D79)."""
+    header, when a caller supplies it, is the one ipo_header_to_check names (D79). A Form 25 read
+    as a class removal (D81) is taken out of the filings the rules read and cited as
+    class_removed; every other Form 25 stays an end."""
     if facts.cik != record.cik or facts.cutoff != cutoff:
         raise InputValidationError(field="facts", value=f"{facts.cik.padded} {facts.cutoff}")
-    filings = ev.counted(record, cutoff)
+    counted = ev.counted(record, cutoff)
+    filings, removed = rm.split(counted, readings)
     regs = rg.registrations(filings)
     entry = rg.entry_of(regs)
     spac = sp.spac_evidence(record, facts, entry, ipo_header)
@@ -275,9 +242,12 @@ def classify_route(
         and listing.on is not None
     )
     if shell is not None and not listed_spac:
-        return _reverse(record, facts, cutoff, filings, shell)
-    if entry is None:
-        return _none(record, cutoff, filings)
-    if entry.kind == "merger":
-        return _merger(record, cutoff, filings, regs, entry, counterparty)
-    return _offering(record, cutoff, filings, regs, entry, spac)
+        found = shell_route(record, facts, cutoff, filings, shell)
+    elif entry is None:
+        found = rs.no_entry(record, cutoff, filings)
+    elif entry.kind == "merger":
+        found = _merger(record, cutoff, filings, regs, entry, counterparty)
+    else:
+        found = _offering(record, cutoff, filings, regs, entry, spac)
+    theirs = () if counterparty is None else ev.counted(counterparty.record, cutoff)
+    return rm.with_removals(found, removed, (*counted, *theirs))

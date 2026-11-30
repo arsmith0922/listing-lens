@@ -92,7 +92,9 @@ _VIEWS = {
         "exchange_certified, registered_without_exchange (a Form 8-A12G, never an exchange "
         "listing), merger_communication (a Form 425), merger_proxy, merger_completed, "
         "shell_merger, withdrawn, delisted, deregistered, counterparty_link (the company's first "
-        "Form 425 as the counterparty's record lists it), or listing_transferred: a Form 25 with "
+        "Form 425 as the counterparty's record lists it), class_removed (a Form 25 that removed "
+        "only warrants, units, rights, notes or preferred shares, so the listing did not end), or "
+        "listing_transferred: a Form 25 with "
         "a new 8-A12B filed within 10 days of it and that 8-A12B's certification, so the listing "
         "moved to another exchange and did not end.",
         "filing": "The filing, cited to the submissions record of the company that lists it.",

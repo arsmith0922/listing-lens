@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 
 from listinglens.domain.company import CompanyRef, ResolvedCompany
-from listinglens.domain.filing import FilingDocument, FilingHeader, FilingRef
+from listinglens.domain.filing import FilingDocument, FilingHeader, FilingRef, RawDocument
 from listinglens.domain.identifiers import AccessionNumber
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.profile import CompanyProfile
@@ -39,6 +39,11 @@ class IngestionService:
 
     def filing_header(self, company: ResolvedCompany, accession: AccessionNumber) -> FilingHeader:
         return self._repository.filing_header(company, accession)
+
+    def primary_document(
+        self, company: ResolvedCompany, accession: AccessionNumber, listed: str
+    ) -> RawDocument:
+        return self._repository.primary_document(company, accession, listed)
 
     def search(
         self,

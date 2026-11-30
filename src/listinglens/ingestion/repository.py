@@ -11,7 +11,13 @@ from listinglens.core.errors import (
     UndecodableDocument,
 )
 from listinglens.domain.company import CompanyRef, ResolvedCompany
-from listinglens.domain.filing import FilingDocument, FilingHeader, FilingRef, SourceText
+from listinglens.domain.filing import (
+    FilingDocument,
+    FilingHeader,
+    FilingRef,
+    RawDocument,
+    SourceText,
+)
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.profile import CompanyProfile
@@ -119,6 +125,23 @@ class EdgarRepository:
         url = endpoints.filing_document_url(company.cik, accession, name)
         no_header = FilingNotFound(identifier=name, identifier_kind="document")
         return parse_filing_header(self._get_ok(url, not_found=no_header).content, url, accession)
+
+    def primary_document(
+        self, company: ResolvedCompany, accession: AccessionNumber, listed: str
+    ) -> RawDocument:
+        """A filing's primary document as the submissions record names it (D81), fetched by that
+        name alone: one request under the company's own CIK, never the index. An XML form's raw
+        document is fetched, never its rendering. A name that cannot be one is MalformedPayload, a
+        404 is FilingNotFound, and the exact bytes are returned."""
+        try:
+            name = endpoints.raw_document_name(listed)
+            url = endpoints.filing_document_url(company.cik, accession, name)
+        except InputValidationError as exc:
+            source = endpoints.submissions_url(company.cik)
+            raise MalformedPayload(url=source, field="primaryDocument", detail=str(exc)) from exc
+        missing = FilingNotFound(identifier=name, identifier_kind="document")
+        content = self._get_ok(url, not_found=missing).content
+        return RawDocument(accession_no=accession, document_name=name, url=url, content=content)
 
     def _cik_for(self, ref: CompanyRef) -> Cik:
         if ref.cik is not None:
