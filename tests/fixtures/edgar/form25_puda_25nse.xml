@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<notificationOfRemoval>
+
+    <schemaVersion>X0203</schemaVersion>
+
+    <exchange>
+        <cik>0001143313</cik>
+        <entityName>NYSE Amex</entityName>
+    </exchange>
+
+    <issuer>
+        <cik>0001162747</cik>
+        <entityName>Puda Coal, Inc.</entityName>
+        <fileNumber>001-34459</fileNumber>
+        <address>
+            <street1>5100 N FEDERAL HWY # 409</street1>
+            <street2></street2>
+            <city>FT LAUDERDALE</city>
+            <stateOrCountryCode>FL</stateOrCountryCode>
+            <stateOrCountry>FLORIDA</stateOrCountry>
+            <zipCode>33308</zipCode>
+        </address>
+        <telephoneNumber>(954)493-8900</telephoneNumber>
+    </issuer>
+
+    <descriptionClassSecurity>Common Stock, $0.001 Par Value</descriptionClassSecurity>
+
+    <ruleProvision>17 CFR 240.12d2-2(b)</ruleProvision>
+
+    <signatureData>
+        <signatureName>Janice O'Neill</signatureName>
+        <signatureTitle>Senior Vice President, Corporate Compliance</signatureTitle>
+        <signatureDate>2011-09-12</signatureDate>
+    </signatureData>
+</notificationOfRemoval>

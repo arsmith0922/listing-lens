@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<notificationOfRemoval>
+
+    <schemaVersion>X0203</schemaVersion>
+
+    <exchange>
+        <cik>0001354457</cik>
+        <entityName>The Nasdaq Stock Market LLC</entityName>
+    </exchange>
+
+    <issuer>
+        <cik>0001767582</cik>
+        <entityName>Luckin Coffee Inc.</entityName>
+        <fileNumber>333-230977</fileNumber>
+        <address>
+            <street1>17F Block A, Tefang Portman Tower</street1>
+            <street2>No. 81 Zhanhong Road, Siming District</street2>
+            <city>Xiamen, Fujian</city>
+            <stateOrCountryCode>F4</stateOrCountryCode>
+            <stateOrCountry>CHINA</stateOrCountry>
+            <zipCode>361008</zipCode>
+        </address>
+        <telephoneNumber>86-186-0009-7592</telephoneNumber>
+    </issuer>
+
+    <descriptionClassSecurity>American Depositary Shares</descriptionClassSecurity>
+
+    <ruleProvision>17 CFR 240.12d2-2(b)</ruleProvision>
+
+    <signatureData>
+        <signatureName>Aravind Menon</signatureName>
+        <signatureTitle>Hearings Advisor</signatureTitle>
+        <signatureDate>2020-07-01</signatureDate>
+    </signatureData>
+</notificationOfRemoval>

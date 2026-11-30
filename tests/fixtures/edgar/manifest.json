@@ -376,5 +376,77 @@
     "file": "header_lucid_s1.html",
     "sha256": "18cf4dd9a7bc2b61a845c2225e8adda779be9c60eb8caf133c51f8f2700aa9a5",
     "url": "https://www.sec.gov/Archives/edgar/data/1811210/000110465920083464/0001104659-20-083464-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.563733+00:00",
+    "file": "archives_index_lucid_25.json",
+    "sha256": "d6895fc052991f045a3cc30b7823257a4e910b28c9e1b323ba328348820c3daf",
+    "url": "https://www.sec.gov/Archives/edgar/data/1811210/000110465921095409/index.json"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.564994+00:00",
+    "file": "form25_lucid_25.htm",
+    "sha256": "e231d557ac00923395e00ff147706e372fdcf63d580f1fa7baa2a74c8afdf7e3",
+    "url": "https://www.sec.gov/Archives/edgar/data/1811210/000110465921095409/tm2120294d7_25.htm"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.566008+00:00",
+    "file": "archives_index_lucid_25nse.json",
+    "sha256": "1e68a4ca93ca4e2a06a85cae9464a0c78f739bb176fa9e98d8faa655e028d452",
+    "url": "https://www.sec.gov/Archives/edgar/data/1811210/000135445721001150/index.json"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.567126+00:00",
+    "file": "form25_lucid_25nse.xml",
+    "sha256": "8b39c908b66abd03e1729eba52074a188e2fc2ce89a3392aadb38094a8db0b6f",
+    "url": "https://www.sec.gov/Archives/edgar/data/1811210/000135445721001150/primary_doc.xml"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.568355+00:00",
+    "file": "archives_index_lcaa_25nse.json",
+    "sha256": "3d479753c2acdfb507d5c788d04e6a329de58a445376e4ced4bc8d17ad2817fb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000135445724000106/index.json"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.572370+00:00",
+    "file": "form25_lcaa_25nse.xml",
+    "sha256": "94436f2d92a912fca6a9d04fdf435e93a54816660c50e89ee961fe0bc6716e56",
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000135445724000106/primary_doc.xml"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.574375+00:00",
+    "file": "archives_index_luckin_25nse.json",
+    "sha256": "eea98b6bde68b743b4a8fad6651058bd1d1b144dd4262667ed9dbe7fe6a34e83",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000135445720000301/index.json"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.576366+00:00",
+    "file": "form25_luckin_25nse.xml",
+    "sha256": "27248388bbc10479cee62ba168609bf70af8e3e61de0701d64f4a1e530a4e4de",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000135445720000301/primary_doc.xml"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.577372+00:00",
+    "file": "archives_index_puda_25nse.json",
+    "sha256": "fe8f9f6ebf27dd033bac97b3a5c48819c2ff3cf438c11c979e770e0bb3ad8aff",
+    "url": "https://www.sec.gov/Archives/edgar/data/1162747/000114331311000114/index.json"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.578369+00:00",
+    "file": "form25_puda_25nse.xml",
+    "sha256": "845ce4e003cd1770ae3bca9fb22e31c501edc6b9a3d766b3dcf399ba44d112c9",
+    "url": "https://www.sec.gov/Archives/edgar/data/1162747/000114331311000114/primary_doc.xml"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.579876+00:00",
+    "file": "archives_index_credit_suisse_25nse.json",
+    "sha256": "c745bd73938ad4f999382c31e80b87c9e629036ed6014cd2e366d9dddbe6e3eb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1053092/000114336223000495/index.json"
+  },
+  {
+    "fetched_at": "2026-11-29T21:13:55.581059+00:00",
+    "file": "form25_credit_suisse_25nse.xml",
+    "sha256": "d168c519de8800fbabc7f3a0e5b861a829dafc663e303f7182bcfc521e2d226d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1053092/000114336223000495/primary_doc.xml"
   }
 ]

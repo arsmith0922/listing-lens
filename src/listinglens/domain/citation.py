@@ -145,6 +145,10 @@ class TextLocator(BaseModel):
             raise InputValidationError(
                 field="char_span", value=f"{self.char_start}..{self.char_end}"
             )
+        if len(self.anchor_text) != self.char_end - self.char_start:  # D53's check, from D81
+            raise InputValidationError(
+                field="anchor_text", value=f"{len(self.anchor_text)} characters for the span"
+            )
         return self
 
 

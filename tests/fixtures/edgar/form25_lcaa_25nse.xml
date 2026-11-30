@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<notificationOfRemoval>
+
+    <schemaVersion>X0203</schemaVersion>
+
+    <exchange>
+        <cik>0001354457</cik>
+        <entityName>Nasdaq Stock Market LLC</entityName>
+    </exchange>
+
+    <issuer>
+        <cik>0001841024</cik>
+        <entityName>L Catterton Asia Acquisition Corp</entityName>
+        <fileNumber>001-40196</fileNumber>
+        <address>
+            <street1>8 Marina View</street1>
+            <street2>Asia Square Tower 1</street2>
+            <city>Oakland</city>
+            <stateOrCountryCode>CA</stateOrCountryCode>
+            <stateOrCountry>CALIFORNIA</stateOrCountry>
+            <zipCode>94612</zipCode>
+        </address>
+        <telephoneNumber>+91 88 2656 9000</telephoneNumber>
+    </issuer>
+
+    <descriptionClassSecurity>Class A Ordinary Shares, warrants, units</descriptionClassSecurity>
+
+    <ruleProvision>17 CFR 240.12d2-2(a)(3)</ruleProvision>
+
+    <signatureData>
+        <signatureName>Tara Petta</signatureName>
+        <signatureTitle>AVP</signatureTitle>
+        <signatureDate>2024-02-22</signatureDate>
+    </signatureData>
+</notificationOfRemoval>

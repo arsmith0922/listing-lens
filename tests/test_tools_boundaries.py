@@ -23,6 +23,7 @@ LOWER_LAYERS = (
     "margin",
     "issuer",
     "routes",
+    "reader",
 )
 UPWARD = ("listinglens.tools", "listinglens.server")
 SECOND_HTTP_STACK = ("httpx2", "httpcore2")
