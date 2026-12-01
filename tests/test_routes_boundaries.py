@@ -2,9 +2,10 @@
 listinglens.core, listinglens.domain, listinglens.issuer and itself, reads no clock, randomness or
 environment, and prints nothing. Its only form and 8-K item literals sit in routes/forms.py,
 matched on the exact path parts; ingestion holds none of them (D14); and outside routes/ only the
-tool projection and the tool service may import it, each matched on its exact path parts with
-sibling self-tests. D80 added both: the projection with its first commit (30a1d5c), the
-service with its second."""
+tool projection, the tool service and the flags layer may import it, each matched on its exact
+path parts with sibling self-tests. D80 added the first two: the projection with its first commit
+(30a1d5c), the service with its second. D82 added flags/, which imports only events, forms, models
+and removals (its own guard pins those four)."""
 
 from __future__ import annotations
 
@@ -41,6 +42,7 @@ IMPORTERS = (
     ("src", "listinglens", "tools", "project_route.py"),
     ("src", "listinglens", "tools", "service.py"),
 )
+FLAGS = ("src", "listinglens", "flags")  # every module in it, and no other package (D82)
 
 
 def find_unapproved_imports(text: str) -> set[str]:
@@ -62,8 +64,13 @@ def may_hold_forms(rel: str) -> bool:
     return PurePosixPath(rel).parts == FORMS_FILE
 
 
+def in_flags(rel: str) -> bool:
+    parts = PurePosixPath(rel).parts
+    return len(parts) > len(FLAGS) and parts[: len(FLAGS)] == FLAGS
+
+
 def may_import_routes(rel: str) -> bool:
-    return PurePosixPath(rel).parts in IMPORTERS
+    return PurePosixPath(rel).parts in IMPORTERS or in_flags(rel)
 
 
 def imports_routes(text: str) -> bool:
@@ -122,18 +129,19 @@ def test_ingestion_holds_none_of_the_route_forms_or_items() -> None:
     assert {rel: forms for rel, forms in held.items() if forms} == {}
 
 
-def test_only_the_tool_projection_and_service_may_import_routes() -> None:
+def test_only_the_tool_projection_service_and_flags_may_import_routes() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_routes(text)}
-    # Exactly the two D80 added: the tool projection and the tool service.
-    assert importers == {
+    # The two D80 added, the tool projection and the tool service, and flags/ (D82).
+    assert {rel for rel in importers if not in_flags(rel)} == {
         "src/listinglens/tools/project_route.py",
         "src/listinglens/tools/service.py",
     }
+    assert {rel for rel in importers if in_flags(rel)}
     assert all(may_import_routes(rel) for rel in importers)
     assert all(may_import_routes("/".join(parts)) for parts in IMPORTERS)
     for sibling in (
@@ -142,8 +150,12 @@ def test_only_the_tool_projection_and_service_may_import_routes() -> None:
         "src/listinglens/memo/service.py",
         "src/listinglens/tools/sub/service.py",
         "src/listinglens/routes_x.py",
+        "src/listinglens/flagsx/build.py",
+        "src/listinglens/flags",
+        "src/listinglens/memo/flags/build.py",
     ):
         assert not may_import_routes(sibling), sibling
+    assert may_import_routes("src/listinglens/flags/build.py")
     assert imports_routes("from listinglens.routes.classify import x\n")
     assert imports_routes("import listinglens.routes\n")
     assert not imports_routes("from listinglens.routesx import x\nimport listinglens.router\n")

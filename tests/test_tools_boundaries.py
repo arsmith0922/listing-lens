@@ -24,6 +24,7 @@ LOWER_LAYERS = (
     "issuer",
     "routes",
     "reader",
+    "flags",
 )
 UPWARD = ("listinglens.tools", "listinglens.server")
 SECOND_HTTP_STACK = ("httpx2", "httpcore2")
