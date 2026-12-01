@@ -15,6 +15,7 @@ from listinglens.core.errors import (
     UpstreamError,
 )
 from listinglens.domain.identifiers import Cik
+from listinglens.domain.removal import RemovalReading
 from listinglens.ingestion.endpoints import filing_directory_url
 from listinglens.routes.models import (
     CandidateSet,
@@ -27,6 +28,7 @@ from listinglens.routes.models import (
     SpacEvidence,
 )
 from listinglens.tools.echo import CompanyEcho
+from listinglens.tools.models_removal import Form25LookupView, Form25Status
 from listinglens.tools.models_route import (
     ClassifyPathwayResult,
     CounterpartyLookupView,
@@ -45,6 +47,7 @@ from listinglens.tools.models_route import (
     SpacEvidenceView,
 )
 from listinglens.tools.models_structure import FormerNameView, SecRecordCitationView
+from listinglens.tools.project_removal import form25_view
 
 # The route layer's answer as the tool shows it (D80): each field copied from the RouteResult,
 # never recomputed, every filing cited to the record that lists it, and what each SEC header
@@ -73,6 +76,16 @@ class Lookup(NamedTuple):
 
 
 NOT_NEEDED: Final = Lookup()
+
+
+class Form25Lookup(NamedTuple):
+    """What was done with one Form 25 the delisted stage rested on (D81): the filing, the status,
+    the reading when read, and the failure when unavailable, if one of the seven."""
+
+    filing: CitedFiling
+    status: Form25Status
+    reading: RemovalReading | None = None
+    error: IngestionError | None = None
 
 
 def cite(filing: CitedFiling) -> SecRecordCitationView:
@@ -194,8 +207,17 @@ def counterparty_lookup_view(lookup: Lookup) -> CounterpartyLookupView:
     )
 
 
+def form25_lookup_view(lookup: Form25Lookup) -> Form25LookupView:
+    return form25_view(cite(lookup.filing), lookup.status, lookup.reading, _failure(lookup.error))
+
+
 def route_result(
-    company: CompanyEcho, today: date, result: RouteResult, ipo: Lookup, party: Lookup
+    company: CompanyEcho,
+    today: date,
+    result: RouteResult,
+    ipo: Lookup,
+    party: Lookup,
+    form25: Sequence[Form25Lookup] = (),
 ) -> ClassifyPathwayResult:
     return ClassifyPathwayResult(
         company=company,
@@ -217,4 +239,5 @@ def route_result(
         shell=None if result.shell is None else _shell(result.shell),
         ipo_header_lookup=ipo_lookup_view(ipo),
         counterparty_lookup=counterparty_lookup_view(party),
+        form25_lookups=tuple(form25_lookup_view(lookup) for lookup in form25),
     )

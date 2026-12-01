@@ -15,6 +15,7 @@ from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.pathway import Pathway
 from listinglens.routes.models import CitedFiling, RouteResult
+from listinglens.routes.removals import removal_to_check
 from listinglens.tools.echo import CompanyEcho, echo_of
 from listinglens.tools.models_route import (
     ClassifyPathwayResult,
@@ -23,12 +24,22 @@ from listinglens.tools.models_route import (
     SpacEvidenceView,
 )
 from listinglens.tools.models_structure import SecRecordCitationView
-from listinglens.tools.project_route import NOT_NEEDED, Lookup, cite, route_result
+from listinglens.tools.project_route import NOT_NEEDED, Form25Lookup, Lookup, cite, route_result
 from tests.conftest import RepositoryFactory
 from tests.issuer_support import HAND, RECORDED
 from tests.route_tool_literals import COINBASE
 from tests.routes_oracle_support import at
-from tests.routes_records import D, classify, counterparty, hand, row, run, run_as_served
+from tests.routes_records import (
+    FORM25,
+    D,
+    classify,
+    counterparty,
+    hand,
+    reading_of,
+    row,
+    run,
+    run_as_served,
+)
 
 TODAY = "2026-10-31"  # the tool stack's day (tests/tools_stack.py)
 S1 = at("lucid", "0001104659-20-083464", "S-1", "2020-07-14")  # Lucid's IPO S-1
@@ -41,19 +52,31 @@ def echo(stem: str) -> CompanyEcho:
     return echo_of(ResolvedCompany(cik=cik, issuer_name=stem, ref=CompanyRef(cik=cik)))
 
 
+def form25_of(factory: RepositoryFactory, stem: str) -> tuple[Form25Lookup, ...]:
+    """The Form 25 the service reads for the company (D81): the one its delisted stage rests on,
+    read from the recorded bytes. Each recorded company has at most one."""
+    if stem not in FORM25:
+        return ()
+    named = removal_to_check(run_as_served(factory, stem, TODAY), ())
+    assert named is not None
+    return (Form25Lookup(named, "read", reading_of(stem)),)
+
+
 def served(factory: RepositoryFactory, stem: str) -> tuple[RouteResult, Lookup, Lookup]:
     """The route layer's answer on the tool day as the service will ask for it, and the lookups
-    it would make: Lucid's IPO header, Lotus's 425 header and L Catterton's record."""
+    it would make: Lucid's IPO header, the Form 25 readings, Lotus's 425 header and L Catterton's
+    record."""
     if stem == "lotus":
         found = run(factory, "lotus", TODAY, counterparty(factory, TODAY))
         return found, NOT_NEEDED, Lookup(T425, LCAA)
-    found = run_as_served(factory, stem, TODAY)
+    readings = [read.reading for read in form25_of(factory, stem) if read.reading is not None]
+    found = run_as_served(factory, stem, TODAY, readings)
     return found, Lookup(S1) if stem == "lucid" else NOT_NEEDED, NOT_NEEDED
 
 
 def projected(factory: RepositoryFactory, stem: str) -> ClassifyPathwayResult:
     found, ipo, party = served(factory, stem)
-    return route_result(echo(stem), D(TODAY), found, ipo, party)
+    return route_result(echo(stem), D(TODAY), found, ipo, party, form25_of(factory, stem))
 
 
 def test_coinbase_on_the_tool_day_projects_to_the_hand_written_result(
@@ -72,7 +95,7 @@ def test_lucid_shows_its_header_evidence_and_the_lookup_that_read_it(
     repository_factory: RepositoryFactory,
 ) -> None:
     result = projected(repository_factory, "lucid")
-    assert (result.route, result.stage) == (Pathway.DE_SPAC, "delisted")  # the warrants' 25-NSE
+    assert (result.route, result.stage) == (Pathway.DE_SPAC, "merger_completed")  # D81
     assert result.spac_evidence == SpacEvidenceView(
         cik="0001811210", sic="6770", as_of="cutoff", source="registration_header", filing=cite(S1)
     )

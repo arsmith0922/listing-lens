@@ -1,9 +1,8 @@
 """The boundary of reader/ (D53, D81). It is pure: it imports the standard library, pydantic,
 listinglens.core, listinglens.domain and itself, never an XML parser or a network module (its one
 parser is html.parser), reads no clock, randomness or environment, and prints nothing. It holds
-none of the route layer's form literals. Outside reader/ nothing imports it yet: D81's third
-commit makes the tool service its one importer, matched on its exact path parts with sibling
-self-tests."""
+none of the route layer's form literals. Outside reader/ only the tool service imports it (D81),
+matched on its exact path parts with sibling self-tests."""
 
 from __future__ import annotations
 
@@ -71,14 +70,15 @@ def test_reader_holds_none_of_the_route_layer_s_form_literals() -> None:
     assert {rel: forms for rel, forms in held.items() if forms} == {}
 
 
-def test_nothing_outside_reader_imports_it_yet() -> None:
+def test_only_the_tool_service_imports_the_reader() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
-    assert {rel for rel, text in outside if imports_reader(text)} == set()
-    # The one importer D81's third commit adds is the exact path, never a sibling.
+    importers = {rel for rel, text in outside if imports_reader(text)}
+    assert importers == {"src/listinglens/tools/service.py"}  # exactly D81's one importer
+    assert all(may_import_reader(rel) for rel in importers)
     assert all(may_import_reader("/".join(parts)) for parts in IMPORTERS)
     for sibling in (
         "src/listinglens/tools/service2.py",

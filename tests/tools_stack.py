@@ -58,6 +58,15 @@ HEADER_FILINGS = (
     ("lotus", "0001104659-23-109358", "lotus_f4"),
     ("lucid", "0001104659-20-083464", "lucid_s1"),
 )
+# The five recorded 25-NSEs (D81), each served at its raw XML under the company's own CIK, where
+# classify_pathway fetches the Form 25 its delisted stage rests on.
+FORM25_FILINGS = (
+    ("lucid", "0001354457-21-001150", "form25_lucid_25nse.xml"),
+    ("lcaa", "0001354457-24-000106", "form25_lcaa_25nse.xml"),
+    ("luckin", "0001354457-20-000301", "form25_luckin_25nse.xml"),
+    ("puda", "0001143313-11-000114", "form25_puda_25nse.xml"),
+    ("credit_suisse", "0001143362-23-000495", "form25_credit_suisse_25nse.xml"),
+)
 
 
 def _bytes(name: str) -> bytes:
@@ -90,7 +99,16 @@ def recorded_routes() -> dict[str, Route]:
     coinbase = Cik.parse(ROUTE_CIKS["coinbase"])
     for name in COINBASE_OVERFLOW:
         routes[submissions_overflow_url(coinbase, name)] = _bytes(name)
-    return routes | header_routes()
+    return routes | header_routes() | form25_routes()
+
+
+def form25_url(stem: str, accession: str) -> str:
+    cik = Cik.parse((CIKS | ROUTE_CIKS)[stem])
+    return filing_document_url(cik, AccessionNumber.parse(accession), "primary_doc.xml")
+
+
+def form25_routes() -> dict[str, Route]:
+    return {form25_url(stem, number): _bytes(name) for stem, number, name in FORM25_FILINGS}
 
 
 def header_routes() -> dict[str, Route]:

@@ -1,22 +1,28 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Final
 
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.filing import FilingHeader
+from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.profile import CompanyProfile
+from listinglens.domain.removal import RemovalReading
 from listinglens.extraction.service import ExtractionService
 from listinglens.ingestion.nasdaq_directory import NasdaqDirectoryRepository
 from listinglens.ingestion.service import IngestionService
 from listinglens.ingestion.throttle import Clock
 from listinglens.issuer.build import build_issuer_structure
+from listinglens.issuer.models import IssuerStructure
+from listinglens.reader.form25 import read_form25
 from listinglens.routes.classify import (
     CounterpartyRecord,
     classify_route,
     link_to_check,
     named_counterparty,
 )
-from listinglens.routes.models import CitedFiling
+from listinglens.routes.models import CitedFiling, RouteResult
+from listinglens.routes.removals import removal_to_check
 from listinglens.routes.spac import ipo_header_to_check
 from listinglens.standards.ruleset import Ruleset
 from listinglens.tools.args import (
@@ -40,13 +46,21 @@ from listinglens.tools.models_financials import ExtractFinancialsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
 from listinglens.tools.project_financials import filing_view, fiscal_year_view, snapshot_views
-from listinglens.tools.project_route import LOOKUP_FAILURES, NOT_NEEDED, Lookup, route_result
+from listinglens.tools.project_route import (
+    LOOKUP_FAILURES,
+    NOT_NEEDED,
+    Form25Lookup,
+    Lookup,
+    route_result,
+)
 from listinglens.tools.project_structure import structure_result
+
+FORM25_LIMIT: Final = 3  # Form 25 documents read in one classify_pathway call (D81)
 
 
 class ToolService:
-    """The six tools as plain methods (D46, D77, D80). Each takes a validated argument model and
-    returns a result model; none takes a price or a date, and today comes from the injected
+    """The six tools as plain methods (D46, D77, D80, D81). Each takes a validated argument model
+    and returns a result model; none takes a price or a date, and today comes from the injected
     clock in UTC. Nothing here recomputes what the engine measured."""
 
     def __init__(
@@ -133,20 +147,68 @@ class ToolService:
         return structure_result(echo_of(company), today, facts)
 
     def classify_pathway(self, args: ClassifyPathwayArgs) -> ClassifyPathwayResult:
-        """How the company entered, or is entering, the US public markets as of today (D80), with
-        at most one lookup: the IPO header ipo_header_to_check names, fetched first (D79), or the
-        SEC header of the 425 link_to_check names and the record of the company it names. The two
-        never both apply: the first needs an offering entry, the second a merger registration."""
+        """How the company entered, or is entering, the US public markets as of today (D80, D81),
+        in this order: the IPO header ipo_header_to_check names, which can change the delisted
+        stage through the absorbed-SPAC rule; then the Form 25s the delisted stage rests on, since
+        a class removal can change whether the counterparty is needed; then the SEC header of the
+        425 link_to_check names, asked of the result with every reading in place, and the record
+        of the company it names, which never changes which Form 25 sets the stage. The two header
+        lookups never both apply: the first needs an offering entry, the second a merger
+        registration, and a reading never changes the entry."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
         header, ipo = self._ipo_header(company, ipo_header_to_check(record, facts, today))
-        result = classify_route(record, facts, today, ipo_header=header)
+        result, readings, form25 = self._form25s(company, record, facts, today, header)
         given, party = self._counterparty(company, link_to_check(result), today)
         if given is not None:
-            result = classify_route(record, facts, today, given, header)
-        return route_result(echo_of(company), today, result, ipo, party)
+            result = classify_route(record, facts, today, given, header, readings)
+        return route_result(echo_of(company), today, result, ipo, party, form25)
+
+    def _form25s(
+        self,
+        company: ResolvedCompany,
+        record: IssuerRecord,
+        facts: IssuerStructure,
+        today: date,
+        header: FilingHeader | None,
+    ) -> tuple[RouteResult, list[RemovalReading], list[Form25Lookup]]:
+        """Each Form 25 removal_to_check names, read in filing order: a later one becomes the
+        delisted stage only once the one before it reads as a class removal. At most three are
+        fetched; a fourth is limit_reached and stays an end, as an unread Form 25 does."""
+        readings: list[RemovalReading] = []
+        lookups: list[Form25Lookup] = []
+        result = classify_route(record, facts, today, ipo_header=header)
+        while (
+            named := removal_to_check(result, {done.filing.accession_no for done in lookups})
+        ) is not None:
+            if len(lookups) == FORM25_LIMIT:
+                lookups.append(Form25Lookup(named, "limit_reached"))
+                break
+            lookup = self._form25(company, record, named)
+            lookups.append(lookup)
+            if lookup.reading is not None:
+                readings.append(lookup.reading)
+                result = classify_route(record, facts, today, ipo_header=header, readings=readings)
+        return result, readings, lookups
+
+    def _form25(
+        self, company: ResolvedCompany, record: IssuerRecord, named: CitedFiling
+    ) -> Form25Lookup:
+        """One Form 25's primary document, by the name the record gives: no_document when it names
+        none, unavailable on one of the seven caught failures (D80), and read otherwise."""
+        listed = next(
+            r.primary_document for r in record.filings if r.accession_no == named.accession_no
+        )
+        if listed is None:
+            return Form25Lookup(named, "no_document")
+        try:
+            raw = self._ingestion.primary_document(company, named.accession_no, listed)
+        except LOOKUP_FAILURES as error:
+            return Form25Lookup(named, "unavailable", error=error)
+        reading = read_form25(raw.content, raw.document_name, company.cik, named.accession_no)
+        return Form25Lookup(named, "read", reading)
 
     def _ipo_header(
         self, company: ResolvedCompany, named: CitedFiling | None

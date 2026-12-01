@@ -9,6 +9,7 @@ from listinglens.core.errors import InputValidationError
 from listinglens.domain.pathway import Pathway
 from listinglens.tools import route_text as t
 from listinglens.tools.echo import TOOL_CONFIG, ResultBase
+from listinglens.tools.models_removal import Form25LookupView
 from listinglens.tools.models_structure import FormerNameView, SecRecordCitationView
 
 # The result of classify_pathway (D80): the route layer's answer (D78, D79) as of today, every
@@ -219,6 +220,7 @@ class ClassifyPathwayResult(ResultBase):
     shell: ShellMergerView | None = Field(description=t.SHELL)
     ipo_header_lookup: IpoHeaderLookupView = Field(description=t.IPO_HEADER_LOOKUP)
     counterparty_lookup: CounterpartyLookupView = Field(description=t.COUNTERPARTY_LOOKUP)
+    form25_lookups: tuple[Form25LookupView, ...] = Field(description=t.FORM25_LOOKUPS)
 
     @model_validator(mode="after")
     def _cutoff_is_evaluated_on(self) -> ClassifyPathwayResult:

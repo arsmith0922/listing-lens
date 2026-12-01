@@ -32,7 +32,7 @@ CEILINGS = {
     # ceiling here is 80 KB; D46 records the difference as a decision for the architect.
     "check_standards (three tiers)": 80 * KB,
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
-    "classify_pathway": 12 * KB,  # D80: the twelve measure 1,005 (GE) to 8,590 (Luckin)
+    "classify_pathway": 12 * KB,  # D81: with every Form 25 read, 1,099 (GE) to 9,601 (Luckin)
 }
 
 

@@ -6,9 +6,10 @@ from typing import Final
 # word and compared with an independent copy in the tests. Plain ASCII.
 SCOPE_NOTE: Final = (
     "Routes and stages are read from the SEC's submissions records (form types, dates, file "
-    "numbers and 8-K items, and the company's SIC and former names) and, where needed, one SEC "
-    "filing header (CIKs and SIC codes only), and are not verified by ListingLens. This output is "
-    "a risk signal, not investment advice and not a recommendation to buy or sell any security."
+    "numbers and 8-K items, and the company's SIC and former names), where needed one SEC filing "
+    "header (CIKs and SIC codes only), and up to three Form 25s (the classes each removed and the "
+    "rule box it marks), and are not verified by ListingLens. This output is a risk signal, not "
+    "investment advice and not a recommendation to buy or sell any security."
 )
 
 # ClassifyPathwayResult
@@ -69,6 +70,12 @@ COUNTERPARTY_LOOKUP: Final = (
     "Whether the SEC header of the company's first Form 425 and the record of the company it "
     "names were needed, and if so whether they were read."
 )
+FORM25_LOOKUPS: Final = (
+    "Each Form 25 that would otherwise make the company delisted, in filing order. At most three "
+    "are fetched and read: a later one is looked up only after the one before it was read as a "
+    "class removal, and the next one after three shows as limit_reached, unread. Empty when none "
+    "would."
+)
 
 # RouteStageView
 STAGE_NAME: Final = (
@@ -77,9 +84,9 @@ STAGE_NAME: Final = (
     "exchange listing took effect. merger_pending: a merger was announced (the first Form 425 or "
     "merger proxy after the listing) or its registration took effect. merger_completed: the "
     "merger's 8-K was filed. withdrawn: the registration was withdrawn. delisted: a Form 25 or "
-    "25-NSE that is not an exchange transfer was filed on or after the day the listing took "
-    "effect; a Form 25 may remove only one class, such as warrants, and the record does not say "
-    "which. deregistered: a Form 15 or 15F was filed."
+    "25-NSE that is neither an exchange transfer nor a class removal was filed on or after the "
+    "day the listing took effect: it removed common stock, ordinary shares or ADSs, or its class "
+    "could not be read (form25_lookups says which). deregistered: a Form 15 or 15F was filed."
 )
 STAGE_ON: Final = (
     "The day the stage was reached: the filing date of the filing it rests on; for listed, the "

@@ -48,7 +48,7 @@ CEILINGS = {
 # shares for the four tools it calls. The eleven recorded companies measure at most 6,518.
 STRUCTURE_WIRE_CEILING = 14_000
 # classify_pathway's own ceiling (D80), kept out of CEILINGS for the same reason. Over the twelve
-# recorded companies it measures 2,174 (GE) to 18,330 bytes (Luckin).
+# recorded companies, with every Form 25 read (D81), it measures 2,364 (GE) to 20,480 (Luckin).
 ROUTE_WIRE_CEILING = 28_000
 LIMITS = {
     **CEILINGS,

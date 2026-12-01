@@ -34,10 +34,10 @@ COINBASE = {
     },
     "evaluated_on": "2026-10-31",
     "scope_note": "Routes and stages are read from the SEC's submissions records (form types, "
-    "dates, file numbers and 8-K items, and the company's SIC and former names) and, where "
-    "needed, one SEC filing header (CIKs and SIC codes only), and are not verified by "
-    "ListingLens. This output is a risk signal, not investment advice and not a recommendation "
-    "to buy or sell any security.",
+    "dates, file numbers and 8-K items, and the company's SIC and former names), where needed "
+    "one SEC filing header (CIKs and SIC codes only), and up to three Form 25s (the classes each "
+    "removed and the rule box it marks), and are not verified by ListingLens. This output is a "
+    "risk signal, not investment advice and not a recommendation to buy or sell any security.",
     "cutoff": "2026-10-31",
     "outcome": "candidates",
     "route": None,
@@ -109,4 +109,5 @@ COINBASE = {
         "named_cik": None,
         "error": None,
     },
+    "form25_lookups": [],  # Coinbase has no Form 25 (D81)
 }

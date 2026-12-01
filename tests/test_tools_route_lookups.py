@@ -24,9 +24,9 @@ from listinglens.tools.service import ToolService
 from tests.conftest import EDGAR_FIXTURES_DIR, RepositoryFactory, Route
 from tests.issuer_support import RECORDED
 from tests.routes_oracle_support import at
-from tests.routes_records import D, run
+from tests.routes_records import FORM25, D, reading_of, run
 from tests.test_tools_route_projection import TODAY, echo
-from tests.tools_stack import recorded_service
+from tests.tools_stack import form25_url, recorded_service
 
 LUCID, LOTUS, LCAA = (Cik.parse(RECORDED[stem]) for stem in ("lucid", "lotus", "lcaa"))
 S1 = AccessionNumber.parse("0001104659-20-083464")
@@ -48,14 +48,16 @@ def classify(
 
 
 def without(factory: RepositoryFactory, stem: str) -> dict[str, object]:
-    """The route layer's answer with no lookup evidence (D78's), as the view shows it, less the
-    company echo and the two lookups."""
-    view = route_result(echo(stem), D(TODAY), run(factory, stem, TODAY), NOT_NEEDED, NOT_NEEDED)
+    """The route layer's answer with no lookup evidence (D78's), and the Form 25 readings the
+    service still makes (D81), as the view shows it, less the company echo and the lookups."""
+    readings = [reading_of(stem)] if stem in FORM25 else []
+    found = run(factory, stem, TODAY, readings=readings)
+    view = route_result(echo(stem), D(TODAY), found, NOT_NEEDED, NOT_NEEDED)
     return _answer(view)
 
 
 def _answer(result: ClassifyPathwayResult) -> dict[str, object]:
-    skipped = ("company", "ipo_header_lookup", "counterparty_lookup")
+    skipped = ("company", "ipo_header_lookup", "counterparty_lookup", "form25_lookups")
     return {k: v for k, v in result.model_dump(mode="json").items() if k not in skipped}
 
 
@@ -82,10 +84,11 @@ def test_a_failed_ipo_header_is_answered_without_it_and_says_so(
     assert (lookup.status, lookup.filing, lookup.error) == ("unavailable", cite(S1_ROW), kind)
     assert result.counterparty_lookup.status == "not_needed"
     assert requested[0] == submissions_url(LUCID)
+    warrants = form25_url("lucid", "0001354457-21-001150")  # read next, without the header (D81)
     if asked is not None:
-        assert requested[1:] == asked
+        assert requested[1:] == [*asked, warrants]
     else:  # a 503 is retried, and every attempt asks for the index alone
-        assert len(requested) > 2 and set(requested[1:]) == {S1_INDEX}
+        assert len(requested) > 3 and set(requested[1:]) == {S1_INDEX, warrants}
 
 
 def test_a_failed_425_header_is_answered_without_it_and_says_so(

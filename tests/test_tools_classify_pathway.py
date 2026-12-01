@@ -28,16 +28,16 @@ from listinglens.tools.project_route import NOT_NEEDED, route_result
 from tests.conftest import RepositoryFactory
 from tests.issuer_support import RECORDED, record_of
 from tests.route_tool_literals import COINBASE
-from tests.routes_records import classify, hand, run, run_as_served
+from tests.routes_records import FORM25, classify, hand, run, run_as_served
 from tests.server_support import recorded_server, text_of
 from tests.test_routes_spac_evidence import LISTED, MERGER_ENTRY, TALK
 from tests.test_tools_route_projection import TODAY, echo, projected
-from tests.tools_stack import recorded_service
+from tests.tools_stack import form25_url, recorded_service
 
 LUCID, LOTUS, LCAA = (Cik.parse(RECORDED[stem]) for stem in ("lucid", "lotus", "lcaa"))
 S1 = AccessionNumber.parse("0001104659-20-083464")  # Lucid's IPO S-1
 A425 = AccessionNumber.parse("0001104659-23-008580")  # Lotus's first 425
-NEITHER = [stem for stem in RECORDED if stem not in ("lucid", "lotus")]
+NEITHER = [stem for stem in RECORDED if stem not in ("lucid", "lotus", *FORM25)]  # six (D81)
 # The days a recorded company's stage changes (D78, D79), besides the tool day and 2026-11-25.
 CUTOFFS = {
     "agmh": ("2018-03-01", "2018-04-17"),
@@ -69,8 +69,9 @@ def test_coinbase_on_the_tool_day_is_the_hand_written_result(tmp_path: Path) -> 
 def test_lucid_is_de_spac_through_its_ipo_header(tmp_path: Path) -> None:
     with recorded_service(tmp_path) as (service, routed, _):
         result = service.classify_pathway(ClassifyPathwayArgs(cik="1811210"))
-    assert routed.requested == [submissions_url(LUCID), *header_requests(LUCID, S1)]
-    assert (result.route, result.stage) == (Pathway.DE_SPAC, "delisted")
+    warrants = form25_url("lucid", "0001354457-21-001150")  # its warrants' 25-NSE (D81)
+    assert routed.requested == [submissions_url(LUCID), *header_requests(LUCID, S1), warrants]
+    assert (result.route, result.stage) == (Pathway.DE_SPAC, "merger_completed")
     assert result.spac_evidence is not None and result.spac_evidence.filing is not None
     assert result.spac_evidence.source == "registration_header"
     assert result.spac_evidence.filing.accession_no == S1.dashed
