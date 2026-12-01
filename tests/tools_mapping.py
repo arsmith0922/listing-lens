@@ -23,6 +23,7 @@ from listinglens.domain.profile import CompanyProfile
 from listinglens.issuer.models import IssuerStructure
 from listinglens.margin.nodes import BranchResult, RequirementResult, StandardResult
 from listinglens.margin.tier import Caveat, FinancialCaveat, TierResult, TranslatedFigure
+from tests.tools_mapping_flags import FLAGS_MAPPING
 from tests.tools_mapping_removals import REMOVAL_MAPPING
 from tests.tools_mapping_routes import ROUTE_MAPPING
 from tests.tools_mapping_rules import RULE_MAPPING, SELECTION
@@ -270,3 +271,4 @@ MAPPING: dict[type[BaseModel], dict[str, str]] = {
 MAPPING |= RULE_MAPPING
 MAPPING |= ROUTE_MAPPING
 MAPPING |= REMOVAL_MAPPING
+MAPPING |= FLAGS_MAPPING

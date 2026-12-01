@@ -243,8 +243,8 @@ PRIMARY_DOCUMENT: Final = (
 IPO_STATUS: Final = (
     "not_needed: the header could not change the answer (there is no offering entry, the record "
     "serves SIC 6770, or the record shows no listing with merger filings after it). read: it was "
-    "fetched and given to the classifier, and spac_evidence shows whether it decided. "
-    "unavailable: it could not be fetched or read, and the answer is given without it."
+    "fetched and given to the classifier; in classify_pathway, spac_evidence shows whether it "
+    "decided. unavailable: it could not be fetched or read, and the answer is given without it."
 )
 IPO_FILING: Final = (
     "The filing whose SEC header was asked for, the entry's first registration statement, or "

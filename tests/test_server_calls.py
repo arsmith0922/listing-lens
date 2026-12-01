@@ -20,6 +20,7 @@ from listinglens.tools.args import (
 from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
+from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
 from tests.server_support import Stack, recorded_opener, recorded_server
@@ -50,10 +51,14 @@ STRUCTURE_WIRE_CEILING = 14_000
 # classify_pathway's own ceiling (D80), kept out of CEILINGS for the same reason. Over the twelve
 # recorded companies, with every Form 25 read (D81), it measures 2,364 (GE) to 20,480 (Luckin).
 ROUTE_WIRE_CEILING = 28_000
+# list_red_flags' own ceiling (D82), for the same reason. Over the twelve recorded companies it
+# measures 6,424 (GE) to 24,156 (Trans American).
+FLAGS_WIRE_CEILING = 36_000
 LIMITS = {
     **CEILINGS,
     "get_issuer_structure": STRUCTURE_WIRE_CEILING,
     "classify_pathway": ROUTE_WIRE_CEILING,
+    "list_red_flags": FLAGS_WIRE_CEILING,
 }
 
 
@@ -273,4 +278,8 @@ async def test_no_result_exceeds_its_wire_ceiling(tmp_path: Path) -> None:
                 client, "classify_pathway", {"cik": cik}, ClassifyPathwayResult
             )
             sizes["classify_pathway"] = max(sizes["classify_pathway"], wire_bytes(text, structured))
+            text, structured = await call(
+                client, "list_red_flags", {"cik": cik}, ListRedFlagsResult
+            )
+            sizes["list_red_flags"] = max(sizes["list_red_flags"], wire_bytes(text, structured))
     assert {name: size for name, size in sizes.items() if size > LIMITS[name]} == {}, sizes

@@ -1,0 +1,87 @@
+"""list_red_flags' whole result for GE on the tool day, 2026-10-31 (D82), written by hand from the
+fixture JSON (submissions_ge.json and its two pages, each trimmed to 40 rows), never from the
+code: no flag kind, three 5.02s in the window (from 2023-11-01) and two before it, one comment
+letter of 2008, no annual report in the trimmed record, and nothing to look up."""
+
+from __future__ import annotations
+
+from tests.flags_texts import FLAGS_SCOPE_NOTE
+
+CIK = "0000040545"
+ARCHIVES = "https://www.sec.gov/Archives/edgar/data/40545/"
+HIGH = ("listing_notice", "non_reliance", "bankruptcy", "missed_annual_report")
+
+
+def filing(accession: str, form: str, filed: str) -> dict[str, object]:
+    return {
+        "kind": "sec_record", "cik": CIK, "record": "submissions", "field": "filing",
+        "accession_no": accession, "form_type": form, "filed_date": filed,
+        "index_url": ARCHIVES + accession.replace("-", "") + "/",
+    }  # fmt: skip
+
+
+def officer(accession: str, filed: str) -> dict[str, object]:
+    return {"filing": filing(accession, "8-K", filed), "matched": None, "matched_by": None}
+
+
+def kind(name: str, in_window: int = 0, before: int = 0, *cited: object) -> dict[str, object]:
+    return {
+        "kind": name,
+        "in_window": in_window,
+        "before_window": before,
+        "cited": list(cited),
+        "omitted": 0,
+    }
+
+
+GE = {
+    "company": {
+        "cik": CIK,
+        "issuer_name": "GENERAL ELECTRIC CO",
+        "resolved_from": {"kind": "cik", "value": CIK},
+    },
+    "evaluated_on": "2026-10-31",
+    "scope_note": FLAGS_SCOPE_NOTE,
+    "cutoff": "2026-10-31",
+    "window": {"first_day": "2023-11-01", "last_day": "2026-10-31"},
+    "flags": [],
+    "flag_counts": [
+        *(
+            {"kind": name, "severity": "high", "in_window": 0, "before_window": 0}
+            for name in (*HIGH, "exchange_struck_class")
+        ),
+        *(
+            {"kind": name, "severity": "medium", "in_window": 0, "before_window": 0}
+            for name in ("late_filing_notice", "auditor_change", "obligation_triggered")
+        ),
+    ],
+    "history": [],
+    "history_omitted": 0,
+    "context": [
+        kind(
+            "officer_change",
+            3,
+            2,  # 2018-12-10 and 2018-10-04
+            officer("0000040545-26-000059", "2026-09-22"),  # items 5.02, 8.01, 9.01
+            officer("0000040545-26-000039", "2026-06-11"),  # items 5.02, 9.01
+            officer("0000040545-26-000032", "2026-05-07"),  # items 5.02, 5.07
+        ),
+        kind("amended_periodic_report"),
+        kind("comment_letter", 0, 1),  # UPLOAD 0000000000-08-045982, 2008-09-12
+        kind("comment_response"),
+        kind("listing_notice_matched"),
+    ],
+    "deadlines": {
+        "status": "no_annual_report",
+        "side": None,
+        "fiscal_year_end": None,
+        "first_annual_report": None,
+        "latest_annual_report": None,
+        "cycle_changes": [],
+        "years_checked": 0,
+        "next_deadline": None,
+        "stopped_by": None,
+    },
+    "ipo_header_lookup": {"status": "not_needed", "filing": None, "error": None},
+    "form25_lookups": [],
+}

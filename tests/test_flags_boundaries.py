@@ -4,8 +4,9 @@ route layer (events, forms, models and removals) and itself, reads no clock, ran
 environment, and prints nothing. It reads no text: it never imports reader/ or ingestion/, and of
 a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class.
 Its form, item and box literals sit in flags/forms.py alone, matched on the exact path parts, and
-no other module of it holds one of the route layer's. Nothing outside flags/ imports it yet; the
-tool's commit adds the tool service and the flags projection."""
+no other module of it holds one of the route layer's. Outside flags/ only the tool service and
+the flags projection import it (D82), each matched on its exact path parts with sibling
+self-tests."""
 
 from __future__ import annotations
 
@@ -49,7 +50,10 @@ HELD = frozenset(
 )  # fmt: skip
 PACKAGE = ("src", "listinglens", "flags")
 FORMS_FILE = (*PACKAGE, "forms.py")
-IMPORTERS: tuple[tuple[str, ...], ...] = ()  # the tool's commit adds its service and projection
+IMPORTERS = (
+    ("src", "listinglens", "tools", "service.py"),
+    ("src", "listinglens", "tools", "project_flags.py"),
+)
 
 
 def find_unapproved_imports(text: str) -> set[str]:
@@ -97,6 +101,10 @@ def held(text: str) -> set[str]:
 
 def may_hold_forms(rel: str) -> bool:
     return PurePosixPath(rel).parts == FORMS_FILE
+
+
+def may_import_flags(rel: str) -> bool:
+    return PurePosixPath(rel).parts in IMPORTERS
 
 
 def imports_flags(text: str) -> bool:
@@ -166,11 +174,24 @@ def test_the_literals_sit_only_in_flags_forms() -> None:
         assert not may_hold_forms(sibling), sibling
 
 
-def test_nothing_outside_flags_imports_it_yet() -> None:
+def test_only_the_tool_service_and_the_flags_projection_import_it() -> None:
     outside = [
         (rel, text) for rel, text in _sources("src") if not rel.startswith("src/listinglens/flags/")
     ]
-    assert {rel for rel, text in outside if imports_flags(text)} == {"/".join(p) for p in IMPORTERS}
+    importers = {rel for rel, text in outside if imports_flags(text)}
+    assert importers == {
+        "src/listinglens/tools/service.py",
+        "src/listinglens/tools/project_flags.py",
+    }
+    assert all(may_import_flags(rel) for rel in importers)
+    for sibling in (
+        "src/listinglens/tools/project_flags2.py",
+        "src/listinglens/tools/models_flags.py",
+        "src/listinglens/tools/project_route.py",
+        "src/listinglens/memo/service.py",
+        "src/listinglens/tools/sub/service.py",
+    ):
+        assert not may_import_flags(sibling), sibling
     assert imports_flags("from listinglens.flags.build import red_flags\n")
     assert imports_flags("import listinglens.flags\n")
     assert not imports_flags("from listinglens.flagsx import x\nimport listinglens.flag\n")

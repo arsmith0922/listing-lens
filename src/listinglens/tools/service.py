@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Final
+from typing import Final, NamedTuple
 
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.filing import FilingHeader
@@ -9,6 +9,7 @@ from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.profile import CompanyProfile
 from listinglens.domain.removal import RemovalReading
 from listinglens.extraction.service import ExtractionService
+from listinglens.flags.build import red_flags
 from listinglens.ingestion.nasdaq_directory import NasdaqDirectoryRepository
 from listinglens.ingestion.service import IngestionService
 from listinglens.ingestion.throttle import Clock
@@ -32,6 +33,7 @@ from listinglens.tools.args import (
     ExtractFinancialsArgs,
     GetIssuerStructureArgs,
     ListFilingsArgs,
+    ListRedFlagsArgs,
     ResolveCompanyArgs,
     company_ref_of,
     form_matches,
@@ -43,9 +45,11 @@ from listinglens.tools.facts import load_snapshot
 from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
+from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
 from listinglens.tools.project_financials import filing_view, fiscal_year_view, snapshot_views
+from listinglens.tools.project_flags import flags_result
 from listinglens.tools.project_route import (
     LOOKUP_FAILURES,
     NOT_NEEDED,
@@ -55,13 +59,24 @@ from listinglens.tools.project_route import (
 )
 from listinglens.tools.project_structure import structure_result
 
-FORM25_LIMIT: Final = 3  # Form 25 documents read in one classify_pathway call (D81)
+FORM25_LIMIT: Final = 3  # Form 25 documents read in one call (D81)
+
+
+class Removals(NamedTuple):
+    """What the shared step found (D82): the IPO header and its lookup, the route as classified
+    with the header and every reading, the readings and the Form 25 lookups."""
+
+    header: FilingHeader | None
+    ipo: Lookup
+    result: RouteResult
+    readings: list[RemovalReading]
+    form25: list[Form25Lookup]
 
 
 class ToolService:
-    """The six tools as plain methods (D46, D77, D80, D81). Each takes a validated argument model
-    and returns a result model; none takes a price or a date, and today comes from the injected
-    clock in UTC. Nothing here recomputes what the engine measured."""
+    """The seven tools as plain methods (D46, D77, D80, D81, D82). Each takes a validated argument
+    model and returns a result model; none takes a price or a date, and today comes from the
+    injected clock in UTC. Nothing here recomputes what the engine measured."""
 
     def __init__(
         self,
@@ -148,23 +163,43 @@ class ToolService:
 
     def classify_pathway(self, args: ClassifyPathwayArgs) -> ClassifyPathwayResult:
         """How the company entered, or is entering, the US public markets as of today (D80, D81),
-        in this order: the IPO header ipo_header_to_check names, which can change the delisted
-        stage through the absorbed-SPAC rule; then the Form 25s the delisted stage rests on, since
-        a class removal can change whether the counterparty is needed; then the SEC header of the
-        425 link_to_check names, asked of the result with every reading in place, and the record
-        of the company it names, which never changes which Form 25 sets the stage. The two header
-        lookups never both apply: the first needs an offering entry, the second a merger
+        in this order: the shared step (the IPO header, then the Form 25s); then the SEC header of
+        the 425 link_to_check names, asked of the result with every reading in place, and the
+        record of the company it names, which never changes which Form 25 sets the stage. The two
+        header lookups never both apply: the first needs an offering entry, the second a merger
         registration, and a reading never changes the entry."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
-        header, ipo = self._ipo_header(company, ipo_header_to_check(record, facts, today))
-        result, readings, form25 = self._form25s(company, record, facts, today, header)
+        found = self._removals(company, record, facts, today)
+        result = found.result
         given, party = self._counterparty(company, link_to_check(result), today)
         if given is not None:
-            result = classify_route(record, facts, today, given, header, readings)
-        return route_result(echo_of(company), today, result, ipo, party, form25)
+            result = classify_route(record, facts, today, given, found.header, found.readings)
+        return route_result(echo_of(company), today, result, found.ipo, party, found.form25)
+
+    def list_red_flags(self, args: ListRedFlagsArgs) -> ListRedFlagsResult:
+        """The red flags in the company's own filings as of today (D82), from the record, its
+        issuer facts and the Form 25 readings of the shared step. The counterparty is never asked
+        for: it never changes which Form 25 is read."""
+        company = self._resolve(args)
+        today = today_utc(self._clock)
+        record = self._ingestion.issuer_record(company)
+        facts = build_issuer_structure(record, today)
+        found = self._removals(company, record, facts, today)
+        flags = red_flags(record, facts, today, found.readings)
+        return flags_result(echo_of(company), today, flags, found.ipo, found.form25)
+
+    def _removals(
+        self, company: ResolvedCompany, record: IssuerRecord, facts: IssuerStructure, today: date
+    ) -> Removals:
+        """The step classify_pathway and list_red_flags share (D82), so both read the same Form
+        25s: the IPO header ipo_header_to_check names, which can change the delisted stage
+        through the absorbed-SPAC rule, then the Form 25s the delisted stage rests on."""
+        header, ipo = self._ipo_header(company, ipo_header_to_check(record, facts, today))
+        result, readings, form25 = self._form25s(company, record, facts, today, header)
+        return Removals(header, ipo, result, readings, form25)
 
     def _form25s(
         self,

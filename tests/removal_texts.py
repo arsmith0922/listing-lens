@@ -23,9 +23,10 @@ _VIEWS = {
         "are counted in; null unless read.",
         "effect": "delisting: it removed common stock, ordinary shares or ADSs, alone or with "
         "other classes, so it is the company's delisting. class_removal: it removed only "
-        "warrants, units, rights, notes or preferred shares, so the stage stays where it was and "
-        "the filing shows as a class_removed event. not_read: its class could not be read, so it "
-        "counts as a delisting. Null unless read.",
+        "warrants, units, rights, notes or preferred shares, so it is not the company's "
+        "delisting: classify_pathway keeps the stage where it was and shows the filing as a "
+        "class_removed event, and list_red_flags flags it only when its box is 12d2-2(b). "
+        "not_read: its class could not be read, so it counts as a delisting. Null unless read.",
         "classes": "Each class of securities it names, in its order, with its kind and its "
         "quote; empty unless read.",
         "not_read": "Why a class could not be read, otherwise null. With effect delisting, it is "

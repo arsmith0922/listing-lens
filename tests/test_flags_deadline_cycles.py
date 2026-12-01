@@ -117,6 +117,21 @@ def test_of_two_reports_for_one_year_the_first_filed_counts() -> None:
     assert (facts.first, facts.checked) == (first.accession_no.dashed, 1)
 
 
+def test_of_two_reports_for_one_year_the_first_filed_decides_even_with_the_later_period() -> None:
+    """FY2021's reports within a week: the later period (12-31) filed first, on time; the earlier
+    period (12-28) filed after its deadline. The first filed is the year's report, so no miss."""
+    first = dated(2, "10-K", "2022-03-10", period="2021-12-31")
+    found = hand_flags(
+        dated(1, "10-K", "2021-03-01", period="2020-12-31"),
+        first,
+        dated(3, "10-K", "2022-05-15", period="2021-12-28"),
+        cutoff="2022-12-31",
+    )
+    assert found.flags == ()
+    facts = deadline_facts(found)
+    assert (facts.checked, facts.next) == (1, "2023-04-29")
+
+
 def test_years_with_no_report_inside_a_cycle_are_missed() -> None:
     """FY2017, then FY2020, with 8-Ks between: FY2018 and FY2019 never came, each citing FY2017's
     10-K; the record is not silent, so the walk goes on."""

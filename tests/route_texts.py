@@ -203,9 +203,9 @@ _VIEWS = {
     "IpoHeaderLookupView": {
         "status": "not_needed: the header could not change the answer (there is no offering "
         "entry, the record serves SIC 6770, or the record shows no listing with merger filings "
-        "after it). read: it was fetched and given to the classifier, and spac_evidence shows "
-        "whether it decided. unavailable: it could not be fetched or read, and the answer is "
-        "given without it.",
+        "after it). read: it was fetched and given to the classifier; in classify_pathway, "
+        "spac_evidence shows whether it decided. unavailable: it could not be fetched or read, "
+        "and the answer is given without it.",
         "filing": "The filing whose SEC header was asked for, the entry's first registration "
         "statement, or null when not_needed.",
         "error": _LOOKUP_ERROR,

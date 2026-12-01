@@ -237,9 +237,9 @@ def test_the_source_detector_sees_what_f_live_2_is(checks: ModuleType, tmp_path:
 
 def test_the_smoke_lists_every_published_tool(smoke: ModuleType) -> None:
     # The live smoke checks tools/list against its own list, so a tool left out would fail it
-    # live; here it is held to the approved tools offline (D80: six).
+    # live; here it is held to the approved tools offline (D82: seven).
     assert sorted(smoke.TOOLS) == sorted(DESCRIPTIONS)
-    assert len(smoke.TOOLS) == len(set(smoke.TOOLS)) == 6
+    assert len(smoke.TOOLS) == len(set(smoke.TOOLS)) == 7
 
 
 def test_the_smoke_covers_the_briefed_companies_once_each(smoke: ModuleType) -> None:

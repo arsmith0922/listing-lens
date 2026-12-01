@@ -76,6 +76,10 @@ class ClassifyPathwayArgs(CompanySelector):
     pass
 
 
+class ListRedFlagsArgs(CompanySelector):
+    pass
+
+
 class ListFilingsArgs(CompanySelector):
     forms: FormsArg = ()
     limit: LimitArg = DEFAULT_LIMIT

@@ -13,11 +13,13 @@ from listinglens.tools.args import (
     ExtractFinancialsArgs,
     GetIssuerStructureArgs,
     ListFilingsArgs,
+    ListRedFlagsArgs,
     ResolveCompanyArgs,
 )
 from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
+from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
 from tests.server_support import recorded_server
@@ -39,6 +41,7 @@ MODELS: dict[str, tuple[type[BaseModel], type[BaseModel]]] = {
     "check_standards": (CheckStandardsArgs, CheckStandardsResult),
     "get_issuer_structure": (GetIssuerStructureArgs, GetIssuerStructureResult),
     "classify_pathway": (ClassifyPathwayArgs, ClassifyPathwayResult),
+    "list_red_flags": (ListRedFlagsArgs, ListRedFlagsResult),
 }
 
 
@@ -54,7 +57,7 @@ async def test_the_server_names_itself_and_carries_the_approved_instructions(
 
 
 @pytest.mark.anyio
-async def test_exactly_the_six_tools_are_published_with_the_approved_descriptions(
+async def test_exactly_the_seven_tools_are_published_with_the_approved_descriptions(
     tmp_path: Path,
 ) -> None:
     async with Client(recorded_server(tmp_path)) as client:

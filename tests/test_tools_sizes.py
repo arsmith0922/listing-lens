@@ -12,6 +12,7 @@ from listinglens.tools.args import (
     ExtractFinancialsArgs,
     GetIssuerStructureArgs,
     ListFilingsArgs,
+    ListRedFlagsArgs,
     ResolveCompanyArgs,
 )
 from listinglens.tools.service import ToolService
@@ -33,6 +34,7 @@ CEILINGS = {
     "check_standards (three tiers)": 80 * KB,
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
     "classify_pathway": 12 * KB,  # D81: with every Form 25 read, 1,099 (GE) to 9,601 (Luckin)
+    "list_red_flags": 16 * KB,  # D82: 2,996 (GE) to 11,281 (Trans American)
 }
 
 
@@ -53,6 +55,7 @@ CALLS: dict[str, Callable[[ToolService, str], BaseModel]] = {
     "check_standards (three tiers)": lambda s, c: _check(s, c, listing_type="initial"),
     "get_issuer_structure": lambda s, c: s.get_issuer_structure(GetIssuerStructureArgs(cik=c)),
     "classify_pathway": lambda s, c: s.classify_pathway(ClassifyPathwayArgs(cik=c)),
+    "list_red_flags": lambda s, c: s.list_red_flags(ListRedFlagsArgs(cik=c)),
 }
 
 
@@ -68,16 +71,17 @@ def test_no_result_is_larger_than_its_ceiling(tmp_path: Path, company: str) -> N
     assert over == {}, (company, sizes)
 
 
+@pytest.mark.parametrize("call", ["classify_pathway", "list_red_flags"])
 @pytest.mark.parametrize("company", list(ROUTE_CIKS))
-def test_classify_pathway_is_under_its_ceiling_for_the_route_examples(
-    tmp_path: Path, company: str
+def test_the_route_tools_are_under_their_ceilings_for_the_route_examples(
+    tmp_path: Path, company: str, call: str
 ) -> None:
-    # The five route examples have no companyfacts, so only classify_pathway is measured here;
-    # with the seven above, that is all twelve recorded companies (D80).
+    # The five route examples have no companyfacts, so only classify_pathway and list_red_flags
+    # are measured here; with the seven above, that is all twelve recorded companies (D80, D82).
     with recorded_service(tmp_path) as (service, _, _):
-        result = CALLS["classify_pathway"](service, str(ROUTE_CIKS[company]))
+        result = CALLS[call](service, str(ROUTE_CIKS[company]))
     size = len(result.model_dump_json().encode("utf-8"))
-    assert size <= CEILINGS["classify_pathway"], (company, size)
+    assert size <= CEILINGS[call], (company, size)
 
 
 def test_the_ceilings_cover_every_call() -> None:

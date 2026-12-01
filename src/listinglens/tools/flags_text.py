@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+from typing import Final
+
+# The scope note and the field texts of list_red_flags' result (D82), as approved word for word
+# and compared with an independent copy in the tests. Plain ASCII. The IPO header and Form 25
+# lookups are classify_pathway's own views, with their own texts (D80, D81).
+SCOPE_NOTE: Final = (
+    "Flags and context are read from the SEC's submissions record (form types, dates, report "
+    "periods and 8-K items), where needed one SEC filing header (CIKs and SIC codes only), and up "
+    "to three Form 25s (the classes each removed and the rule box it marks), and are not verified "
+    "by ListingLens. A flag is a cited filing worth reading, not a finding of wrongdoing. This "
+    "output is a risk signal, not investment advice and not a recommendation to buy or sell any "
+    "security."
+)
+
+# ListRedFlagsResult
+RESULT_SCOPE_NOTE: Final = "What the flags are read from, and what they are not."
+CUTOFF: Final = (
+    "Today in UTC, the last day read. Always equal to evaluated_on, because no tool takes a date."
+)
+WINDOW: Final = "The three years the flags are counted over."
+FLAGS: Final = "Every red flag dated in the window, newest first. Never capped."
+FLAG_COUNTS: Final = (
+    "Each of the eight flag kinds, in a fixed order, with its count in the window and before it, "
+    "zeros included. A zero means the kind was looked for and not found, except that a company "
+    "filing as a foreign issuer files no 8-Ks, so the 8-K kinds cannot appear for it; its "
+    "exchange notices come in 6-Ks, which are not read yet."
+)
+HISTORY: Final = (
+    "Flags dated before the window, newest first, at most ten; flag_counts counts every one. "
+    "Listed, never counted in the window."
+)
+HISTORY_OMITTED: Final = (
+    "How many flags before the window flag_counts counts but history does not cite."
+)
+CONTEXT: Final = (
+    "Each of the five context kinds, in a fixed order: filings counted and cited but never "
+    "flagged, because the record cannot tell a routine one from a warning."
+)
+DEADLINES: Final = (
+    "How the annual-report deadlines were checked; each one missed is a missed_annual_report flag."
+)
+IPO_HEADER_LOOKUP: Final = (
+    "The SEC header of the IPO registration statement, asked for only because it decides which "
+    "Form 25 is read, as in classify_pathway."
+)
+FORM25_LOOKUPS: Final = (
+    "Each Form 25 read, the same ones classify_pathway reads: the Form 25 that would otherwise "
+    "make the company delisted, in filing order. At most three are fetched and read, and the "
+    "next one after three shows as limit_reached, unread. One read as a class removal marked "
+    "12d2-2(b) is an exchange_struck_class flag; every other is either the company's delisting, "
+    "which is an outcome, or a routine class removal, and is never a flag. Empty when none would."
+)
+
+# FlagWindowView
+FIRST_DAY: Final = "The first day counted: the day after the cutoff's date three years earlier."
+LAST_DAY: Final = "The last day counted: the cutoff."
+
+# FlagView
+FLAG_KIND: Final = (
+    "listing_notice (8-K item 3.01: notice of delisting or failure to satisfy a continued listing "
+    "rule or standard, or transfer of listing; the item also covers routine notices, so read the "
+    "filing), non_reliance (item 4.02: issued financial statements can no longer be relied on), "
+    "bankruptcy (item 1.03: bankruptcy or receivership), missed_annual_report (no annual report "
+    "for a fiscal year by the most lenient deadline the rules allow; when the record then falls "
+    "silent, only that first missed year is flagged), exchange_struck_class (a Form 25 marked "
+    "12d2-2(b) that removed only a class other than the common equity), late_filing_notice (NT "
+    "10-K, NT 10-Q or NT 20-F), auditor_change (item 4.01: change in the certifying accountant) "
+    "or obligation_triggered (item 2.04: an event that accelerates or increases a financial "
+    "obligation)."
+)
+SEVERITY: Final = (
+    "high for listing_notice, non_reliance, bankruptcy, missed_annual_report and "
+    "exchange_struck_class; medium for late_filing_notice, auditor_change and "
+    "obligation_triggered. Fixed by kind; nothing is scored."
+)
+ON: Final = (
+    "The date the flag is counted by: its filing's date, or for missed_annual_report the "
+    "deadline that passed."
+)
+FLAG_FILING: Final = (
+    "The filing, cited to the company's submissions record; for missed_annual_report, the latest "
+    "annual report for a fiscal year before the one missed."
+)
+ITEM: Final = (
+    "The 8-K item for listing_notice, non_reliance, bankruptcy, auditor_change and "
+    "obligation_triggered, otherwise null. An 8-K with two of these items gives two flags."
+)
+PERIOD: Final = (
+    "For late_filing_notice, the period of the late report as the notice states it, or null; for "
+    "missed_annual_report, the end of the fiscal year missed; otherwise null."
+)
+REPORT: Final = (
+    "For missed_annual_report, the annual report for that fiscal year when it came after the "
+    "deadline and by the cutoff, and null when it had not come; otherwise null."
+)
+
+# FlagCountView
+COUNT_KIND: Final = "The flag kind, as in flags."
+COUNT_SEVERITY: Final = "Its fixed severity."
+IN_WINDOW: Final = "How many are dated in the window."
+BEFORE_WINDOW: Final = "How many are dated before it."
+
+# ContextKindView
+CONTEXT_KIND: Final = (
+    "officer_change (8-K item 5.02: a director or officer leaves, is appointed or is paid, and "
+    "the record does not say which), amended_periodic_report (10-K/A, 10-Q/A, 20-F/A, 40-F/A, "
+    "10KSB/A or 10QSB/A), comment_letter (an SEC staff comment letter, form UPLOAD), "
+    "comment_response (the company's reply, form CORRESP) or listing_notice_matched (an 8-K item "
+    "3.01 filed within ten days of an exchange transfer's Form 25, of a Form 25 read as a class "
+    "removal marked 12d2-2(a), or of the company's own delisting)."
+)
+CITED: Final = "The latest in the window, newest first, at most five."
+OMITTED: Final = "How many in the window are counted but not cited."
+
+# ContextEntryView
+ENTRY_FILING: Final = "The filing, cited to the company's submissions record."
+MATCHED: Final = (
+    "For listing_notice_matched, the Form 25 it was filed within ten days of; otherwise null."
+)
+MATCHED_BY: Final = (
+    "For listing_notice_matched: exchange_transfer, class_removal (marked 12d2-2(a)) or "
+    "own_delisting; otherwise null."
+)
+
+# DeadlinesView
+STATUS: Final = (
+    "computed: the deadlines were checked. no_annual_report: the record holds no annual report "
+    "by the cutoff, so none is checked. forty_f_filer: the company has filed a 40-F, whose "
+    "deadline is not computed. no_deciding_filing: the record does not show whether it files as "
+    "a domestic or a foreign issuer. Quarterly deadlines are never computed."
+)
+SIDE: Final = (
+    "The deadline used. domestic_forms: 90 days after the fiscal year end, the longest for a "
+    "10-K. foreign_issuer_forms: four months after it, or six for a fiscal year ending before "
+    "2011-12-15; a company that has filed both ways gets this one. Either way 15 days are added "
+    "for a late-filing notice (Rule 12b-25), whether or not one was filed, 45 days when the "
+    "deadline fell from 2020-03-01 to 2020-07-01 (the SEC's COVID-19 relief), and 14 days for "
+    "weekends, holidays and fiscal years of 52 or 53 weeks. A year is checked once its deadline "
+    "is before the cutoff. Null unless computed."
+)
+FISCAL_YEAR_END: Final = (
+    "The month and day the fiscal year ends, MM-DD, from the period of the latest annual report; "
+    "null unless computed."
+)
+FIRST_ANNUAL_REPORT: Final = (
+    "The first annual report (10-K, 10-K405, 10KSB, 10-KT or 20-F). Only fiscal years ending "
+    "after its period are checked, so it is never a miss itself. Null when there is none."
+)
+LATEST_ANNUAL_REPORT: Final = (
+    "The latest annual report filed by the cutoff; null when there is none."
+)
+CYCLE_CHANGES: Final = (
+    "Annual reports that changed the cycle: a transition report (10-KT) or one whose fiscal year "
+    "ends on another day. The change itself, and any later year of the old cycle, are not "
+    "checked."
+)
+YEARS_CHECKED: Final = (
+    "How many fiscal years were checked: those whose deadline is before the cutoff, up to the "
+    "one that stopped the checking."
+)
+NEXT_DEADLINE: Final = (
+    "The deadline of the next fiscal year not yet checked; null when stopped_by is set or when "
+    "the deadlines were not computed."
+)
+STOPPED_BY: Final = (
+    "Why no later deadline is checked, or null when nothing stops them. form_15: a Form 15 by "
+    "the cutoff; no deadline on or after its date is checked. record_silent: a fiscal year was "
+    "missed, its report had not come by the cutoff, and the record holds none of the company's "
+    "own filings after that deadline (a periodic report, an 8-K, a 6-K or a late-filing notice; "
+    "filings about it by others do not count), so that year is flagged and no later one is "
+    "checked. The record cannot tell a merger from a company that went dark. Silence is judged "
+    "as of the cutoff, so a company that files again is checked again."
+)
+
+# StopView
+STOP_KIND: Final = "form_15 or record_silent, as in stopped_by."
+STOP_FILING: Final = (
+    "For form_15, the Form 15; for record_silent, the company's last own filing by the cutoff. "
+    "Cited to the company's submissions record."
+)
