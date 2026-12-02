@@ -9,12 +9,13 @@ from listinglens.tools.models_removal import (
     LookupFailure,
     ProvisionView,
     QuoteView,
+    UnreadClassView,
 )
 from listinglens.tools.models_structure import SecRecordCitationView
 
-# A Form 25 lookup as the tool shows it (D81): every value copied from the reader's reading, never
-# recomputed. The filing arrives already cited, because only the route projection and the service
-# may import routes/ (D78), and nothing here imports the reader.
+# A Form 25 lookup as the tool shows it (D81, D83): every value copied from the reader's reading,
+# never recomputed. The filing arrives already cited, because only the route projection and the
+# service may import routes/ (D78), and nothing here imports the reader.
 
 
 def quote_view(quote: TextLocator) -> QuoteView:
@@ -44,6 +45,7 @@ def form25_view(
             text_rules=None,
             effect=None,
             classes=(),
+            unread=(),
             not_read=None,
             provision=None,
             error=error,
@@ -56,6 +58,10 @@ def form25_view(
         text_rules=reading.text_rules,
         effect=reading.effect,
         classes=tuple(ClassView(kind=c.kind, quote=quote_view(c.quote)) for c in reading.classes),
+        unread=tuple(
+            UnreadClassView(reason=u.reason, quote=None if u.quote is None else quote_view(u.quote))
+            for u in reading.unread
+        ),
         not_read=reading.not_read,
         provision=None
         if box is None

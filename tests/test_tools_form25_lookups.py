@@ -217,3 +217,45 @@ def test_the_ipo_header_decides_which_form_25_is_read(tmp_path: Path) -> None:
         ("delisting", late)
     ]
     assert (result.route, result.stage) == (Pathway.SPAC_IPO, "delisted")
+
+
+def _credit_suisse(tmp_path: Path, description: str) -> ClassifyPathwayResult:
+    """Credit Suisse's recorded 25-NSE served by hand with another class (D83)."""
+    body = (
+        '<?xml version="1.0"?>\n<notificationOfRemoval><descriptionClassSecurity>'
+        f"{description}</descriptionClassSecurity><ruleProvision>17 CFR 240.12d2-2(a)(2)"
+        "</ruleProvision></notificationOfRemoval>"
+    ).encode()
+    overrides: dict[str, Route] = {raw_url("credit_suisse", NUMBERS["credit_suisse"]): (200, body)}
+    result, _ = call(tmp_path, "credit_suisse", overrides)
+    return result
+
+
+def test_a_class_not_read_reaches_the_tool_with_its_quote_and_stays_an_end(tmp_path: Path) -> None:
+    result = _credit_suisse(tmp_path, "Gizmos")
+    lookup = result.form25_lookups[0]
+    assert (lookup.status, lookup.effect, lookup.not_read, lookup.classes) == (
+        "read",
+        "not_read",
+        "unknown_class",
+        (),
+    )
+    assert [(u.reason, u.quote and u.quote.anchor_text) for u in lookup.unread] == [
+        ("unknown_class", "Gizmos")
+    ]
+    assert result.stage == "delisted"
+
+
+def test_a_maturing_class_naming_no_kind_is_a_class_removal_through_the_tool(
+    tmp_path: Path,
+) -> None:
+    text = "Five-Year Contingent Protection Securities linked to the S&P 500 Index, maturing "
+    result = _credit_suisse(tmp_path, text.replace("&", "&amp;") + "September 30, 2008")
+    lookup = result.form25_lookups[0]
+    assert (lookup.effect, [c.kind for c in lookup.classes], lookup.unread) == (
+        "class_removal",
+        ["notes"],
+        (),
+    )
+    assert lookup.classes[0].quote.anchor_text == text + "September 30, 2008"
+    assert result.stage == "listed"

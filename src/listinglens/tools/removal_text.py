@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Final
 
-# The field texts of classify_pathway's Form 25 lookups (D81), as approved word for word and
+# The field texts of classify_pathway's Form 25 lookups (D81, D83), as approved word for word and
 # compared with an independent copy in the tests. Plain ASCII. The lookup's error text is
 # route_text.LOOKUP_ERROR, D80's.
 
@@ -33,12 +33,18 @@ EFFECT: Final = (
     "delisting. Null unless read."
 )
 CLASSES: Final = (
-    "Each class of securities it names, in its order, with its kind and its quote; empty unless "
-    "read."
+    "Each class of securities it names that was read, in its order, with its kind and its quote; "
+    "empty unless read. A class that could not be read is in unread."
+)
+UNREAD: Final = (
+    "Each class it names that could not be read, in its order, with its reason and its quote, so "
+    "its text can be checked; empty unless one could not be read. The first one's reason is "
+    "not_read."
 )
 NOT_READ: Final = (
-    "Why a class could not be read, otherwise null. With effect delisting, it is a class beside "
-    "the common equity and does not change the effect: not_text (not an HTML, text or XML "
+    "Why a class could not be read, otherwise null; when more than one could not, the first in "
+    "the form's order, and unread lists each with its quote. With effect delisting, it is a class "
+    "beside the common equity and does not change the effect: not_text (not an HTML, text or XML "
     "document, such as a scan), not_utf8, no_class_field (no description of the class in the "
     "form's place for it), unknown_class (a class of none of the known kinds), ambiguous_class "
     "(a class naming two kinds, such as common stock purchase warrants, or units that may be the "
@@ -55,9 +61,18 @@ PROVISION: Final = (
 # ClassView
 CLASS_KIND: Final = (
     "common_equity (common stock, common or ordinary shares, ADSs or ADRs), warrants, units, "
-    "rights, notes (notes, debentures or exchange-traded notes) or preferred."
+    "rights, notes (notes, debentures or exchange-traded notes, or a class whose description "
+    "names none of these kinds but states a maturity: maturing, matures, or due and a date or a "
+    "year) or preferred."
 )
 CLASS_QUOTE: Final = "The class as the form describes it."
+
+# UnreadClassView
+UNREAD_REASON: Final = "unknown_class, ambiguous_class or too_long, as not_read describes them."
+UNREAD_QUOTE: Final = (
+    "The class as the form describes it; null only for too_long, since a quote holds at most 300 "
+    "characters."
+)
 
 # ProvisionView
 PROVISION_BOX: Final = (

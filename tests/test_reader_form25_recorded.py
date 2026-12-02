@@ -57,6 +57,7 @@ def _expected(oracle: Oracle) -> RemovalReading:
             for kind, anchor in oracle.classes
         ),
         not_read=None,
+        unread=(),  # no recorded Form 25 names a class not read (D83)
         provision=ProvisionFound(provision=provision, quote=_quote(oracle, text, box, BOX_SECTION)),
     )
 

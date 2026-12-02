@@ -3,7 +3,13 @@ from __future__ import annotations
 from typing import Final
 
 from listinglens.domain.identifiers import AccessionNumber, Cik
-from listinglens.domain.removal import ClassFound, NotRead, ProvisionFound, RemovalReading
+from listinglens.domain.removal import (
+    ClassFound,
+    NotRead,
+    ProvisionFound,
+    RemovalReading,
+    UnreadClass,
+)
 from listinglens.reader import classes, form25_fields
 from listinglens.reader.normalize import TEXT_RULES, normalize
 from listinglens.reader.quotes import Where, locate
@@ -45,7 +51,7 @@ def read_form25(
     where = Where(cik, accession, document_name)
     region = form25_fields.xml_class(normalized) if xml else form25_fields.html_class(normalized)
     read: list[ClassFound] = []
-    unread: list[NotRead] = ["no_class_field"]
+    unread: list[UnreadClass] = []  # with no class read either, it is no_class_field
     if region is not None:
         read, unread = classes.read_classes(normalized, region, where)
     box = form25_fields.xml_box(normalized) if xml else form25_fields.html_box(normalized)
@@ -57,6 +63,7 @@ def read_form25(
         text_rules=TEXT_RULES,
         effect=effect,
         classes=tuple(read),
+        unread=tuple(unread),
         not_read=why,
         provision=None
         if box is None or quote is None

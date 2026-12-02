@@ -49,7 +49,7 @@ CEILINGS = {
 # shares for the four tools it calls. The eleven recorded companies measure at most 6,518.
 STRUCTURE_WIRE_CEILING = 14_000
 # classify_pathway's own ceiling (D80), kept out of CEILINGS for the same reason. Over the twelve
-# recorded companies, with every Form 25 read (D81), it measures 2,364 (GE) to 20,480 (Luckin).
+# recorded companies, with every Form 25 read (D81, D83), it measures 2,364 (GE) to 20,506 (Luckin).
 ROUTE_WIRE_CEILING = 28_000
 # list_red_flags' own ceiling (D82), for the same reason. Over the twelve recorded companies it
 # measures 6,424 (GE) to 24,156 (Trans American).

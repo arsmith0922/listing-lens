@@ -37,8 +37,17 @@ ROUTE_MODULES = frozenset(
     }
 )
 BANNED_STDLIB = ("socket", "urllib", "http", "ssl", "xml")
-TEXT = frozenset(
-    {"quote", "anchor_text", "classes", "document_name", "text_rules", "char_start", "char_end"}
+TEXT = frozenset(  # a reading's text, and since D83 the classes it could not read
+    {
+        "quote",
+        "anchor_text",
+        "classes",
+        "unread",
+        "document_name",
+        "text_rules",
+        "char_start",
+        "char_end",
+    }
 )
 HELD = frozenset(
     {
@@ -156,6 +165,7 @@ def test_flags_reads_no_text() -> None:
     assert {rel: text_reads(t) for rel, t in _sources(*PACKAGE) if text_reads(t)} == {}
     sample = "x = reading.classes[0].quote.anchor_text\ny = reading.provision.provision\n"
     assert text_reads(sample) == {"classes", "quote", "anchor_text"}
+    assert text_reads("z = reading.unread\n") == {"unread"}
 
 
 def test_the_literals_sit_only_in_flags_forms() -> None:

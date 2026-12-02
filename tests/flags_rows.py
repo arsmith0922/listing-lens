@@ -20,6 +20,7 @@ from listinglens.domain.removal import (
     ProvisionFound,
     RemovalReading,
     SecurityClass,
+    UnreadClass,
 )
 from listinglens.flags.build import red_flags
 from listinglens.flags.models import CONTEXT_KINDS, RedFlags
@@ -151,6 +152,7 @@ def hand_reading(
         if effect == "not_read"
         else (ClassFound(kind=kind, quote=_quote(accession, cik, label, text, 0)),)
     )
+    gizmos = UnreadClass(reason="unknown_class", quote=_quote(accession, cik, label, "Gizmos", 0))
     provision = None
     if box is not None:
         mark = f"17 CFR 240.{box}"
@@ -164,6 +166,7 @@ def hand_reading(
         classes=found,
         not_read="unknown_class" if effect == "not_read" else None,
         provision=provision,
+        unread=(gizmos,) if effect == "not_read" else (),
     )
 
 

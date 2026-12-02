@@ -43,7 +43,7 @@ WITHOUT_FORM25 = [stem for stem in RECORDED if stem not in FORM25]
 
 
 def reading(accession: AccessionNumber, effect: Effect, cik: Cik = HAND) -> RemovalReading:
-    """A hand-built reading: warrants, common stock or an unknown class, by its effect."""
+    """A hand-built reading: warrants, common stock or no class field, by its effect."""
     kind: SecurityClass = "warrants" if effect == "class_removal" else "common_equity"
     text = "Warrants" if effect == "class_removal" else "Common"
     quote = TextLocator(
@@ -62,7 +62,7 @@ def reading(accession: AccessionNumber, effect: Effect, cik: Cik = HAND) -> Remo
         text_rules="1",
         effect=effect,
         classes=found,
-        not_read="unknown_class" if effect == "not_read" else None,
+        not_read="no_class_field" if effect == "not_read" else None,
         provision=None,
     )
 

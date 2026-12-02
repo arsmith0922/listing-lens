@@ -1,6 +1,6 @@
-"""The field texts of classify_pathway's Form 25 lookups (D81), typed here a second time from the
-approved plan, with rulings 7, 8 and 9 (plain ASCII apostrophes), so a changed word in the source
-fails the comparison. They are deliberately not imported from the code under test."""
+"""The field texts of classify_pathway's Form 25 lookups (D81, D83), typed here a second time from
+the approved plans, with rulings 7, 8 and 9 (plain ASCII apostrophes), so a changed word in the
+source fails the comparison. They are deliberately not imported from the code under test."""
 
 from __future__ import annotations
 
@@ -27,10 +27,15 @@ _VIEWS = {
         "delisting: classify_pathway keeps the stage where it was and shows the filing as a "
         "class_removed event, and list_red_flags flags it only when its box is 12d2-2(b). "
         "not_read: its class could not be read, so it counts as a delisting. Null unless read.",
-        "classes": "Each class of securities it names, in its order, with its kind and its "
-        "quote; empty unless read.",
-        "not_read": "Why a class could not be read, otherwise null. With effect delisting, it is "
-        "a class beside the common equity and does not change the effect: not_text (not an "
+        "classes": "Each class of securities it names that was read, in its order, with its "
+        "kind and its quote; empty unless read. A class that could not be read is in unread.",
+        "unread": "Each class it names that could not be read, in its order, with its reason and "
+        "its quote, so its text can be checked; empty unless one could not be read. The first "
+        "one's reason is not_read.",
+        "not_read": "Why a class could not be read, otherwise null; when more than one could not, "
+        "the first in the form's order, and unread lists each with its quote. With effect "
+        "delisting, it is a class beside the common equity and does not change the effect: "
+        "not_text (not an "
         "HTML, text or XML document, such as a scan), not_utf8, no_class_field (no description "
         "of the class in the form's place for it), unknown_class (a class of none of the known "
         "kinds), ambiguous_class (a class naming two kinds, such as common stock purchase "
@@ -46,9 +51,15 @@ _VIEWS = {
     },
     "ClassView": {
         "kind": "common_equity (common stock, common or ordinary shares, ADSs or ADRs), "
-        "warrants, units, rights, notes (notes, debentures or exchange-traded notes) or "
-        "preferred.",
+        "warrants, units, rights, notes (notes, debentures or exchange-traded notes, or a class "
+        "whose description names none of these kinds but states a maturity: maturing, matures, "
+        "or due and a date or a year) or preferred.",
         "quote": "The class as the form describes it.",
+    },
+    "UnreadClassView": {
+        "reason": "unknown_class, ambiguous_class or too_long, as not_read describes them.",
+        "quote": "The class as the form describes it; null only for too_long, since a quote "
+        "holds at most 300 characters.",
     },
     "ProvisionView": {
         "provision": "The box marked, under Rule 12d2-2 (17 CFR 240.12d2-2): 12d2-2(a)(1), the "

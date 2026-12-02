@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from listinglens.domain.identifiers import AccessionNumber, Cik
-from listinglens.domain.removal import ClassFound, NotRead, SecurityClass
+from listinglens.domain.removal import ClassFound, ClassReason, SecurityClass, UnreadClass
 from listinglens.reader.classes import effect_of, head, kind_of, pieces, read_classes
 from listinglens.reader.normalize import normalize
 from listinglens.reader.quotes import Where
@@ -68,7 +68,9 @@ def test_each_kind_matches_whole_words_singular_or_plural_ignoring_case(
         ("Common " + "x" * 300, "too_long"),
     ],
 )
-def test_a_class_naming_two_kinds_or_none_or_too_long_is_not_read(text: str, why: NotRead) -> None:
+def test_a_class_naming_two_kinds_or_none_or_too_long_is_not_read(
+    text: str, why: ClassReason
+) -> None:
     assert kind_of(text) == (None, why)
 
 
@@ -144,7 +146,7 @@ def test_the_element_split_comes_before_the_comma_split() -> None:
     assert _pieces(markup) == ["Common Stock, $1 par", "Warrants, each for one share"]
 
 
-def _read(markup: str) -> tuple[list[ClassFound], list[NotRead]]:
+def _read(markup: str) -> tuple[list[ClassFound], list[UnreadClass]]:
     found = normalize(markup, xml=False)
     return read_classes(found, (0, len(found.text)), WHERE)
 
@@ -159,7 +161,7 @@ def test_a_class_beside_common_equity_that_cannot_be_read_keeps_the_delisting_an
 ):
     read, unread = _read("<p>Common Stock</p><p>Gizmos</p><p>Common Stock Purchase Warrants</p>")
     assert [c.kind for c in read] == ["common_equity"]
-    assert unread == ["unknown_class", "ambiguous_class"]
+    assert [u.reason for u in unread] == ["unknown_class", "ambiguous_class"]
     assert effect_of(read, unread) == ("delisting", "unknown_class")  # the first in order
 
 

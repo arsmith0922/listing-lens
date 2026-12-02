@@ -3,7 +3,14 @@ from __future__ import annotations
 import re
 from typing import Final
 
-from listinglens.domain.removal import ClassFound, Effect, NotRead, SecurityClass
+from listinglens.domain.removal import (
+    ClassFound,
+    ClassReason,
+    Effect,
+    NotRead,
+    SecurityClass,
+    UnreadClass,
+)
 from listinglens.reader.normalize import Normalized, Span, runs, strip
 from listinglens.reader.quotes import MAX_QUOTE, Where, locate
 
@@ -12,7 +19,8 @@ from listinglens.reader.quotes import MAX_QUOTE, Where, locate
 # of the words that start its terms; the head must name exactly one kind, matched on whole words,
 # singular or plural, ignoring case. Plain depositary shares, which can represent preferred
 # shares, name no kind; a head naming two kinds, such as common stock purchase warrants, is
-# ambiguous. Anything not read is never a guess.
+# ambiguous. A class whose text names no kind anywhere but states a maturity is debt, read as
+# notes (D83). Anything not read is never a guess.
 _I: Final = re.IGNORECASE
 KINDS: Final[tuple[tuple[SecurityClass, re.Pattern[str]], ...]] = (
     (
@@ -44,6 +52,14 @@ _EQUITY_UNITS_TEXT: Final = re.compile(
     r"partnership\s+interests?|beneficial\s+interests?)\b",
     _I,
 )
+# A maturity (D83): the whole word maturing or matures, or due, optionally followed by on, then a
+# month's name with a number or a four-digit year. "due to" and a month with no number are no date.
+_MONTH: Final = (
+    "(?:january|february|march|april|may|june|july|august|september|october|november|december)"
+)
+MATURITY: Final = re.compile(
+    rf"\b(?:maturing|matures)\b|\bdue\s+(?:on\s+)?(?:{_MONTH}\s+\d|\d{{4}}\b)", _I
+)
 SECTION: Final = "Description of class of securities"
 
 
@@ -60,7 +76,7 @@ def kinds(text: str) -> set[SecurityClass]:
     return {kind for kind, pattern in KINDS if pattern.search(named)}
 
 
-def kind_of(text: str) -> tuple[SecurityClass | None, NotRead | None]:
+def kind_of(text: str) -> tuple[SecurityClass | None, ClassReason | None]:
     """The class's kind, or why it cannot be read."""
     if len(text) > MAX_QUOTE:
         return None, "too_long"
@@ -71,7 +87,11 @@ def kind_of(text: str) -> tuple[SecurityClass | None, NotRead | None]:
         return None, "ambiguous_class"  # units that may be the company's equity
     if len(named) == 1:
         return next(iter(named)), None
-    return None, "ambiguous_class" if named else "unknown_class"
+    if named:
+        return None, "ambiguous_class"
+    if not any(pattern.search(text) for _, pattern in KINDS) and MATURITY.search(text):
+        return "notes", None  # no kind anywhere, and a maturity: debt (D83)
+    return None, "unknown_class"
 
 
 def _split(text: str, span: Span, marks: str) -> list[Span]:
@@ -107,25 +127,26 @@ def pieces(normalized: Normalized, region: Span) -> list[Span]:
 
 def read_classes(
     normalized: Normalized, region: Span, where: Where
-) -> tuple[list[ClassFound], list[NotRead]]:
-    """Each class read, with its quote, and the reason for each class that could not be."""
+) -> tuple[list[ClassFound], list[UnreadClass]]:
+    """Each class read, with its quote, and each class that could not be, with its reason and its
+    quote; a quote is missing only past 300 characters, so only for too_long."""
     read: list[ClassFound] = []
-    unread: list[NotRead] = []
+    unread: list[UnreadClass] = []
     for start, end in pieces(normalized, region):
         kind, why = kind_of(normalized.text[start:end])
         quote = locate(normalized.text, start, end, where, SECTION)
         if kind is None or quote is None:  # a piece is stripped and at most 300 characters here
-            unread.append(why or "too_long")
+            unread.append(UnreadClass(reason=why or "too_long", quote=quote))
             continue
         read.append(ClassFound(kind=kind, quote=quote))
     return read, unread
 
 
-def effect_of(read: list[ClassFound], unread: list[NotRead]) -> tuple[Effect, NotRead | None]:
+def effect_of(read: list[ClassFound], unread: list[UnreadClass]) -> tuple[Effect, NotRead | None]:
     """Common equity, alone or among other classes, makes it the company's delisting, and the
     first class not read beside it is still named; otherwise a class not read makes it not_read;
     otherwise it is a class removal."""
-    first = unread[0] if unread else None
+    first = unread[0].reason if unread else None
     if any(found.kind == "common_equity" for found in read):
         return "delisting", first
     if first is not None:
