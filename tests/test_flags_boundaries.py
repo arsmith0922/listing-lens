@@ -3,7 +3,8 @@ module), pydantic, listinglens.core, listinglens.domain, listinglens.issuer, fou
 route layer (events, forms, models and removals) and itself, reads no clock, randomness or
 environment, and prints nothing. It reads no text: it never imports reader/ or ingestion/, and of
 a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class.
-Its form, item and box literals sit in flags/forms.py alone, matched on the exact path parts, and
+Its form, item and box literals, and the 6-K notice search's phrases (D84), sit in
+flags/forms.py alone, matched on the exact path parts, and
 no other module of it holds one of the route layer's. Outside flags/ only the tool service and
 the flags projection import it (D82), each matched on its exact path parts with sibling
 self-tests."""
@@ -54,7 +55,13 @@ HELD = frozenset(
         "3.01", "4.02", "1.03", "4.01", "2.04", "5.02", "NT 10-K", "NT 10-Q", "NT 20-F",
         "10-K/A", "10-Q/A", "20-F/A", "40-F/A", "10KSB/A", "10QSB/A", "UPLOAD", "CORRESP",
         "10-K", "10-K405", "10KSB", "20-F", "10-KT", "40-F", "6-K", "12d2-2(b)", "12d2-2(a)(1)",
-        "12d2-2(a)(2)", "12d2-2(a)(3)", "12d2-2(a)(4)",
+        "12d2-2(a)(2)", "12d2-2(a)(3)", "12d2-2(a)(4)", "EX-99",
+        # the 6-K notice search's phrases (D84)
+        "minimum bid price", "Listing Qualifications", "Market Value of Publicly Held Shares",
+        "Staff Determination", "delisting determination", "Hearings Panel",
+        "continued listing requirement", "continued listing standard",
+        "continued listing standards", "regained compliance", "Section 802.01B",
+        "Section 802.01C", "Section 802.01E", "Section 1003", "Section 1007", "Section 1009",
     }
 )  # fmt: skip
 PACKAGE = ("src", "listinglens", "flags")

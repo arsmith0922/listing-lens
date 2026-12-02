@@ -23,7 +23,29 @@ COMMENT_RESPONSE: Final = "CORRESP"  # the company's response
 ANNUAL: Final = frozenset({"10-K", "10-K405", "10KSB", "20-F"})  # an /A never counts
 TRANSITION: Final = frozenset({"10-KT"})
 FORTY_F: Final = "40-F"  # its deadline is not computed
-FOREIGN_CURRENT: Final = "6-K"
+FOREIGN_CURRENT: Final = "6-K"  # also the one form the 6-K notice search asks for (D84)
+PRESS_RELEASE: Final = "EX-99"  # a 6-K's press release exhibit, EX-99 or EX-99.n
+# The phrases a 6-K notice search asks for, each quoted and joined by OR (D84): Nasdaq's, NYSE's
+# (Section 802.01), NYSE American's (Sections 1003, 1007 and 1009) and the wording all three use.
+# EFTS matches whole tokens, so a plural, a section's letter or an apostrophe needs its own phrase.
+NOTICE_PHRASES: Final = (
+    "minimum bid price",
+    "Listing Qualifications",
+    "Market Value of Publicly Held Shares",
+    "Staff Determination",
+    "delisting determination",
+    "Hearings Panel",
+    "continued listing requirement",
+    "continued listing standard",
+    "continued listing standards",
+    "regained compliance",
+    "Section 802.01B",
+    "Section 802.01C",
+    "Section 802.01E",
+    "Section 1003",
+    "Section 1007",
+    "Section 1009",
+)
 # The company's own filings, whose absence after a missed deadline is the record falling silent:
 # its periodic, annual and transition reports, its 8-Ks and 6-Ks, and its late-filing notices.
 # Filings about it by others (a Schedule 13D or 13G, a Form 144, Forms 3 to 5, a 25-NSE) are not.

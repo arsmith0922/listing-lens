@@ -1,12 +1,23 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import date
 
 import pytest
+from pydantic import ValidationError
 
-from listinglens.core.errors import MalformedPayload, OutsideFullTextCoverage, UpstreamError
+from listinglens.core.errors import (
+    InputValidationError,
+    MalformedPayload,
+    OutsideFullTextCoverage,
+    UpstreamError,
+)
+from listinglens.domain.identifiers import Cik
+from listinglens.domain.search import FullTextHit
 from listinglens.ingestion import endpoints
+from listinglens.ingestion.payloads.search import SearchResponse
+from listinglens.ingestion.search_hits import project_hits
 from tests.conftest import Route, SearchRepositoryFactory
 from tests.efts_pages import hit, page
 
@@ -153,3 +164,114 @@ def test_non_json_body_is_malformed_payload(
     with pytest.raises(MalformedPayload) as excinfo:
         repo.search(QUERY)
     assert excinfo.value.url == _url(0)
+
+
+# D84: every matching document, for the companies given, up to a per-call window.
+CIK = Cik.parse(1935172)
+SIX_K = frozenset({"6-K"})
+COVER = hit(
+    1, adsh="0001213900-25-125474", name="ea0270769-6k_xiao1.htm", form="6-K", file_type="6-K"
+)
+EXHIBIT = hit(
+    2, adsh="0001213900-25-125474", name="ea027076901ex99-1_xiao1.htm", form="6-K",
+    file_type="EX-99.1",
+)  # fmt: skip
+
+
+def _doc_url(offset: int) -> str:
+    return endpoints.full_text_search_url(QUERY, forms=SIX_K, ciks=(CIK,), from_offset=offset)
+
+
+def test_search_documents_keeps_a_filing_s_cover_and_its_exhibit(
+    search_repository_factory: SearchRepositoryFactory,
+) -> None:
+    repo, routed = search_repository_factory({_doc_url(0): page([EXHIBIT, COVER], total=2)})
+    result = repo.search_documents(QUERY, forms=SIX_K, ciks=(CIK,), window=300)
+    assert [(h.accession.dashed, h.document_name, h.file_type) for h in result.hits] == [
+        ("0001213900-25-125474", "ea027076901ex99-1_xiao1.htm", "EX-99.1"),
+        ("0001213900-25-125474", "ea0270769-6k_xiao1.htm", "6-K"),
+    ]
+    assert (result.truncated, result.total) == (False, 2)
+    assert routed.requested == [_doc_url(0)]
+    assert "ciks=0001935172" in routed.requested[0]
+
+
+def test_the_plain_search_still_keeps_one_hit_per_filing_with_its_document(
+    search_repository_factory: SearchRepositoryFactory,
+) -> None:
+    repo, _ = search_repository_factory({_url(0): page([EXHIBIT, COVER])})
+    result = repo.search(QUERY)
+    assert [(h.accession.dashed, h.document_name) for h in result.hits] == [
+        ("0001213900-25-125474", "ea027076901ex99-1_xiao1.htm")
+    ]
+
+
+def test_search_documents_stops_at_its_window_and_says_so(
+    search_repository_factory: SearchRepositoryFactory,
+) -> None:
+    routes: dict[str, Route] = {
+        _doc_url(0): page([hit(1), hit(2)]),
+        _doc_url(2): page([hit(3), hit(4)]),
+        _doc_url(4): page([hit(5), hit(6)]),
+    }
+    repo, routed = search_repository_factory(routes, page_size=2, result_window=100)
+    result = repo.search_documents(QUERY, forms=SIX_K, ciks=(CIK,), window=6)
+    assert (len(result.hits), result.truncated) == (6, True)
+    assert routed.requested == [_doc_url(0), _doc_url(2), _doc_url(4)]
+
+
+@pytest.mark.parametrize("window", [0, 5, 102, -2])
+def test_a_window_that_is_not_whole_pages_within_the_result_window_is_refused(
+    search_repository_factory: SearchRepositoryFactory, window: int
+) -> None:
+    repo, routed = search_repository_factory({}, page_size=2, result_window=100)
+    with pytest.raises(InputValidationError):
+        repo.search_documents(QUERY, forms=SIX_K, ciks=(CIK,), window=window)
+    assert routed.requested == []
+
+
+@pytest.mark.parametrize(
+    "hit_id",
+    [
+        "0001213900-25-125475:ea0270769-6k_xiao1.htm",  # another filing's accession
+        "ea0270769-6k_xiao1.htm",  # no accession at all
+        "0001213900-25-125474:../index.json",  # a name that could reach another URL
+        "0001213900-25-125474:",  # no name
+    ],
+)
+def test_a_hit_whose_id_is_not_its_own_document_fails_loudly_with_the_page_url(
+    search_repository_factory: SearchRepositoryFactory, hit_id: str
+) -> None:
+    bad = hit(1, adsh="0001213900-25-125474", hit_id=hit_id, form="6-K", file_type="6-K")
+    repo, _ = search_repository_factory({_doc_url(0): page([bad])})
+    with pytest.raises(MalformedPayload) as excinfo:
+        repo.search_documents(QUERY, forms=SIX_K, ciks=(CIK,), window=300)
+    assert (excinfo.value.url, excinfo.value.field) == (_doc_url(0), "_id")
+
+
+def test_a_hit_is_strict_frozen_and_closed() -> None:
+    found = project_hits(SearchResponse.parse(json.loads(page([COVER])), "u").hits.hits, "u")[0]
+    with pytest.raises(ValidationError):
+        found.model_copy().__setattr__("form", "6-K/A")
+    with pytest.raises(ValidationError):
+        FullTextHit.model_validate({**found.model_dump(), "extra": 1})
+    with pytest.raises(ValidationError):
+        FullTextHit.model_validate({**found.model_dump(), "ciks": ["0001935172"]})
+
+
+@pytest.mark.parametrize("file_date", ["20240115", "0", "2024-01-15T00:00:00", "2024-13-01"])
+def test_a_hit_whose_file_date_is_not_an_iso_date_is_malformed(
+    search_repository_factory: SearchRepositoryFactory, file_date: str
+) -> None:
+    """D28's gate: a numeric string is never read as a timestamp (D84)."""
+    bad = hit(1, adsh="0001213900-25-125474", form="6-K", file_type="6-K", file_date=file_date)
+    repo, _ = search_repository_factory({_doc_url(0): page([bad])})
+    with pytest.raises(MalformedPayload) as excinfo:
+        repo.search_documents(QUERY, forms=SIX_K, ciks=(CIK,), window=300)
+    assert excinfo.value.url == _doc_url(0)
+
+
+def test_a_hit_s_file_date_is_a_date(search_repository_factory: SearchRepositoryFactory) -> None:
+    repo, _ = search_repository_factory({_doc_url(0): page([COVER])})
+    found = repo.search_documents(QUERY, forms=SIX_K, ciks=(CIK,), window=300).hits[0]
+    assert found.file_date == date(2023, 11, 3)

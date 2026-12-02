@@ -82,7 +82,7 @@ def smoke_search(service: IngestionService, failures: list[str]) -> None:
         end_date=date(SEARCH_YEAR, 12, 31),
     )
     check(failures, "not truncated", result.truncated is False, f"{len(result.hits)} hits")
-    in_year = all(hit.file_date.startswith(str(SEARCH_YEAR)) for hit in result.hits)
+    in_year = all(hit.file_date.year == SEARCH_YEAR for hit in result.hits)
     check(failures, "all hits in year", in_year, f"{len(result.hits)} hits")
     total = result.total
     plausible = total is not None and TOTAL_FLOOR <= total < TOTAL_CEILING

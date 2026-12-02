@@ -63,6 +63,35 @@ def test_full_text_search_url_minimal_query_only() -> None:
     assert url == "https://efts.sec.gov/LATEST/search-index?q=hello+world"
 
 
+def test_full_text_search_url_keeps_only_the_companies_given_padded_sorted_and_once() -> None:
+    url = endpoints.full_text_search_url(
+        '"Hearings Panel" OR "Section 1003"',
+        forms=frozenset({"6-K"}),
+        ciks=(Cik.parse(1935172), GE_CIK, Cik.parse("0001935172")),
+        from_offset=100,
+    )
+    assert url == (
+        "https://efts.sec.gov/LATEST/search-index?"
+        "q=%22Hearings+Panel%22+OR+%22Section+1003%22&forms=6-K"
+        "&ciks=0000040545%2C0001935172&from=100"
+    )
+
+
+@pytest.mark.parametrize("name", ["ea0293177-6k_xiao1.htm", "tm2628740d1_ex99-1.htm", "a.txt"])
+def test_document_name_passes_a_plain_file_name(name: str) -> None:
+    assert endpoints.document_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "name", ["", "../x.htm", "a/b.htm", "x.htm?y=1", "-x.htm", "a b.htm", ".htaccess", "x%2F.htm"]
+)
+def test_document_name_refuses_anything_that_could_reach_another_url(name: str) -> None:
+    with pytest.raises(InputValidationError):
+        endpoints.document_name(name)
+    with pytest.raises(InputValidationError):
+        endpoints.filing_document_url(APPLE_CIK, APPLE_ACCESSION, name)
+
+
 def test_builder_cannot_emit_off_allowlist_url_even_if_base_is_corrupted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -12,6 +12,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py headers      Lotus's 425 and F-4 (D78): each filing's index and SEC header
     record_fixtures.py lucid        Lucid Group (D79): its record, pages, S-1 index and SEC header
     record_fixtures.py form25       the six Form 25s (D81): each index and raw primary document
+    record_fixtures.py notices      the 6-K notices (D84): searches, documents, two new records
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -29,6 +30,7 @@ from pathlib import Path
 import record_form25 as form25
 import record_headers as headers
 import record_lucid as lucid
+import record_notices as notices
 import record_pairs as pairs
 import record_routes as routes
 from pydantic import JsonValue
@@ -66,8 +68,8 @@ MAX_UNCOMMON_UNIT_CONCEPTS = 40
 MAX_NULL_FY_CONCEPTS = 25
 
 # The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and the routes,
-# headers, lucid and form25 recorders in their own modules.
-RECORDERS = ("routes", "headers", "lucid", "form25")
+# headers, lucid, form25 and notices recorders in their own modules.
+RECORDERS = ("routes", "headers", "lucid", "form25", "notices")
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS)
 
 MANIFEST: list[dict[str, JsonValue]] = []
@@ -284,6 +286,8 @@ def main(argv: Sequence[str] = ()) -> None:
         written = form25.record_form25(
             transport, write_raw_fixture, lambda name: (FIXTURES_DIR / name).exists(), _committed
         )
+    elif selector == "notices":
+        written = notices.record_notices(transport, write_raw_fixture, _committed)
     else:
         record_chunk6(transport)
     write_manifest()

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.filing import FilingDocument, FilingHeader, FilingRef, RawDocument
-from listinglens.domain.identifiers import AccessionNumber
+from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.profile import CompanyProfile
 from listinglens.domain.search import FullTextSearchResult
@@ -54,3 +55,8 @@ class IngestionService:
         end_date: date | None = None,
     ) -> FullTextSearchResult:
         return self._search.search(query, forms=forms, start_date=start_date, end_date=end_date)
+
+    def search_documents(
+        self, query: str, *, forms: frozenset[str], ciks: Sequence[Cik], window: int
+    ) -> FullTextSearchResult:
+        return self._search.search_documents(query, forms=forms, ciks=ciks, window=window)

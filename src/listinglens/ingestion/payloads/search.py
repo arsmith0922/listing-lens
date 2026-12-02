@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from listinglens.core.dates import IsoDate
 from listinglens.core.errors import MalformedPayload
 from listinglens.ingestion.payloads.common import parse_or_raise
 
@@ -14,7 +15,7 @@ class HitSource(BaseModel):
     display_names: list[str]
     form: str
     root_forms: list[str]
-    file_date: str
+    file_date: IsoDate  # D28's ISO gate: a malformed date is MalformedPayload (D84)
     period_ending: str
     file_type: str
     file_description: str | None
@@ -63,14 +64,3 @@ class SearchResponse(BaseModel):
             detail = str(raw.get("errorMessage", "EFTS result window exceeded"))
             raise MalformedPayload(url=url, field="hits", detail=detail)
         return parse_or_raise(cls, raw, url)
-
-
-def dedupe_by_accession(hits: list[Hit]) -> list[Hit]:
-    seen: set[str] = set()
-    result: list[Hit] = []
-    for hit in hits:
-        if hit.source.adsh in seen:
-            continue
-        seen.add(hit.source.adsh)
-        result.append(hit)
-    return result

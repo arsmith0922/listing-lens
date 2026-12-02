@@ -6,7 +6,8 @@ from collections.abc import Callable
 import pytest
 
 from listinglens.core.errors import MalformedPayload
-from listinglens.ingestion.payloads.search import SearchResponse, dedupe_by_accession
+from listinglens.ingestion.payloads.search import SearchResponse
+from listinglens.ingestion.search_hits import first_per_accession, project_hits
 
 FixtureLoader = Callable[[str], object]
 
@@ -41,19 +42,17 @@ def test_boundary_error_envelope_raises_malformed_payload(
     assert excinfo.value.url == "https://x/efts-boundary"
 
 
-def test_dedupe_by_accession_collapses_shared_adsh_first_occurrence_wins(
+def test_first_per_accession_keeps_each_filing_s_first_hit_in_order(
     load_edgar_fixture: FixtureLoader,
 ) -> None:
     raw = load_edgar_fixture("efts_search_normal.json")
     response = SearchResponse.parse(raw, "https://x/efts")
-    first, second = response.hits.hits[0], response.hits.hits[1]
-    duplicate = second.model_copy(
-        update={"source": second.source.model_copy(update={"adsh": first.source.adsh})}
-    )
+    first, second = project_hits(response.hits.hits[:2], "https://x/efts")
+    duplicate = second.model_copy(update={"accession": first.accession})
 
-    deduped = dedupe_by_accession([first, duplicate, second])
+    deduped = first_per_accession([first, duplicate, second])
 
-    assert len(deduped) == 2
+    assert deduped == [first, second]
     assert deduped[0] is first
     assert deduped[1] is second
 

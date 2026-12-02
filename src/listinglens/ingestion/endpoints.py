@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from datetime import date
 from urllib.parse import urlencode
 
@@ -65,11 +66,18 @@ def filing_index_url(cik: Cik, accession: AccessionNumber) -> str:
     return url
 
 
+def document_name(name: str) -> str:
+    """A document name from upstream (an Archives index, a full-text search hit) is untrusted, so
+    only a plain file name passes (D23); anything else is refused before it can become a URL."""
+    if not _DOCUMENT_NAME_PATTERN.fullmatch(name):
+        raise InputValidationError(field="document_name", value=name)
+    return name
+
+
 def filing_document_url(cik: Cik, accession: AccessionNumber, filename: str) -> str:
     """Document names come from the Archives index (untrusted), so only a plain file name passes."""
-    if not _DOCUMENT_NAME_PATTERN.fullmatch(filename):
-        raise InputValidationError(field="document_name", value=filename)
-    url = f"{_WWW_SEC_GOV}/Archives/edgar/data/{cik.bare}/{accession.bare}/{filename}"
+    name = document_name(filename)
+    url = f"{_WWW_SEC_GOV}/Archives/edgar/data/{cik.bare}/{accession.bare}/{name}"
     assert_allowed(url)
     return url
 
@@ -88,13 +96,19 @@ def full_text_search_url(
     query: str,
     *,
     forms: frozenset[str] = frozenset(),
+    ciks: Sequence[Cik] = (),
     start_date: date | None = None,
     end_date: date | None = None,
     from_offset: int = 0,
 ) -> str:
+    """EFTS's search URL. ciks keeps only the filings of those companies (D84), each sent as its
+    ten-digit CIK, sorted and joined by commas. No size is sent: EFTS's default of 100 a page is
+    what the repository's arithmetic assumes (D24)."""
     params: dict[str, str] = {"q": query}
     if forms:
         params["forms"] = ",".join(sorted(forms))
+    if ciks:
+        params["ciks"] = ",".join(sorted({cik.padded for cik in ciks}))
     if start_date is not None or end_date is not None:
         params["dateRange"] = "custom"
         if start_date is not None:

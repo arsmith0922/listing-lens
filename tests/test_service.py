@@ -78,6 +78,22 @@ def test_search_delegates_to_the_search_repository(
     assert result.truncated is False
 
 
+def test_search_documents_delegates_with_the_companies_and_the_window(
+    service_factory: ServiceFactory, edgar_fixture_bytes: FixtureBytes
+) -> None:
+    forms = frozenset({"10-K"})
+    url = endpoints.full_text_search_url("going concern", forms=forms, ciks=(APPLE,))
+    later = endpoints.full_text_search_url(
+        "going concern", forms=forms, ciks=(APPLE,), from_offset=100
+    )
+    routes: dict[str, Route] = {url: edgar_fixture_bytes("efts_search_normal.json")}
+    service, routed = service_factory(routes)
+    result = service.search_documents("going concern", forms=forms, ciks=(APPLE,), window=100)
+    assert (len(result.hits), result.truncated) == (100, True)
+    assert routed.requested == [url]
+    assert later not in routed.requested
+
+
 def test_resolve_then_list_share_one_client_and_cache(
     service_factory: ServiceFactory, edgar_fixture_bytes: FixtureBytes
 ) -> None:
