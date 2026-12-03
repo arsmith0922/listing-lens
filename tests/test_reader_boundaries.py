@@ -1,14 +1,19 @@
 """The boundary of reader/ (D53, D81). It is pure: it imports the standard library, pydantic,
 listinglens.core, listinglens.domain and itself, never an XML parser or a network module (its one
 parser is html.parser), reads no clock, randomness or environment, and prints nothing. It holds
-none of the route layer's form literals. Outside reader/ only the tool service imports it (D81),
-matched on its exact path parts with sibling self-tests."""
+none of the route layer's form literals, and none of the flags layer's forms or the 6-K notice
+search's phrases (D84), which reach the notice reader as an argument. The notice reading's words
+sit in reader/notice_words.py alone: its two other modules hold no word literal. Outside reader/
+only the tool service imports it (D81), matched on its exact path parts with sibling self-tests."""
 
 from __future__ import annotations
 
+import ast
+import re
 import sys
 from pathlib import PurePosixPath
 
+from listinglens.flags.forms import NOTICE_PHRASES
 from tests.test_issuer_boundaries import _imported, _sources
 from tests.test_memo_boundaries import find_clock_use
 from tests.test_routes_boundaries import route_literals
@@ -19,6 +24,10 @@ ALLOWED = ("pydantic", "listinglens.core", "listinglens.domain", "listinglens.re
 BANNED_STDLIB = ("xml", "socket", "urllib", "http", "ssl")  # html.parser alone reads markup
 PACKAGE = ("src", "listinglens", "reader")
 IMPORTERS = (("src", "listinglens", "tools", "service.py"),)
+WORDS_FILE = (*PACKAGE, "notice_words.py")
+NOTICE_MODULES = ((*PACKAGE, "notices.py"), (*PACKAGE, "sentences.py"))
+NAME = re.compile(r"[a-z0-9_-]+")  # an outcome, a reason or a codec: never a word of the reading
+SEARCH = frozenset({*NOTICE_PHRASES, "6-K", "EX-99"})  # the notice search's, never the reader's
 
 
 def find_unapproved_imports(text: str) -> set[str]:
@@ -68,6 +77,63 @@ def test_reader_reads_no_clock_no_randomness_no_environment_and_prints_nothing()
 def test_reader_holds_none_of_the_route_layer_s_form_literals() -> None:
     held = {rel: route_literals(text) for rel, text in _sources(*PACKAGE)}
     assert {rel: forms for rel, forms in held.items() if forms} == {}
+
+
+def word_literals(text: str) -> set[str]:
+    """Every string constant with a letter in it that is neither a docstring nor a lower-case
+    name: a word, a phrase or a pattern the notice reading would read by."""
+    tree = ast.parse(text)
+    bodies = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    docs = {
+        id(node.body[0].value)
+        for node in ast.walk(tree)
+        if isinstance(node, bodies) and node.body and isinstance(node.body[0], ast.Expr)
+    }
+    return {
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docs
+        and any(ch.isalpha() for ch in node.value)
+        and not NAME.fullmatch(node.value)
+    }
+
+
+def search_literals(text: str) -> set[str]:
+    found = {n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant)}
+    return {value for value in found if isinstance(value, str) and value in SEARCH}
+
+
+def is_notice_module(rel: str) -> bool:
+    return PurePosixPath(rel).parts in NOTICE_MODULES
+
+
+def test_the_notice_reading_s_words_sit_only_in_notice_words() -> None:
+    files = dict(_sources(*PACKAGE))
+    named = {rel for rel in files if PurePosixPath(rel).name.startswith(("notice", "sentence"))}
+    assert named == {"/".join(WORDS_FILE), *("/".join(parts) for parts in NOTICE_MODULES)}
+    held = {rel: word_literals(text) for rel, text in files.items() if is_notice_module(rel)}
+    assert len(held) == 2 and {rel: words for rel, words in held.items() if words} == {}
+    assert len(word_literals(files["/".join(WORDS_FILE)])) > 10  # the home holds them
+    sample = 'X = "not in compliance"\nY = re.compile(r"\\bmay\\b")\nZ = ("deficiency", "|")\n'
+    assert word_literals(sample) == {"not in compliance", r"\bmay\b"}
+    assert word_literals('"""A docstring."""\ndef f() -> None:\n    """Also one."""\n') == set()
+    for sibling in (
+        "src/listinglens/reader/notice_words.py",
+        "src/listinglens/reader/notices2.py",
+        "src/listinglens/reader/sub/notices.py",
+        "src/listinglens/flags/notices.py",
+    ):
+        assert not is_notice_module(sibling), sibling
+
+
+def test_reader_holds_no_search_phrase_and_neither_form_the_search_reads() -> None:
+    found = {rel: search_literals(text) for rel, text in _sources(*PACKAGE)}
+    assert {rel: literals for rel, literals in found.items() if literals} == {}
+    sample = 'X = ("6-K", "minimum bid price", "EX-99", "deficiency", "Hearings Panel")\n'
+    assert search_literals(sample) == {"6-K", "minimum bid price", "EX-99", "Hearings Panel"}
+    assert len(SEARCH) == 18
 
 
 def test_only_the_tool_service_imports_the_reader() -> None:

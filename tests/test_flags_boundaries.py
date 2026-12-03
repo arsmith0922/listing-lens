@@ -2,7 +2,9 @@
 module), pydantic, listinglens.core, listinglens.domain, listinglens.issuer, four modules of the
 route layer (events, forms, models and removals) and itself, reads no clock, randomness or
 environment, and prints nothing. It reads no text: it never imports reader/ or ingestion/, and of
-a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class.
+a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class;
+the one exception is the notice search's tie-break (D84), which reads a search hit's document name
+in flags/notice_search.py alone, matched on its exact path parts.
 Its form, item and box literals, and the 6-K notice search's phrases (D84), sit in
 flags/forms.py alone, matched on the exact path parts, and
 no other module of it holds one of the route layer's. Outside flags/ only the tool service and
@@ -66,6 +68,7 @@ HELD = frozenset(
 )  # fmt: skip
 PACKAGE = ("src", "listinglens", "flags")
 FORMS_FILE = (*PACKAGE, "forms.py")
+NAME_FILE = (*PACKAGE, "notice_search.py")  # the tie-break reads a hit's document name (D84)
 IMPORTERS = (
     ("src", "listinglens", "tools", "service.py"),
     ("src", "listinglens", "tools", "project_flags.py"),
@@ -113,6 +116,10 @@ def text_reads(text: str) -> set[str]:
 def held(text: str) -> set[str]:
     found = {n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant)}
     return {value for value in found if isinstance(value, str) and value in HELD}
+
+
+def may_read_names(rel: str) -> bool:
+    return PurePosixPath(rel).parts == NAME_FILE
 
 
 def may_hold_forms(rel: str) -> bool:
@@ -169,7 +176,16 @@ def test_flags_reads_no_clock_no_randomness_no_environment_and_prints_nothing() 
 
 
 def test_flags_reads_no_text() -> None:
-    assert {rel: text_reads(t) for rel, t in _sources(*PACKAGE) if text_reads(t)} == {}
+    reads = {rel: text_reads(t) for rel, t in _sources(*PACKAGE) if text_reads(t)}
+    assert reads == {"src/listinglens/flags/notice_search.py": {"document_name"}}
+    assert all(may_read_names(rel) for rel in reads)
+    for sibling in (
+        "src/listinglens/flags/build.py",
+        "src/listinglens/flags/notice_search2.py",
+        "src/listinglens/flag/notice_search.py",
+        "src/listinglens/flags/sub/notice_search.py",
+    ):
+        assert not may_read_names(sibling), sibling
     sample = "x = reading.classes[0].quote.anchor_text\ny = reading.provision.provision\n"
     assert text_reads(sample) == {"classes", "quote", "anchor_text"}
     assert text_reads("z = reading.unread\n") == {"unread"}

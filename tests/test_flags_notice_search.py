@@ -5,6 +5,7 @@ written by hand from the live search of 2026-12-01 and checked against its recor
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from urllib.parse import urlencode
 
@@ -15,13 +16,16 @@ from listinglens.domain.search import FullTextHit
 from listinglens.flags.notice_search import (
     NOTICE_LIMIT,
     NOTICE_WINDOW,
+    announces,
     chosen_document,
     notice_plan,
     notice_query,
     search_needed,
 )
 from listinglens.ingestion.endpoints import full_text_search_url
-from tests.conftest import RepositoryFactory
+from listinglens.ingestion.payloads.search import SearchResponse
+from listinglens.ingestion.search_hits import project_hits
+from tests.conftest import EDGAR_FIXTURES_DIR, RepositoryFactory
 from tests.issuer_support import record_of
 from tests.routes_records import hand, row
 from tests.routes_support import HAND
@@ -93,7 +97,9 @@ A = "0001234567-25-000001"
         (("EX-99.1", "EX-99"), "EX-99"),
         (("EX-10.1", "6-K"), "6-K"),
         (("EX-10.2",), "EX-10.2"),
-        (("EX-99.1A", "EX-10.1"), "EX-99.1A"),  # neither a press release nor the cover: first
+        (("EX-99.1A", "EX-10.1"), "EX-99.1A"),  # any EX-99 exhibit is a press release
+        (("EX-99.10", "EX-99.2"), "EX-99.2"),  # numbers compared as integers, part by part
+        (("EX-10.1", "EX-4.1"), "EX-4.1"),
     ],
 )
 def test_one_document_per_filing_a_press_release_then_the_cover_then_another(
@@ -101,6 +107,35 @@ def test_one_document_per_filing_a_press_release_then_the_cover_then_another(
 ) -> None:
     hits = [found(A, f"d{n}.htm", kind) for n, kind in enumerate(types)]
     assert chosen_document(hits).file_type == chosen
+    assert chosen_document(hits[::-1]).file_type == chosen  # never the search's order
+
+
+def test_a_tie_of_type_is_broken_by_the_document_name() -> None:
+    hits = [found(A, "b.htm", "EX-99.1"), found(A, "a.htm", "EX-99.1")]
+    assert chosen_document(hits).document_name == chosen_document(hits[::-1]).document_name
+    assert chosen_document(hits).document_name == "a.htm"
+
+
+def test_only_a_press_release_or_the_cover_can_announce() -> None:
+    kinds = ("EX-99", "EX-99.1", "EX-99.1A", "6-K")
+    assert all(announces(found(A, "d.htm", kind)) for kind in kinds)
+    for kind in ("EX-10.2", "EX-4.1", "EX-1", "EX-990"):
+        assert announces(found(A, "d.htm", kind)) is False, kind
+
+
+def test_the_recorded_agm_search_chooses_the_ex_4_1_whatever_the_order() -> None:
+    """AGM Group's 2025-09-23 filing matched two contracts, EX-4.1 and EX-10.1, in that order in
+    the recorded search of 2026-12-02; EX-4.1 is chosen in either order and never announces."""
+    raw = json.loads((EDGAR_FIXTURES_DIR / "efts_notices_agmh.json").read_bytes())
+    hits = project_hits(SearchResponse.parse(raw, "https://x/efts").hits.hits, "https://x/efts")
+    tied = [h for h in hits if h.accession.dashed == "0001185185-25-001265"]
+    assert sorted((h.file_type, h.document_name) for h in tied) == [
+        ("EX-10.1", "agmhex10-1.htm"),
+        ("EX-4.1", "agmhex4-1.htm"),
+    ]
+    assert chosen_document(tied).document_name == "agmhex4-1.htm"
+    assert chosen_document(tied[::-1]).document_name == "agmhex4-1.htm"
+    assert not announces(chosen_document(tied))
 
 
 def test_the_plan_reads_record_rows_newest_first_up_to_the_limit() -> None:
@@ -131,7 +166,8 @@ def test_the_plan_reads_record_rows_newest_first_up_to_the_limit() -> None:
 
 
 # AGM Group's 22 filings the 16 phrases match, newest first (live, 2026-12-01): the accession,
-# its filing date, and its matched documents with their types.
+# its filing date, and its matched documents with their types. The EX-4.1 of 2025-09-23 is from
+# the recorded search of 2026-12-02, which matched it beside the EX-10.1.
 AGM_MATCHES = (
     ("0001185185-26-004716", "2026-10-13",
      (("agmhex99-1.htm", "EX-99.1"), ("agmh6k101226.htm", "6-K"))),
@@ -140,7 +176,8 @@ AGM_MATCHES = (
     ("0001185185-26-002113", "2026-05-26", (("agmh6k052626.htm", "6-K"),)),
     ("0001185185-25-001432", "2025-10-14",
      (("agmhex99-1.htm", "EX-99.1"), ("agmh6k101325.htm", "6-K"))),
-    ("0001185185-25-001265", "2025-09-23", (("agmhex10-1.htm", "EX-10.1"),)),
+    ("0001185185-25-001265", "2025-09-23",
+     (("agmhex4-1.htm", "EX-4.1"), ("agmhex10-1.htm", "EX-10.1"))),
     ("0001213900-25-056256", "2025-06-20", (("ea024633801ex99-1_agmgroup.htm", "EX-99.1"),)),
     ("0001213900-25-052376", "2025-06-09", (("ea024509101ex99-1_agmgroup.htm", "EX-99.1"),)),
     ("0001213900-25-043600", "2025-05-15", (("ea024214101ex99-1_agmgroup.htm", "EX-99.1"),)),
@@ -185,6 +222,8 @@ def test_agm_group_reads_its_twenty_newest_filings_and_two_are_limit_reached(
         (a, d) for a, d, _ in newest[20:]
     ]
     assert plan.not_in_record == ()
+    contracts = [r.filing.accession_no.dashed for r in plan.to_read if not r.announces]
+    assert contracts == ["0001185185-25-001265", "0001213900-21-064960"]
 
 
 def test_agm_group_at_a_cutoff_in_2020_reads_only_what_its_record_showed_then(

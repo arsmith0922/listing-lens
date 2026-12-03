@@ -20,7 +20,8 @@ from listinglens.routes import events as ev
 # step call these same functions, so what is recorded is what the tool asks for.
 NOTICE_WINDOW: Final = 300  # three of EFTS's pages of 100 hits
 NOTICE_LIMIT: Final = 20  # documents read per call; the rest are limit_reached
-_NUMBERED: Final = re.compile(rf"{re.escape(PRESS_RELEASE)}(?:\.(\d+))?")
+_PRESS_RELEASE: Final = re.compile(rf"{re.escape(PRESS_RELEASE)}(?:\..+)?")
+_DIGITS: Final = re.compile(r"\d+")
 
 
 class NoticeQuery(NamedTuple):
@@ -35,6 +36,7 @@ class NoticeQuery(NamedTuple):
 class NoticeToRead(NamedTuple):
     filing: FilingRef  # the company's 6-K row
     document: FullTextHit  # the one of its matched documents that is read
+    announces: bool  # a press release or the cover; any other exhibit is never read as a notice
 
 
 class NoticePlan(NamedTuple):
@@ -56,18 +58,30 @@ def search_needed(record: IssuerRecord, cutoff: date) -> bool:
     return any(ref.form_type == FOREIGN_CURRENT for ref in ev.counted(record, cutoff))
 
 
-def _rank(hit: FullTextHit) -> tuple[int, int]:
-    """A press release exhibit first, by its number; then the 6-K's cover; then any other
+def _class(hit: FullTextHit) -> int:
+    """0 for a press release (EX-99, EX-99.1, EX-99.1A), 1 for the 6-K's cover, 2 for any other
     exhibit, such as a contract."""
-    numbered = _NUMBERED.fullmatch(hit.file_type)
-    if numbered is not None:
-        return 0, int(numbered.group(1) or 0)
-    return (1, 0) if hit.file_type == FOREIGN_CURRENT else (2, 0)
+    if _PRESS_RELEASE.fullmatch(hit.file_type):
+        return 0
+    return 1 if hit.file_type == FOREIGN_CURRENT else 2
+
+
+def announces(hit: FullTextHit) -> bool:
+    """Whether the document can announce an exchange notice: only a press release or the cover
+    can, so a contract's representation about the exchange is never read as one."""
+    return _class(hit) < 2
+
+
+def _rank(hit: FullTextHit) -> tuple[int, tuple[int, ...], str]:
+    """By class, then the exhibit's number compared part by part as integers (EX-4.1 before
+    EX-10.1, EX-99.2 before EX-99.10), then the document name, so EFTS's order, which is by
+    relevance and changes from call to call, never decides."""
+    numbers = tuple(int(part) for part in _DIGITS.findall(hit.file_type))
+    return _class(hit), numbers, hit.document_name
 
 
 def chosen_document(hits: Sequence[FullTextHit]) -> FullTextHit:
-    """The one document of a filing that is read, of those the search matched: ties keep the
-    order the search gave."""
+    """The one document of a filing that is read, of those the search matched."""
     return min(hits, key=_rank)
 
 
@@ -94,8 +108,9 @@ def notice_plan(
         if key in held and held[key].form_type == FOREIGN_CURRENT and held[key].filed_date <= cutoff
     ]
     matched = sorted(readable, key=ev.order, reverse=True)
+    picked = [chosen_document(grouped[ref.accession_no.dashed]) for ref in matched]
     chosen = tuple(
-        NoticeToRead(ref, chosen_document(grouped[ref.accession_no.dashed])) for ref in matched
+        NoticeToRead(ref, hit, announces(hit)) for ref, hit in zip(matched, picked, strict=True)
     )
     outside = tuple(
         found[0].accession

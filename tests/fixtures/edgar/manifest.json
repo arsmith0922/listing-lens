@@ -448,5 +448,413 @@
     "file": "form25_credit_suisse_25nse.xml",
     "sha256": "d168c519de8800fbabc7f3a0e5b861a829dafc663e303f7182bcfc521e2d226d",
     "url": "https://www.sec.gov/Archives/edgar/data/1053092/000114336223000495/primary_doc.xml"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.598829+00:00",
+    "file": "efts_notices_aacg.json",
+    "sha256": "9f638d2a1a5ce8bc11b8a5ab98da0ab42c545be42f62afc56531e7bd20f45bba",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001420529"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.600014+00:00",
+    "file": "notice_aacg_0001104659-25-050225_tm2515524d1_6k.htm",
+    "sha256": "37f503dbf66642ca62655547b45221ea5bcccc9dcc4923f3ab4a9a54424f8a7a",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465925050225/tm2515524d1_6k.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.601028+00:00",
+    "file": "notice_aacg_0001104659-25-048600_tm2514924d1_ex99-1.htm",
+    "sha256": "b37036a790d9c2724025bba1537c36bebe01061bd142f503980d77e4c4785340",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465925048600/tm2514924d1_ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.602024+00:00",
+    "file": "notice_aacg_0001104659-24-124894_tm2429881d1_ex99-1.htm",
+    "sha256": "ab02b3436c925a42b7d663939472205016ee02f177b0db309e4b67ddb579271f",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465924124894/tm2429881d1_ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.603024+00:00",
+    "file": "notice_aacg_0001104659-24-067846_tm2416130d1_6k.htm",
+    "sha256": "6b6c4d1730cae4a77f1c64e281bf802f958384463078f86d83bdfa60851255a9",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465924067846/tm2416130d1_6k.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.604023+00:00",
+    "file": "notice_aacg_0001104659-23-126382_tm2332890d1_ex99-1.htm",
+    "sha256": "c035cddde89a27f3c86dc0d54f14fd0e70765dfd1bdef329b6c4d07ec7847f8e",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465923126382/tm2332890d1_ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.605030+00:00",
+    "file": "notice_aacg_0001564590-20-025524_aacg-ex991_6.htm",
+    "sha256": "0f66a9bfc151ba899c976dbe91ec9280e2326d35faee9832c4afa6ca2fb1d3ec",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000156459020025524/aacg-ex991_6.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.607555+00:00",
+    "file": "notice_aacg_0001104659-18-006849_a18-5475_1ex99d2.htm",
+    "sha256": "d9361fdfc385cb869373b9b5dc28f32e9ae8f78d514bfc8638b6066ac7a2ee73",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465918006849/a18-5475_1ex99d2.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.608567+00:00",
+    "file": "efts_notices_agmh.json",
+    "sha256": "fd8c42617d9de6b70294f51d124bfe727f93d3eb9c9630da87113ab7b2335318",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001705402"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.609565+00:00",
+    "file": "notice_agmh_0001185185-26-004716_agmhex99-1.htm",
+    "sha256": "2d843a9e9e49492832c68fb6ae499d0c890f07cf584cf6644abe9b1d94a18bb5",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518526004716/agmhex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.609565+00:00",
+    "file": "notice_agmh_0001185185-26-004716_agmh6k101226.htm",
+    "sha256": "f5acf8e607673619e97426a8e26a0148154ba8561e735b8205b1a69f2dfc5b0d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518526004716/agmh6k101226.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.610567+00:00",
+    "file": "notice_agmh_0001185185-26-003430_agmhex99-1.htm",
+    "sha256": "d41ec617cf98f14bf09efa49cc5e6b4adb0db10c0cb51f1094eda08a71ba80d1",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518526003430/agmhex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.611573+00:00",
+    "file": "notice_agmh_0001185185-26-003430_agmh6k081126.htm",
+    "sha256": "28285b2e640d7afcb6b7663cee6696736fa4ecece35c7d6c0d0061abb0d13062",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518526003430/agmh6k081126.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.612574+00:00",
+    "file": "notice_agmh_0001185185-26-002113_agmh6k052626.htm",
+    "sha256": "b618ac0f5bbf18ff19ac07376eb359f807490285e13acdbeb4302aecc0072a03",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518526002113/agmh6k052626.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.615092+00:00",
+    "file": "notice_agmh_0001185185-25-001432_agmhex99-1.htm",
+    "sha256": "7e77c79a553be079ace86332f06917ec4fc3e138674d19d1cf5f08157be7aedf",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518525001432/agmhex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.615092+00:00",
+    "file": "notice_agmh_0001185185-25-001432_agmh6k101325.htm",
+    "sha256": "1092e0defe9293d201199fb12650958a026a211f0b14895928cd19e4e71b8803",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518525001432/agmh6k101325.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.616631+00:00",
+    "file": "notice_agmh_0001185185-25-001265_agmhex4-1.htm",
+    "sha256": "b8afd6465b522b074718d7a2806991bffd6017a9f22f8a49c5c9a8703a5828aa",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000118518525001265/agmhex4-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.617637+00:00",
+    "file": "notice_agmh_0001213900-25-056256_ea024633801ex99-1_agmgroup.htm",
+    "sha256": "8f614e552c2f625876e6c201e70c98a36d9b4e278d48fcc3299818300917dc4d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390025056256/ea024633801ex99-1_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.617637+00:00",
+    "file": "notice_agmh_0001213900-25-052376_ea024509101ex99-1_agmgroup.htm",
+    "sha256": "8e91a265cd25e3fa6ae83fda9389b95361e7fd004a18226a495da82d03dcd9a8",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390025052376/ea024509101ex99-1_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.618639+00:00",
+    "file": "notice_agmh_0001213900-25-043600_ea024214101ex99-1_agmgroup.htm",
+    "sha256": "e3ec21a0578a68bf19f5aee5b5c24fde25258b3fad6a0763e6516835663acffa",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390025043600/ea024214101ex99-1_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.618639+00:00",
+    "file": "notice_agmh_0001213900-25-029052_ea0236848-6k_agmgroup.htm",
+    "sha256": "6dd2ea39cf08e4af4efaf42af443374598fd97b787dd5ed3e934d635e78111cb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390025029052/ea0236848-6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.619639+00:00",
+    "file": "notice_agmh_0001213900-25-025133_ea023494201ex99-1_agmgroup.htm",
+    "sha256": "27c01e021c8ec7b5b2aa0b4f66274e33f84983e9d003f344f805a27eecb5a318",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390025025133/ea023494201ex99-1_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.619639+00:00",
+    "file": "notice_agmh_0001213900-24-079913_ea021488901-6k_agmgroup.htm",
+    "sha256": "6db3d5f8cfcb5132172e07207b8617fc57ec59c0a6fdeec2e50a86bce8471e92",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390024079913/ea021488901-6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.621644+00:00",
+    "file": "notice_agmh_0001213900-24-063028_ea0209727-6k_agmgroup.htm",
+    "sha256": "deb18c1f1d9683f0d6ddc290a74e4c3e9d99676d420196521ce40ad0f4a4751d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390024063028/ea0209727-6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.622646+00:00",
+    "file": "notice_agmh_0001213900-24-054798_ea020822201-6k_agmgroup.htm",
+    "sha256": "0f48faecc83bcdc74c68250cdd02fca6f789769035a1b7733adaf2b2c047d2f6",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390024054798/ea020822201-6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.623640+00:00",
+    "file": "notice_agmh_0001213900-24-046674_ea0206717-6k_agmgroup.htm",
+    "sha256": "65cef547b0cad6e0f11a58ca31e260e7e976b9cca512c1a19ab5d34df7ce15a7",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390024046674/ea0206717-6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.624649+00:00",
+    "file": "notice_agmh_0001213900-23-087003_ea188275-f6k_agmgroup.htm",
+    "sha256": "bfe813868a20b1f7aff57f9326198e87a29d15820911350521892274d526e862",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390023087003/ea188275-f6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.627652+00:00",
+    "file": "notice_agmh_0001213900-23-064579_ea183059-6k_agmgrouphold.htm",
+    "sha256": "d0c7765afc5965978fe294b0b85ef1e447f2178b0cd90886e010a02243ac0676",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390023064579/ea183059-6k_agmgrouphold.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.629653+00:00",
+    "file": "notice_agmh_0001213900-23-041607_ea178950-6k_agmgrouphold.htm",
+    "sha256": "7cae8a3ce83c6ebb4e07db4c0ae6293027d78964d6fe479227c5a3f08f1fd06b",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390023041607/ea178950-6k_agmgrouphold.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.632653+00:00",
+    "file": "notice_agmh_0001213900-21-064960_ea152136ex10-2_agmgrouphold.htm",
+    "sha256": "24fcf0252b6c8631ea134c5b439268aefe196ef23a85e2afcb2b1ed3dcdd94f6",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390021064960/ea152136ex10-2_agmgrouphold.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.635680+00:00",
+    "file": "notice_agmh_0001213900-20-018669_ea124368ex99-1_agmgroup.htm",
+    "sha256": "172cfd1b70655635c92b94229ae1d7cbccae3ea55e26543a44c96f0ad38c855e",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390020018669/ea124368ex99-1_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.636651+00:00",
+    "file": "notice_agmh_0001213900-20-008272_ea120210-6k_agmgroup.htm",
+    "sha256": "c9d84f02d07d52d1db10bb0a615c43c6aa385851a34a2d18334beadb7c9e1ed4",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390020008272/ea120210-6k_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.637647+00:00",
+    "file": "notice_agmh_0001213900-20-002696_f6k020520_agmgroup.htm",
+    "sha256": "dd12cd78eb0e58f204f8e044e37d624e4c5a3e07ad1e0cd3331f7b7dad86bb4b",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390020002696/f6k020520_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.637647+00:00",
+    "file": "notice_agmh_0001213900-18-016043_f6k111618ex99-1_agmgroup.htm",
+    "sha256": "2d773427f2eb843216b582971cf6af6c804fa8994bf85b7cd2b1d62c5c3acbca",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390018016043/f6k111618ex99-1_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.639155+00:00",
+    "file": "efts_notices_aixi.json",
+    "sha256": "71b2949b8e7d4fb5947c0817f0f3881f21b60864d3cfaac1d83d665c20332a37",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001935172"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.639155+00:00",
+    "file": "notice_aixi_0001213900-26-086721_ea0301084-6k_xiao1.htm",
+    "sha256": "50e6334dc27f608ca03b5245ce765842eeb988f1612ad18ced2b97f3143102d0",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390026086721/ea0301084-6k_xiao1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.639155+00:00",
+    "file": "notice_aixi_0001213900-26-064535_ea029317701ex99-1.htm",
+    "sha256": "b21b5f09081a181f50fce090ad887cef681d2479bda81633693292713c782ca9",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390026064535/ea029317701ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.642930+00:00",
+    "file": "notice_aixi_0001213900-26-064535_ea0293177-6k_xiao1.htm",
+    "sha256": "57b66f96618dc521759dd8d06143fc5d4f334d6e95bebe8ae47239205142fa62",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390026064535/ea0293177-6k_xiao1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.643930+00:00",
+    "file": "notice_aixi_0001213900-25-125474_ea027076901ex99-1_xiao1.htm",
+    "sha256": "a2e342b770511ef21fc4cef4c1011c0a0a8b53bcf54125c9081d168d9b9fddd6",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390025125474/ea027076901ex99-1_xiao1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.645923+00:00",
+    "file": "notice_aixi_0001213900-25-125474_ea0270769-6k_xiao1.htm",
+    "sha256": "e9eaa896281a3f67869a92af7c404f719f5498692fd58aa996d01275a2652083",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390025125474/ea0270769-6k_xiao1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.649438+00:00",
+    "file": "notice_aixi_0001213900-24-091186_ea0218689-6k_xiao1corp.htm",
+    "sha256": "85a8699f5653eff0054a1f177b99dacf573e78e48ffa9d8efc4da2f7239af8a8",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390024091186/ea0218689-6k_xiao1corp.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.651179+00:00",
+    "file": "notice_aixi_0001213900-24-077517_ea021420901ex99-1_xiao1corp.htm",
+    "sha256": "db0410dc74d7a711c899d2d10704a73ec3724a88f7a32d524b972afb09fb87b8",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390024077517/ea021420901ex99-1_xiao1corp.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.652947+00:00",
+    "file": "notice_aixi_0001213900-24-061202_ea020941301ex99-1_xiao1.htm",
+    "sha256": "511181b6216c36d47c07615fde3e39818d2fdce336246130345bab1283b87602",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390024061202/ea020941301ex99-1_xiao1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.654823+00:00",
+    "file": "efts_notices_credit_suisse.json",
+    "sha256": "40a25f9f41c5e95642b27b9ecfbdac9a12d7a704b985784d27e51839f28fd303",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001053092"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.656000+00:00",
+    "file": "efts_notices_lotus.json",
+    "sha256": "3faef9b44bfbb8dfca2dc7b927a874844585f0696e14c041e3e1f3c2087f13d5",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001962746"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.657264+00:00",
+    "file": "notice_lotus_0001104659-26-121492_tm2628740d1_ex99-1.htm",
+    "sha256": "db01a23df4705923887ca53625685bda2dfd1a768c77d091b71d7671cdda8ecc",
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465926121492/tm2628740d1_ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.659678+00:00",
+    "file": "notice_lotus_0001104659-26-121492_tm2628740d1_6k.htm",
+    "sha256": "af79d15e61c0490b6d545b2638ecbde8df68e3301693daa49f5426fa23a20def",
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465926121492/tm2628740d1_6k.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.661293+00:00",
+    "file": "efts_notices_luckin.json",
+    "sha256": "e4242c5af1a571d4cb5157556493c0477818a0f5523a5f4f2b5c7a45bf062d3e",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001767582"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.663444+00:00",
+    "file": "notice_luckin_0001104659-20-077150_a20-23516_2ex99d1.htm",
+    "sha256": "e152dfcef557c85be113d00decb4ed13e7e1a5a83700107d0cf79cf8720f4691",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465920077150/a20-23516_2ex99d1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.664285+00:00",
+    "file": "notice_luckin_0001104659-20-075861_a20-23212_1ex99d1.htm",
+    "sha256": "ab2853d9de7a45ab5d8685192cdb0f38e2c47c3cdfc49e7e1590beaff88023bc",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465920075861/a20-23212_1ex99d1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.665283+00:00",
+    "file": "notice_luckin_0001104659-20-063497_a20-20057_1ex99d1.htm",
+    "sha256": "1cdbabcf3d273e29c40760c239ab6c79db6c2f5a8a3d0f2522b8bef1d8afa982",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465920063497/a20-20057_1ex99d1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.665283+00:00",
+    "file": "efts_notices_cnfinance.json",
+    "sha256": "c45823f1c5b103b26d6fe4ef0d9ae5086090ef06089375c78855f751fcfdcd28",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001733868"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.666288+00:00",
+    "file": "submissions_cnfinance.json",
+    "sha256": "b2cfa08c3afad358bbf186ee33b396c20cafc90f0f2982377dcd27e5a0e0d464",
+    "url": "https://data.sec.gov/submissions/CIK0001733868.json"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.668287+00:00",
+    "file": "notice_cnfinance_0001213900-25-098290_ea026112301ex99-1_cnfinance.htm",
+    "sha256": "65946f3fa46a97e9af1f51938f3eb957a813c9270032ae3b2a8a92e30a063b4d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1733868/000121390025098290/ea026112301ex99-1_cnfinance.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.668287+00:00",
+    "file": "notice_cnfinance_0001213900-25-033380_ea023882401ex99-1cnfinan.htm",
+    "sha256": "c013fccad5569fc98119a78eb880bd79b7166afee8cdb9698e1fb78204b89d05",
+    "url": "https://www.sec.gov/Archives/edgar/data/1733868/000121390025033380/ea023882401ex99-1cnfinan.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.669281+00:00",
+    "file": "efts_notices_ddc.json",
+    "sha256": "9313f02f939491a6ac7875c8036370c6d41837029752b53db35008c95f88e691",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22minimum+bid+price%22+OR+%22Listing+Qualifications%22+OR+%22Market+Value+of+Publicly+Held+Shares%22+OR+%22Staff+Determination%22+OR+%22delisting+determination%22+OR+%22Hearings+Panel%22+OR+%22continued+listing+requirement%22+OR+%22continued+listing+standard%22+OR+%22continued+listing+standards%22+OR+%22regained+compliance%22+OR+%22Section+802.01B%22+OR+%22Section+802.01C%22+OR+%22Section+802.01E%22+OR+%22Section+1003%22+OR+%22Section+1007%22+OR+%22Section+1009%22&forms=6-K&ciks=0001808110"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.669281+00:00",
+    "file": "submissions_ddc.json",
+    "sha256": "3e3dd3a465e0bcf3f058faa34e6b26ef842c5048d7948dbdbbfa71b3420ea6db",
+    "url": "https://data.sec.gov/submissions/CIK0001808110.json"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.669281+00:00",
+    "file": "notice_ddc_0001213900-26-122713_ea031299701ex99-1.htm",
+    "sha256": "412a9f72a2b527c52d5f7cb020a3b815d62c0ce76f50c2a7430e9fd52cf25eee",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390026122713/ea031299701ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.670282+00:00",
+    "file": "notice_ddc_0001213900-26-067049_ea029390601ex99-1.htm",
+    "sha256": "dab0d0f06df80bdf3d92c8a7eb87e42dd1451a43a678858e1325664ceb3e65f3",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390026067049/ea029390601ex99-1.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.671282+00:00",
+    "file": "notice_ddc_0001213900-25-015078_ea023139301ex99-1_ddcenter.htm",
+    "sha256": "c59de8545ae1e59454933b97376081c0b12de965013a9fb531000eea36b1df17",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390025015078/ea023139301ex99-1_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.672283+00:00",
+    "file": "notice_ddc_0001213900-24-099916_ea0221768-6k_ddcenter.htm",
+    "sha256": "b51c4fd02cbb24c3a29de88c343c5a02f16f8792139adab4d999aadef4355a27",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024099916/ea0221768-6k_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.672790+00:00",
+    "file": "notice_ddc_0001213900-24-092876_ea021927801ex99-1_ddcenter.htm",
+    "sha256": "0405de80fb74196aa122c60e2587c817998d56472f6f2e5087f9b9f211cd3b71",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024092876/ea021927801ex99-1_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.673798+00:00",
+    "file": "notice_ddc_0001213900-24-060642_ea020921801ex99-1_ddcenter.htm",
+    "sha256": "44946b566417e835219d2982a788b6526bab2ace372801f7a1643148e7dc9329",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024060642/ea020921801ex99-1_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.674811+00:00",
+    "file": "notice_ddc_0001213900-24-060642_ea020921801-6k_ddcenter.htm",
+    "sha256": "b569e62dbc628bb99b8aeac1781f58e300debab91a69c0043e05a4e59e4717ce",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024060642/ea020921801-6k_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.675809+00:00",
+    "file": "notice_ddc_0001213900-24-045565_ea020660401ex99-1_ddcenter.htm",
+    "sha256": "5b21cf32c4292dca151059397622387a703510271c835b564dd3d8ba0f156b2c",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024045565/ea020660401ex99-1_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.677816+00:00",
+    "file": "notice_ddc_0001213900-24-045565_ea0206604-6k_ddcenter.htm",
+    "sha256": "2c4e8aff7debf6f4506b4f86ff6f80dbc132feccdfe763019d7fb2c00188e4b5",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024045565/ea0206604-6k_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.677816+00:00",
+    "file": "notice_ddc_0001213900-24-036607_ea020463101ex99-1_ddcenter.htm",
+    "sha256": "e5785de553124f056e94824f203039999922e11e39b6c8c4039dc642d71616c9",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024036607/ea020463101ex99-1_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-02T03:39:05.679817+00:00",
+    "file": "notice_ddc_0001213900-24-036607_ea0204631-6k_ddcenter.htm",
+    "sha256": "12aada1806845eeb24869e7971d05afc5394bde980f9cce46302e1c7c44e28a4",
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024036607/ea0204631-6k_ddcenter.htm"
   }
 ]
