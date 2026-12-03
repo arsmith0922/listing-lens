@@ -23,6 +23,8 @@ FlagKind = Literal[
     "bankruptcy",
     "missed_annual_report",
     "exchange_struck_class",
+    "exchange_deficiency_notice",
+    "exchange_delisting_step",
     "late_filing_notice",
     "auditor_change",
     "obligation_triggered",
@@ -34,6 +36,8 @@ ContextKind = Literal[
     "comment_letter",
     "comment_response",
     "listing_notice_matched",
+    "exchange_notice_matched",
+    "regained_compliance",
 ]
 MatchedBy = Literal["exchange_transfer", "class_removal", "own_delisting"]
 DeadlineStatus = Literal["computed", "no_annual_report", "forty_f_filer", "no_deciding_filing"]

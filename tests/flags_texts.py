@@ -45,16 +45,19 @@ _RESULT = {
     "takes a date.",
     "window": "The three years the flags are counted over.",
     "flags": "Every red flag dated in the window, newest first. Never capped.",
-    "flag_counts": "Each of the eight flag kinds, in a fixed order, with its count in the window "
-    "and before it, zeros included. A zero means the kind was looked for and not found, except "
-    "that a company filing as a foreign issuer files no 8-Ks, so the 8-K kinds cannot appear for "
-    "it; its exchange notices come in 6-Ks, which are not read yet.",
+    "flag_counts": "Each of the ten flag kinds, in a fixed order, with its count in the window and "
+    "before it, zeros included. A zero means the kind was looked for and not found, with two "
+    "exceptions. A company filing as a foreign issuer files no 8-Ks, so the 8-K kinds cannot "
+    "appear for it. Exchange notices in 6-Ks are not read yet, so exchange_deficiency_notice and "
+    "exchange_delisting_step are zero for every company.",
     "history": "Flags dated before the window, newest first, at most ten; flag_counts counts "
     "every one. Listed, never counted in the window.",
     "history_omitted": "How many flags before the window flag_counts counts but history does not "
     "cite.",
-    "context": "Each of the five context kinds, in a fixed order: filings counted and cited but "
-    "never flagged, because the record cannot tell a routine one from a warning.",
+    "context": "Each of the seven context kinds, in a fixed order: filings counted and cited but "
+    "never flagged, because the record cannot tell a routine one from a warning, because a notice "
+    "was filed within ten days of a Form 25 it belongs to, or because a 6-K reports that the "
+    "company regained compliance.",
     "deadlines": "How the annual-report deadlines were checked; each one missed is a "
     "missed_annual_report flag.",
     "ipo_header_lookup": "The SEC header of the IPO registration statement, asked for only "
@@ -73,19 +76,25 @@ _VIEWS = {
     },
     "FlagView": {
         "kind": "listing_notice (8-K item 3.01: notice of delisting or failure to satisfy a "
-        "continued listing rule or standard, or transfer of listing; the item also covers "
+        "continued listing rule or standard, or transfer of listing, an item that also covers "
         "routine notices, so read the filing), non_reliance (item 4.02: issued financial "
         "statements can no longer be relied on), bankruptcy (item 1.03: bankruptcy or "
         "receivership), missed_annual_report (no annual report for a fiscal year by the most "
-        "lenient deadline the rules allow; when the record then falls silent, only that first "
-        "missed year is flagged), exchange_struck_class (a Form 25 marked 12d2-2(b) that "
-        "removed only a class other than the common equity), late_filing_notice (NT 10-K, NT "
-        "10-Q or NT 20-F), auditor_change (item 4.01: change in the certifying accountant) or "
-        "obligation_triggered (item 2.04: an event that accelerates or increases a financial "
-        "obligation).",
-        "severity": "high for listing_notice, non_reliance, bankruptcy, missed_annual_report and "
-        "exchange_struck_class; medium for late_filing_notice, auditor_change and "
-        "obligation_triggered. Fixed by kind; nothing is scored.",
+        "lenient deadline the rules allow, and when the record then falls silent, only that first "
+        "missed year is flagged), exchange_struck_class (a Form 25 marked 12d2-2(b) that removed "
+        "only a class other than the common equity), exchange_deficiency_notice (a 6-K press "
+        "release or cover announcing that an exchange told the company it does not meet a listing "
+        "rule or standard, or granted it an extension or an exception, or accepted its plan to "
+        "regain compliance), exchange_delisting_step (a 6-K announcing a step toward delisting: a "
+        "staff determination to delist, a hearings panel decision unless it finds the company in "
+        "compliance with no new condition, a suspension, or a Form 25 the exchange will file), "
+        "late_filing_notice (NT 10-K, NT 10-Q or NT 20-F), auditor_change (item 4.01: change in "
+        "the certifying accountant) or obligation_triggered (item 2.04: an event that accelerates "
+        "or increases a financial obligation).",
+        "severity": "high for listing_notice, non_reliance, bankruptcy, missed_annual_report, "
+        "exchange_struck_class, exchange_deficiency_notice and exchange_delisting_step. Medium for "
+        "late_filing_notice, auditor_change and obligation_triggered. Fixed by kind, and nothing "
+        "is scored.",
         "on": "The date the flag is counted by: its filing's date, or for missed_annual_report "
         "the deadline that passed.",
         "filing": "The filing, cited to the company's submissions record; for "
@@ -108,9 +117,12 @@ _VIEWS = {
         "kind": "officer_change (8-K item 5.02: a director or officer leaves, is appointed or is "
         "paid, and the record does not say which), amended_periodic_report (10-K/A, 10-Q/A, "
         "20-F/A, 40-F/A, 10KSB/A or 10QSB/A), comment_letter (an SEC staff comment letter, form "
-        "UPLOAD), comment_response (the company's reply, form CORRESP) or listing_notice_matched "
-        "(an 8-K item 3.01 filed within ten days of an exchange transfer's Form 25, of a Form 25 "
-        "read as a class removal marked 12d2-2(a), or of the company's own delisting).",
+        "UPLOAD), comment_response (the company's reply, form CORRESP), listing_notice_matched (an "
+        "8-K item 3.01 filed within ten days of an exchange transfer's Form 25, of a Form 25 read "
+        "as a class removal marked 12d2-2(a), or of the company's own delisting), "
+        "exchange_notice_matched (a 6-K deficiency notice or delisting step filed within ten days "
+        "of one of the same Form 25s) or regained_compliance (a 6-K announcing that the company "
+        "regained compliance, which never cancels an earlier flag).",
         "in_window": _IN,
         "before_window": _BEFORE,
         "cited": "The latest in the window, newest first, at most five.",
@@ -118,10 +130,10 @@ _VIEWS = {
     },
     "ContextEntryView": {
         "filing": "The filing, cited to the company's submissions record.",
-        "matched": "For listing_notice_matched, the Form 25 it was filed within ten days of; "
-        "otherwise null.",
-        "matched_by": "For listing_notice_matched: exchange_transfer, class_removal (marked "
-        "12d2-2(a)) or own_delisting; otherwise null.",
+        "matched": "For listing_notice_matched and exchange_notice_matched, the Form 25 it was "
+        "filed within ten days of, and otherwise null.",
+        "matched_by": "For listing_notice_matched and exchange_notice_matched: exchange_transfer, "
+        "class_removal (marked 12d2-2(a)) or own_delisting, and otherwise null.",
     },
     "DeadlinesView": {
         "status": "computed: the deadlines were checked. no_annual_report: the record holds no "

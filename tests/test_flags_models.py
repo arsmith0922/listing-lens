@@ -53,6 +53,8 @@ def test_every_kind_is_listed_once_in_its_fixed_order() -> None:
         "bankruptcy",
         "missed_annual_report",
         "exchange_struck_class",
+        "exchange_deficiency_notice",
+        "exchange_delisting_step",
     ]
     assert {
         "listing_notice",
@@ -114,11 +116,18 @@ def test_a_context_entry_names_a_form_25_exactly_when_matched() -> None:
     ContextEntry(
         kind="listing_notice_matched", filing=NOTICE, matched=form25, matched_by="own_delisting"
     )
+    ContextEntry(
+        kind="exchange_notice_matched", filing=NOTICE, matched=form25, matched_by="own_delisting"
+    )
     ContextEntry(kind="officer_change", filing=NOTICE, matched=None, matched_by=None)
+    ContextEntry(kind="regained_compliance", filing=NOTICE, matched=None, matched_by=None)
     for kind, matched, by in (
         ("listing_notice_matched", None, None),
         ("listing_notice_matched", form25, None),
+        ("exchange_notice_matched", None, None),
+        ("exchange_notice_matched", None, "own_delisting"),
         ("officer_change", form25, "own_delisting"),
+        ("regained_compliance", form25, "own_delisting"),
     ):
         with pytest.raises((InputValidationError, ValidationError)):
             ContextEntry.model_validate(

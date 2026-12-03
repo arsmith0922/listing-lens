@@ -16,7 +16,8 @@ from listinglens.routes import forms
 # form 8-K, only when every piece is in the two-digit format, on whole item numbers, and only on
 # 8-Ks filed on or after 2004-08-23. An 8-K/A is never read. A 3.01 filed within ten days of a
 # Form 25 on or before the cutoff that is an exchange transfer, a class removal marked 12d2-2(a),
-# or the company's own delisting is context, never a flag.
+# or the company's own delisting is context, never a flag. A 6-K exchange notice is matched by the
+# same rule, matched below (D84).
 NOTICE_DAYS: Final = timedelta(days=10)
 Key = tuple[date, tuple[date, datetime, str]]  # newest first: the date, then the filing's order
 ITEM_FLAGS: Final[dict[str, FlagKind]] = {
@@ -86,7 +87,9 @@ def read_items(ref: FilingRef) -> tuple[str, ...]:
     return tuple(dict.fromkeys(ref.items))
 
 
-def _matched(ref: FilingRef, ends: Ends) -> tuple[MatchedBy, FilingRef] | None:
+def matched(ref: FilingRef, ends: Ends) -> tuple[MatchedBy, FilingRef] | None:
+    """The Form 25 a notice filed on the row's day belongs to, and how: an exchange transfer, a
+    class removal marked 12d2-2(a), then the company's own delisting, within NOTICE_DAYS."""
     ways: tuple[tuple[MatchedBy, tuple[FilingRef, ...]], ...] = (
         ("exchange_transfer", ends.transfers),
         ("class_removal", ends.redeemed),
@@ -112,7 +115,7 @@ def from_items(
             kind = ITEM_FLAGS.get(item)
             if kind is None:
                 continue
-            match = _matched(ref, ends) if kind == "listing_notice" else None
+            match = matched(ref, ends) if kind == "listing_notice" else None
             if match is not None:
                 context.append(entry("listing_notice_matched", ref, match))
             else:

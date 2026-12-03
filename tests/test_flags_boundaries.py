@@ -2,7 +2,8 @@
 module), pydantic, listinglens.core, listinglens.domain, listinglens.issuer, four modules of the
 route layer (events, forms, models and removals) and itself, reads no clock, randomness or
 environment, and prints nothing. It reads no text: it never imports reader/ or ingestion/, and of
-a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class;
+a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class,
+and of a 6-K notice reading (D84) only the company, the accession and the outcome;
 the one exception is the notice search's tie-break (D84), which reads a search hit's document name
 in flags/notice_search.py alone, matched on its exact path parts.
 Its form, item and box literals, and the 6-K notice search's phrases (D84), sit in
@@ -50,6 +51,8 @@ TEXT = frozenset(  # a reading's text, and since D83 the classes it could not re
         "text_rules",
         "char_start",
         "char_end",
+        "reading_rules",  # a 6-K notice reading's (D84), beside its quote and not_read
+        "not_read",
     }
 )
 HELD = frozenset(
@@ -189,6 +192,8 @@ def test_flags_reads_no_text() -> None:
     sample = "x = reading.classes[0].quote.anchor_text\ny = reading.provision.provision\n"
     assert text_reads(sample) == {"classes", "quote", "anchor_text"}
     assert text_reads("z = reading.unread\n") == {"unread"}
+    notice = "a = n.reading_rules\nb = n.not_read\nc = (n.cik, n.accession_no, n.outcome)\n"
+    assert text_reads(notice) == {"reading_rules", "not_read"}
 
 
 def test_the_literals_sit_only_in_flags_forms() -> None:

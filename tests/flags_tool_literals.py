@@ -1,7 +1,8 @@
 """list_red_flags' whole result for GE on the tool day, 2026-10-31 (D82), written by hand from the
 fixture JSON (submissions_ge.json and its two pages, each trimmed to 40 rows), never from the
 code: no flag kind, three 5.02s in the window (from 2023-11-01) and two before it, one comment
-letter of 2008, no annual report in the trimmed record, and nothing to look up."""
+letter of 2008, no annual report in the trimmed record, and nothing to look up. Since D84 the
+counts list the two 6-K kinds and the context the two 6-K kinds, all zero for a domestic filer."""
 
 from __future__ import annotations
 
@@ -48,7 +49,12 @@ GE = {
     "flag_counts": [
         *(
             {"kind": name, "severity": "high", "in_window": 0, "before_window": 0}
-            for name in (*HIGH, "exchange_struck_class")
+            for name in (
+                *HIGH,
+                "exchange_struck_class",
+                "exchange_deficiency_notice",
+                "exchange_delisting_step",
+            )
         ),
         *(
             {"kind": name, "severity": "medium", "in_window": 0, "before_window": 0}
@@ -70,6 +76,8 @@ GE = {
         kind("comment_letter", 0, 1),  # UPLOAD 0000000000-08-045982, 2008-09-12
         kind("comment_response"),
         kind("listing_notice_matched"),
+        kind("exchange_notice_matched"),
+        kind("regained_compliance"),
     ],
     "deadlines": {
         "status": "no_annual_report",

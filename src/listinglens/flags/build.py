@@ -7,11 +7,13 @@ from listinglens.core.errors import InputValidationError
 from listinglens.domain.filing import FilingRef
 from listinglens.domain.identifiers import AccessionNumber
 from listinglens.domain.issuer import IssuerRecord
+from listinglens.domain.notice import NoticeReading
 from listinglens.domain.removal import Provision, RemovalReading
 from listinglens.flags import forms as ff
 from listinglens.flags.deadlines import deadlines
 from listinglens.flags.items import Key, ends_of, entry, flag, from_items
 from listinglens.flags.models import ContextEntry, ContextKind, Flag, RedFlags, first_day
+from listinglens.flags.notices import from_notices
 from listinglens.issuer.models import IssuerStructure
 from listinglens.routes import events as ev
 from listinglens.routes import removals as rm
@@ -21,6 +23,8 @@ from listinglens.routes import removals as rm
 # first, and how the annual-report deadlines were checked. A reading is refused as classify_route
 # refuses it. No flag comes from the company's own delisting: a Form 25 read as a delisting or
 # not_read, a Form 25 with no reading, or a Form 15. Only a class removal marked 12d2-2(b) flags.
+# The 6-K notice readings (D84) give their flags and context through flags/notices.py, matched to
+# the same Form 25s as the 3.01s; a stray notice reading is refused there, never applied.
 FORM_CONTEXT: tuple[tuple[frozenset[str], ContextKind], ...] = (
     (ff.AMENDED_PERIODIC, "amended_periodic_report"),
     (frozenset({ff.COMMENT_LETTER}), "comment_letter"),
@@ -48,6 +52,7 @@ def red_flags(
     facts: IssuerStructure,
     cutoff: date,
     readings: Sequence[RemovalReading] = (),
+    notices: Sequence[NoticeReading] = (),
 ) -> RedFlags:
     """Every red flag and context filing of the company as of the cutoff (D82)."""
     if facts.cik != record.cik or facts.cutoff != cutoff:
@@ -57,7 +62,11 @@ def red_flags(
     boxes: dict[AccessionNumber, Provision] = {
         r.accession_no: r.provision.provision for r in readings if r.provision is not None
     }
-    flags, context = from_items(counted, ends_of(counted, removed, boxes))
+    ends = ends_of(counted, removed, boxes)
+    flags, context = from_items(counted, ends)
+    notice_flags, notice_context = from_notices(counted, notices, record.cik, ends)
+    flags += notice_flags
+    context += notice_context
     flags += [
         flag("late_filing_notice", ref) for ref in counted if ref.form_type in ff.LATE_NOTICES
     ]

@@ -15,6 +15,7 @@ from listinglens.routes.models import CitedFiling
 # What the flags layer returns (D82): every red flag and context filing on or before a cutoff,
 # each cited by filing, each flag kind with a fixed severity and nothing scored, and how the
 # annual-report deadlines were checked. The company's own delisting is the outcome, never a flag.
+# The 6-K exchange notices (D84) are two more flag kinds and two more context kinds.
 STRICT = ConfigDict(frozen=True, strict=True, extra="forbid")
 FlagKind = Literal[
     "listing_notice",
@@ -22,6 +23,8 @@ FlagKind = Literal[
     "bankruptcy",
     "missed_annual_report",
     "exchange_struck_class",
+    "exchange_deficiency_notice",
+    "exchange_delisting_step",
     "late_filing_notice",
     "auditor_change",
     "obligation_triggered",
@@ -33,6 +36,8 @@ ContextKind = Literal[
     "comment_letter",
     "comment_response",
     "listing_notice_matched",
+    "exchange_notice_matched",
+    "regained_compliance",
 ]
 MatchedBy = Literal["exchange_transfer", "class_removal", "own_delisting"]
 DeadlineStatus = Literal["computed", "no_annual_report", "forty_f_filer", "no_deciding_filing"]
@@ -45,6 +50,8 @@ FLAG_KINDS: Final[tuple[FlagKind, ...]] = (
     "bankruptcy",
     "missed_annual_report",
     "exchange_struck_class",
+    "exchange_deficiency_notice",
+    "exchange_delisting_step",
     "late_filing_notice",
     "auditor_change",
     "obligation_triggered",
@@ -55,6 +62,8 @@ CONTEXT_KINDS: Final[tuple[ContextKind, ...]] = (
     "comment_letter",
     "comment_response",
     "listing_notice_matched",
+    "exchange_notice_matched",
+    "regained_compliance",
 )
 SEVERITY: Final[dict[FlagKind, Severity]] = {
     "listing_notice": "high",
@@ -62,6 +71,8 @@ SEVERITY: Final[dict[FlagKind, Severity]] = {
     "bankruptcy": "high",
     "missed_annual_report": "high",
     "exchange_struck_class": "high",
+    "exchange_deficiency_notice": "high",
+    "exchange_delisting_step": "high",
     "late_filing_notice": "medium",
     "auditor_change": "medium",
     "obligation_triggered": "medium",
@@ -70,6 +81,10 @@ ITEM_KINDS: Final[frozenset[FlagKind]] = frozenset(
     {"listing_notice", "non_reliance", "bankruptcy", "auditor_change", "obligation_triggered"}
 )
 PERIOD_KINDS: Final[frozenset[FlagKind]] = frozenset({"late_filing_notice", "missed_annual_report"})
+# The context kinds that name the Form 25 a notice was filed within ten days of.
+MATCHED_KINDS: Final[frozenset[ContextKind]] = frozenset(
+    {"listing_notice_matched", "exchange_notice_matched"}
+)
 
 
 def _refuse(field: str, value: str) -> InputValidationError:
@@ -113,7 +128,8 @@ class Flag(BaseModel):
 
 
 class ContextEntry(BaseModel):
-    """One context filing: counted and cited, never a flag. A 3.01 matched to a Form 25 names it."""
+    """One context filing: counted and cited, never a flag. A 3.01 or a 6-K notice matched to a
+    Form 25 names it."""
 
     model_config = STRICT
 
@@ -124,7 +140,7 @@ class ContextEntry(BaseModel):
 
     @model_validator(mode="after")
     def _match_fits(self) -> ContextEntry:
-        named = self.kind == "listing_notice_matched"
+        named = self.kind in MATCHED_KINDS
         if (self.matched is not None) != named or (self.matched_by is not None) != named:
             raise _refuse("context", self.kind)
         return self
