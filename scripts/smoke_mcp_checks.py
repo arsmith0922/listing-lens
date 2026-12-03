@@ -26,6 +26,12 @@ CEILINGS = {
     "check_standards (one tier)": 52_000,
     "check_standards (three tiers)": 180_000,
 }
+# list_red_flags' wire ceiling (D82, D84), kept out of CEILINGS as the tests keep it, and the size
+# of a text result past which Claude Code saves it to a file (D84). A live company can be larger
+# than AGM Group, the busiest recorded case, so an overrun is a finding, not a failure. Each is
+# pinned equal to the tests' own.
+FLAGS_WIRE_CEILING = 60_000
+CLIENT_SAVE_CHARS = 50_000
 # D49: a figure ending more than this many days before the end of the company's own latest
 # fiscal year is from an earlier year. The engine's number, kept here on purpose and pinned
 # equal to it by a test, so the smoke judges the engine against a separate copy.
@@ -62,6 +68,25 @@ def wire_bytes(text: str, structured: dict[str, object]) -> int:
         "isError": False,
     }
     return len(json.dumps(message, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+
+
+def flags_findings(chars: int, wire: int) -> list[tuple[str, str]]:
+    """The findings of one list_red_flags call, each with its id: its text content past the
+    client's file save, and its wire size past its ceiling."""
+    found: list[tuple[str, str]] = []
+    if chars > CLIENT_SAVE_CHARS:
+        found.append(
+            (
+                "save",
+                f"{chars:,} characters of text, past the {CLIENT_SAVE_CHARS:,} at which Claude "
+                "Code saves a result to a file",
+            )
+        )
+    if wire > FLAGS_WIRE_CEILING:
+        found.append(
+            ("L4", f"{wire:,} bytes on the wire against the {FLAGS_WIRE_CEILING:,} ceiling")
+        )
+    return found
 
 
 def ceiling_label(tool: str, *, tiers: int = 1, limit: int = 20) -> str | None:

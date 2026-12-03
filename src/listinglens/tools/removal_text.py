@@ -94,8 +94,9 @@ QUOTE_CIK: Final = (
 QUOTE_ACCESSION: Final = "The filing's accession number."
 QUOTE_DOCUMENT: Final = "The document the quote is from."
 QUOTE_SECTION: Final = (
-    "The part of the form it is from: Description of class of securities, or Rule provision "
-    "relied upon."
+    "The part of the document it is from. In a Form 25: Description of class of securities, or "
+    "Rule provision relied upon. In a 6-K: Exchange notice, the sentence that decides a flag or "
+    "context entry, or Search match, where a mention's search phrase is found."
 )
 QUOTE_ANCHOR: Final = (
     "The quote, verbatim from the document's text as read (entities decoded, whitespace "

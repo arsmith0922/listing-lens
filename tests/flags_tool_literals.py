@@ -2,7 +2,9 @@
 fixture JSON (submissions_ge.json and its two pages, each trimmed to 40 rows), never from the
 code: no flag kind, three 5.02s in the window (from 2023-11-01) and two before it, one comment
 letter of 2008, no annual report in the trimmed record, and nothing to look up. Since D84 the
-counts list the two 6-K kinds and the context the two 6-K kinds, all zero for a domestic filer."""
+counts list the two 6-K kinds and the context the two 6-K kinds, all zero for a domestic filer,
+which files no 6-K, so its record is never searched: every kind looked for, no quote, no mention,
+and the notice search not_needed."""
 
 from __future__ import annotations
 
@@ -22,7 +24,12 @@ def filing(accession: str, form: str, filed: str) -> dict[str, object]:
 
 
 def officer(accession: str, filed: str) -> dict[str, object]:
-    return {"filing": filing(accession, "8-K", filed), "matched": None, "matched_by": None}
+    return {
+        "filing": filing(accession, "8-K", filed),
+        "matched": None,
+        "matched_by": None,
+        "quote": None,
+    }
 
 
 def kind(name: str, in_window: int = 0, before: int = 0, *cited: object) -> dict[str, object]:
@@ -48,7 +55,13 @@ GE = {
     "flags": [],
     "flag_counts": [
         *(
-            {"kind": name, "severity": "high", "in_window": 0, "before_window": 0}
+            {
+                "kind": name,
+                "severity": "high",
+                "in_window": 0,
+                "before_window": 0,
+                "looked_for": True,
+            }
             for name in (
                 *HIGH,
                 "exchange_struck_class",
@@ -57,7 +70,13 @@ GE = {
             )
         ),
         *(
-            {"kind": name, "severity": "medium", "in_window": 0, "before_window": 0}
+            {
+                "kind": name,
+                "severity": "medium",
+                "in_window": 0,
+                "before_window": 0,
+                "looked_for": True,
+            }
             for name in ("late_filing_notice", "auditor_change", "obligation_triggered")
         ),
     ],
@@ -92,4 +111,17 @@ GE = {
     },
     "ipo_header_lookup": {"status": "not_needed", "filing": None, "error": None},
     "form25_lookups": [],
+    "mentions": [],
+    "notice_search": {
+        "status": "not_needed",
+        "error": None,
+        "truncated": False,
+        "matched": 0,
+        "read": 0,
+        "limit_reached": 0,
+        "not_in_record": 0,
+        "text_rules": None,
+        "reading_rules": None,
+        "notice_lookups": [],
+    },
 }

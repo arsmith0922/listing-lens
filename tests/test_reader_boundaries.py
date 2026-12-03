@@ -4,7 +4,8 @@ parser is html.parser), reads no clock, randomness or environment, and prints no
 none of the route layer's form literals, and none of the flags layer's forms or the 6-K notice
 search's phrases (D84), which reach the notice reader as an argument. The notice reading's words
 sit in reader/notice_words.py alone: its two other modules hold no word literal. Outside reader/
-only the tool service imports it (D81), matched on its exact path parts with sibling self-tests."""
+only the tool service (D81) and the 6-K notice step (D84) import it, each matched on its exact
+path parts with sibling self-tests."""
 
 from __future__ import annotations
 
@@ -23,7 +24,10 @@ from tests.test_tools_boundaries import find_print_calls
 ALLOWED = ("pydantic", "listinglens.core", "listinglens.domain", "listinglens.reader")
 BANNED_STDLIB = ("xml", "socket", "urllib", "http", "ssl")  # html.parser alone reads markup
 PACKAGE = ("src", "listinglens", "reader")
-IMPORTERS = (("src", "listinglens", "tools", "service.py"),)
+IMPORTERS = (
+    ("src", "listinglens", "tools", "service.py"),
+    ("src", "listinglens", "tools", "notices_step.py"),
+)
 WORDS_FILE = (*PACKAGE, "notice_words.py")
 NOTICE_MODULES = ((*PACKAGE, "notices.py"), (*PACKAGE, "sentences.py"))
 NAME = re.compile(r"[a-z0-9_-]+")  # an outcome, a reason or a codec: never a word of the reading
@@ -136,18 +140,24 @@ def test_reader_holds_no_search_phrase_and_neither_form_the_search_reads() -> No
     assert len(SEARCH) == 18
 
 
-def test_only_the_tool_service_imports_the_reader() -> None:
+def test_only_the_tool_service_and_the_notice_step_import_the_reader() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_reader(text)}
-    assert importers == {"src/listinglens/tools/service.py"}  # exactly D81's one importer
+    assert importers == {  # D81's importer and D84's
+        "src/listinglens/tools/service.py",
+        "src/listinglens/tools/notices_step.py",
+    }
     assert all(may_import_reader(rel) for rel in importers)
     assert all(may_import_reader("/".join(parts)) for parts in IMPORTERS)
     for sibling in (
         "src/listinglens/tools/service2.py",
+        "src/listinglens/tools/notices_step2.py",
+        "src/listinglens/tools/project_notices.py",
+        "src/listinglens/tools/sub/notices_step.py",
         "src/listinglens/tools/project_route.py",
         "src/listinglens/routes/classify.py",
         "src/listinglens/tools/sub/service.py",

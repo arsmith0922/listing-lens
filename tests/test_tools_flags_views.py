@@ -20,6 +20,7 @@ from listinglens.tools import models_flags as mf
 from listinglens.tools.echo import TOOL_CONFIG
 from listinglens.tools.models_flags import DeadlinesView, ListRedFlagsResult
 from listinglens.tools.project_flags import flags_result
+from listinglens.tools.project_notices import NOT_SEARCHED
 from listinglens.tools.project_route import NOT_NEEDED
 from tests.conftest import RepositoryFactory
 from tests.flags_oracles_more import PUDA_2026_11_25, TRANS_AMERICAN_2026_11_25
@@ -36,7 +37,8 @@ DAY = date(2026, 11, 25)
 
 
 def project(factory: RepositoryFactory, stem: str) -> ListRedFlagsResult:
-    return flags_result(echo(stem), DAY, recorded(factory, stem, DAY.isoformat()), NOT_NEEDED, ())
+    found = recorded(factory, stem, DAY.isoformat())
+    return flags_result(echo(stem), DAY, found, NOT_NEEDED, (), NOT_SEARCHED)
 
 
 def test_every_view_is_strict_frozen_and_closed() -> None:
@@ -100,7 +102,7 @@ def test_the_window_s_flags_are_never_capped(repository_factory: RepositoryFacto
 def test_the_context_cites_its_latest_five_per_kind_and_counts_every_one() -> None:
     notices = [dated(n, "8-K", f"2025-0{n}-02", "5.02") for n in range(1, 8)]
     found = hand_flags(*notices, cutoff=DAY.isoformat())
-    result = flags_result(echo("ge"), DAY, found, NOT_NEEDED, ())
+    result = flags_result(echo("ge"), DAY, found, NOT_NEEDED, (), NOT_SEARCHED)
     officer = result.context[0]
     assert (officer.kind, officer.in_window, len(officer.cited), officer.omitted) == (
         "officer_change",
@@ -132,6 +134,7 @@ def test_the_counts_and_the_cutoff_are_whole(repository_factory: RepositoryFacto
             recorded(repository_factory, "agmh", "2026-11-25"),
             NOT_NEEDED,
             (),
+            NOT_SEARCHED,
         )
 
 

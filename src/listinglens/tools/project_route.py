@@ -14,6 +14,7 @@ from listinglens.core.errors import (
     TooManyRedirects,
     UpstreamError,
 )
+from listinglens.domain.filing import FilingRef
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.removal import RemovalReading
 from listinglens.ingestion.endpoints import filing_directory_url
@@ -88,7 +89,9 @@ class Form25Lookup(NamedTuple):
     error: IngestionError | None = None
 
 
-def cite(filing: CitedFiling) -> SecRecordCitationView:
+def cite(filing: CitedFiling | FilingRef) -> SecRecordCitationView:
+    """A filing in D77's sec_record shape: one the route or flags layer cited, or a record row as
+    the 6-K notice step holds it (D84), which carries the same four fields."""
     return SecRecordCitationView(
         cik=filing.cik.padded,
         field="filing",
@@ -186,7 +189,8 @@ def _status(lookup: Lookup) -> LookupStatus:
     return "read" if lookup.error is None else "unavailable"
 
 
-def _failure(error: IngestionError | None) -> LookupFailure | None:
+def failure_kind(error: IngestionError | None) -> LookupFailure | None:
+    """The failure's kind by the one table above, never its message (D80, D84)."""
     if error is None:
         return None
     return next(kind for cls, kind in _KINDS if isinstance(error, cls))
@@ -194,7 +198,7 @@ def _failure(error: IngestionError | None) -> LookupFailure | None:
 
 def ipo_lookup_view(lookup: Lookup) -> IpoHeaderLookupView:
     return IpoHeaderLookupView(
-        status=_status(lookup), filing=_maybe(lookup.filing), error=_failure(lookup.error)
+        status=_status(lookup), filing=_maybe(lookup.filing), error=failure_kind(lookup.error)
     )
 
 
@@ -203,12 +207,14 @@ def counterparty_lookup_view(lookup: Lookup) -> CounterpartyLookupView:
         status=_status(lookup),
         filing=_maybe(lookup.filing),
         named_cik=None if lookup.named is None else lookup.named.padded,
-        error=_failure(lookup.error),
+        error=failure_kind(lookup.error),
     )
 
 
 def form25_lookup_view(lookup: Form25Lookup) -> Form25LookupView:
-    return form25_view(cite(lookup.filing), lookup.status, lookup.reading, _failure(lookup.error))
+    return form25_view(
+        cite(lookup.filing), lookup.status, lookup.reading, failure_kind(lookup.error)
+    )
 
 
 def route_result(

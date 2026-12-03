@@ -21,11 +21,12 @@ from listinglens.tools.service import ToolService
 from listinglens.tools.wiring import open_tool_service
 from tests.conftest import EDGAR_FIXTURES_DIR, FakeClock, Route, RoutedTransport
 from tests.nasdaq_fixture import directory_bytes
+from tests.notice_stack import notice_routes
 
 # The real open_tool_service over a URL-routed mock and a fixed clock (D46): the whole stack runs
 # (transport, throttle, cache, repositories, engine) and nothing leaves the process. The routes
 # are the recorded bytes; a test overrides a route to make a request fail or return something
-# else. NOW is 2026-10-31 12:00 UTC.
+# else. NOW is 2026-10-31 12:00 UTC. The 6-K notice recordings (D84) are routes too.
 NOW = datetime(2026, 10, 31, 12, 0, tzinfo=UTC)
 CIKS = {
     "trans_american": 1990446,
@@ -99,7 +100,7 @@ def recorded_routes() -> dict[str, Route]:
     coinbase = Cik.parse(ROUTE_CIKS["coinbase"])
     for name in COINBASE_OVERFLOW:
         routes[submissions_overflow_url(coinbase, name)] = _bytes(name)
-    return routes | header_routes() | form25_routes()
+    return routes | header_routes() | form25_routes() | notice_routes()
 
 
 def form25_url(stem: str, accession: str) -> str:

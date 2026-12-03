@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal, get_args
+from typing import Final, Literal, get_args
 
 from pydantic import BaseModel, Field, model_validator
 
 from listinglens.core.errors import InputValidationError
 from listinglens.tools import flags_text as t
 from listinglens.tools.echo import TOOL_CONFIG, ResultBase
-from listinglens.tools.models_removal import Form25LookupView
+from listinglens.tools.models_notices import MentionView, NoticeSearchView, held_to
+from listinglens.tools.models_removal import Form25LookupView, QuoteView
 from listinglens.tools.models_route import IpoHeaderLookupView
 from listinglens.tools.models_structure import SecRecordCitationView
 
@@ -16,7 +17,8 @@ from listinglens.tools.models_structure import SecRecordCitationView
 # D77's sec_record shape, the window's flags never capped, the history and the context cited up
 # to their caps with every count whole, and the IPO header and Form 25 lookups that decide which
 # Form 25 is read. The literals are the flags layer's, declared again here because only the
-# projection and the service may import flags/; a test pins each one to the layer's.
+# projection and the service may import flags/; a test pins each one to the layer's. Since D84 the
+# 6-K kinds carry the quote of the reading they come from, and the notice search is shown whole.
 FlagKind = Literal[
     "listing_notice",
     "non_reliance",
@@ -44,10 +46,24 @@ DeadlineStatus = Literal["computed", "no_annual_report", "forty_f_filer", "no_de
 Side = Literal["domestic_forms", "foreign_issuer_forms"]
 StopKind = Literal["form_15", "record_silent"]
 Cite = SecRecordCitationView
+# The kinds a 6-K reading gives (D84): each carries its reading's quote, and no other kind does.
+QUOTED_FLAGS: Final[frozenset[FlagKind]] = frozenset(
+    {"exchange_deficiency_notice", "exchange_delisting_step"}
+)
+QUOTED_CONTEXT: Final[frozenset[ContextKind]] = frozenset(
+    {"exchange_notice_matched", "regained_compliance"}
+)
 
 
 def _refuse(field: str, value: str) -> InputValidationError:
     return InputValidationError(field=field, value=value)
+
+
+def _quoted(quote: QuoteView | None, filing: Cite, wanted: bool) -> bool:
+    """A quote exactly when wanted, and then one from this filing of this company."""
+    if quote is None:
+        return not wanted
+    return wanted and held_to(quote, filing)
 
 
 class FlagWindowView(BaseModel):
@@ -67,6 +83,13 @@ class FlagView(BaseModel):
     item: str | None = Field(description=t.ITEM)
     period: date | None = Field(description=t.PERIOD)
     report: Cite | None = Field(description=t.REPORT)
+    quote: QuoteView | None = Field(description=t.FLAG_QUOTE)
+
+    @model_validator(mode="after")
+    def _quote_fits(self) -> FlagView:
+        if not _quoted(self.quote, self.filing, self.kind in QUOTED_FLAGS):
+            raise _refuse("flags", self.kind)
+        return self
 
 
 class FlagCountView(BaseModel):
@@ -76,6 +99,7 @@ class FlagCountView(BaseModel):
     severity: Severity = Field(description=t.COUNT_SEVERITY)
     in_window: int = Field(description=t.IN_WINDOW)
     before_window: int = Field(description=t.BEFORE_WINDOW)
+    looked_for: bool = Field(description=t.LOOKED_FOR)
 
 
 class ContextEntryView(BaseModel):
@@ -84,6 +108,7 @@ class ContextEntryView(BaseModel):
     filing: Cite = Field(description=t.ENTRY_FILING)
     matched: Cite | None = Field(description=t.MATCHED)
     matched_by: MatchedBy | None = Field(description=t.MATCHED_BY)
+    quote: QuoteView | None = Field(description=t.ENTRY_QUOTE)
 
 
 class ContextKindView(BaseModel):
@@ -97,7 +122,11 @@ class ContextKindView(BaseModel):
 
     @model_validator(mode="after")
     def _count_is_whole(self) -> ContextKindView:
-        if self.omitted < 0 or len(self.cited) + self.omitted != self.in_window:
+        """The count is whole, and each cited entry carries a quote of its own filing exactly when
+        its kind comes from a 6-K reading (D84)."""
+        quoted = self.kind in QUOTED_CONTEXT
+        fits = all(_quoted(entry.quote, entry.filing, quoted) for entry in self.cited)
+        if not fits or self.omitted < 0 or len(self.cited) + self.omitted != self.in_window:
             raise _refuse("context", self.kind)
         return self
 
@@ -149,12 +178,14 @@ class ListRedFlagsResult(ResultBase):
     deadlines: DeadlinesView = Field(description=t.DEADLINES)
     ipo_header_lookup: IpoHeaderLookupView = Field(description=t.IPO_HEADER_LOOKUP)
     form25_lookups: tuple[Form25LookupView, ...] = Field(description=t.FORM25_LOOKUPS)
+    mentions: tuple[MentionView, ...] = Field(description=t.MENTIONS)
+    notice_search: NoticeSearchView = Field(description=t.NOTICE_SEARCH)
 
     @model_validator(mode="after")
     def _counts_are_whole(self) -> ListRedFlagsResult:
-        """The cutoff is evaluated_on (D46); every kind is listed once in its fixed order; and
-        the counts are whole: every flag in the window shown, and every one before it counted
-        whether cited or not."""
+        """The cutoff is evaluated_on (D46); every kind is listed once in its fixed order; the
+        counts are whole: every flag in the window shown, and every one before it counted whether
+        cited or not; and the 6-K counts are the search's (D84)."""
         counts = self.flag_counts
         fits = (
             self.cutoff == self.evaluated_on == self.window.last_day
@@ -165,6 +196,27 @@ class ListRedFlagsResult(ResultBase):
             == len(self.history) + self.history_omitted
             and self.history_omitted >= 0
         )
-        if not fits:
+        if not fits or not self._notices_fit():
             raise _refuse("list_red_flags", self.cutoff.isoformat())
         return self
+
+    def _notices_fit(self) -> bool:
+        """looked_for is false exactly for the two 6-K kinds when the search failed; and every 6-K
+        read is one of the eight counts below, a mention, or a lookup not_read."""
+        search = self.notice_search
+        failed = search.status == "unavailable"
+        if any(c.looked_for == (failed and c.kind in QUOTED_FLAGS) for c in self.flag_counts):
+            return False
+        counts = {c.kind: c for c in self.flag_counts}
+        context = {k.kind: k for k in self.context}
+        terms = (
+            counts["exchange_deficiency_notice"].in_window,
+            counts["exchange_deficiency_notice"].before_window,
+            counts["exchange_delisting_step"].in_window,
+            counts["exchange_delisting_step"].before_window,
+            context["exchange_notice_matched"].in_window,
+            context["exchange_notice_matched"].before_window,
+            context["regained_compliance"].in_window,
+            context["regained_compliance"].before_window,
+        )
+        return sum(terms) + len(self.mentions) + search.listed("not_read") == search.read

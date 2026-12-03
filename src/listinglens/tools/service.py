@@ -48,6 +48,7 @@ from listinglens.tools.models_financials import ExtractFinancialsResult
 from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
+from listinglens.tools.notices_step import notice_step
 from listinglens.tools.project_financials import filing_view, fiscal_year_view, snapshot_views
 from listinglens.tools.project_flags import flags_result
 from listinglens.tools.project_route import (
@@ -181,15 +182,16 @@ class ToolService:
 
     def list_red_flags(self, args: ListRedFlagsArgs) -> ListRedFlagsResult:
         """The red flags in the company's own filings as of today (D82), from the record, its
-        issuer facts and the Form 25 readings of the shared step. The counterparty is never asked
-        for: it never changes which Form 25 is read."""
+        issuer facts, the Form 25 readings of the shared step and then the 6-K notice readings
+        (D84). The counterparty is never asked for: it never changes which Form 25 is read."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
         found = self._removals(company, record, facts, today)
-        flags = red_flags(record, facts, today, found.readings)
-        return flags_result(echo_of(company), today, flags, found.ipo, found.form25)
+        notices = notice_step(self._ingestion, company, record, today)
+        flags = red_flags(record, facts, today, found.readings, notices.readings())
+        return flags_result(echo_of(company), today, flags, found.ipo, found.form25, notices)
 
     def _removals(
         self, company: ResolvedCompany, record: IssuerRecord, facts: IssuerStructure, today: date

@@ -9,8 +9,8 @@ in flags/notice_search.py alone, matched on its exact path parts.
 Its form, item and box literals, and the 6-K notice search's phrases (D84), sit in
 flags/forms.py alone, matched on the exact path parts, and
 no other module of it holds one of the route layer's. Outside flags/ only the tool service and
-the flags projection import it (D82), each matched on its exact path parts with sibling
-self-tests."""
+the flags projection (D82) and the 6-K notice step (D84) import it, each matched on its exact path
+parts with sibling self-tests."""
 
 from __future__ import annotations
 
@@ -75,6 +75,7 @@ NAME_FILE = (*PACKAGE, "notice_search.py")  # the tie-break reads a hit's docume
 IMPORTERS = (
     ("src", "listinglens", "tools", "service.py"),
     ("src", "listinglens", "tools", "project_flags.py"),
+    ("src", "listinglens", "tools", "notices_step.py"),
 )
 
 
@@ -212,7 +213,7 @@ def test_the_literals_sit_only_in_flags_forms() -> None:
         assert not may_hold_forms(sibling), sibling
 
 
-def test_only_the_tool_service_and_the_flags_projection_import_it() -> None:
+def test_only_the_tool_service_the_flags_projection_and_the_notice_step_import_it() -> None:
     outside = [
         (rel, text) for rel, text in _sources("src") if not rel.startswith("src/listinglens/flags/")
     ]
@@ -220,11 +221,15 @@ def test_only_the_tool_service_and_the_flags_projection_import_it() -> None:
     assert importers == {
         "src/listinglens/tools/service.py",
         "src/listinglens/tools/project_flags.py",
+        "src/listinglens/tools/notices_step.py",
     }
     assert all(may_import_flags(rel) for rel in importers)
     for sibling in (
         "src/listinglens/tools/project_flags2.py",
         "src/listinglens/tools/models_flags.py",
+        "src/listinglens/tools/notices_step2.py",
+        "src/listinglens/tools/project_notices.py",
+        "src/listinglens/tools/sub/notices_step.py",
         "src/listinglens/tools/project_route.py",
         "src/listinglens/memo/service.py",
         "src/listinglens/tools/sub/service.py",

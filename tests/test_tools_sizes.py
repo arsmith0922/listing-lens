@@ -16,6 +16,7 @@ from listinglens.tools.args import (
     ResolveCompanyArgs,
 )
 from listinglens.tools.service import ToolService
+from tests.notice_stack import NOTICE_CIKS
 from tests.tools_stack import CIKS, ROUTE_CIKS, recorded_service
 
 # The serialized size of every tool result for the four recorded companies (D46, R12), as the
@@ -34,7 +35,8 @@ CEILINGS = {
     "check_standards (three tiers)": 80 * KB,
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
     "classify_pathway": 12 * KB,  # D81, D83: every Form 25 read, 1,099 (GE) to 9,613 (Luckin)
-    "list_red_flags": 16 * KB,  # D82: 2,996 (GE) to 11,281 (Trans American)
+    # D84: with the 6-K notices read, AGM Group is the busiest case; BUSIEST_CHARS bounds it.
+    "list_red_flags": 28 * KB,
 }
 
 
@@ -82,6 +84,18 @@ def test_the_route_tools_are_under_their_ceilings_for_the_route_examples(
         result = CALLS[call](service, str(ROUTE_CIKS[company]))
     size = len(result.model_dump_json().encode("utf-8"))
     assert size <= CEILINGS[call], (company, size)
+
+
+@pytest.mark.parametrize("company", list(NOTICE_CIKS))
+def test_list_red_flags_is_under_its_ceiling_for_cnfinance_and_ddc(
+    tmp_path: Path, company: str
+) -> None:
+    """The two companies recorded with the 6-K notices (D84): submissions only, so list_red_flags
+    alone is measured."""
+    with recorded_service(tmp_path) as (service, _, _):
+        result = CALLS["list_red_flags"](service, str(NOTICE_CIKS[company]))
+    size = len(result.model_dump_json().encode("utf-8"))
+    assert size <= CEILINGS["list_red_flags"], (company, size)
 
 
 def test_the_ceilings_cover_every_call() -> None:

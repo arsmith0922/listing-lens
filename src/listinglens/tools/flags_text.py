@@ -2,16 +2,18 @@ from __future__ import annotations
 
 from typing import Final
 
-# The scope note and the field texts of list_red_flags' result (D82), as approved word for word
-# and compared with an independent copy in the tests. Plain ASCII. The IPO header and Form 25
-# lookups are classify_pathway's own views, with their own texts (D80, D81).
+# The scope note and the field texts of list_red_flags' result (D82, D84), as approved word for
+# word and compared with an independent copy in the tests. Plain ASCII. The IPO header and Form 25
+# lookups are classify_pathway's own views, with their own texts (D80, D81); the 6-K notice
+# search's are in notices_text.py.
 SCOPE_NOTE: Final = (
     "Flags and context are read from the SEC's submissions record (form types, dates, report "
-    "periods and 8-K items), where needed one SEC filing header (CIKs and SIC codes only), and up "
-    "to three Form 25s (the classes each removed and the rule box it marks), and are not verified "
-    "by ListingLens. A flag is a cited filing worth reading, not a finding of wrongdoing. This "
-    "output is a risk signal, not investment advice and not a recommendation to buy or sell any "
-    "security."
+    "periods and 8-K items), where needed one SEC filing header (CIKs and SIC codes only), up to "
+    "three Form 25s (the classes each removed and the rule box it marks), and, for a company that "
+    "files 6-Ks, one EDGAR full-text search of its 6-Ks and up to 20 of the documents it finds "
+    "(the sentence each is read from). None of it is verified by ListingLens. A flag is a cited "
+    "filing worth reading, not a finding of wrongdoing. This output is a risk signal, not "
+    "investment advice and not a recommendation to buy or sell any security."
 )
 
 # ListRedFlagsResult
@@ -23,10 +25,12 @@ WINDOW: Final = "The three years the flags are counted over."
 FLAGS: Final = "Every red flag dated in the window, newest first. Never capped."
 FLAG_COUNTS: Final = (
     "Each of the ten flag kinds, in a fixed order, with its count in the window and before it, "
-    "zeros included. A zero means the kind was looked for and not found, with two exceptions. A "
-    "company filing as a foreign issuer files no 8-Ks, so the 8-K kinds cannot appear for it. "
-    "Exchange notices in 6-Ks are not read yet, so exchange_deficiency_notice and "
-    "exchange_delisting_step are zero for every company."
+    "zeros included, and whether it was looked for. A zero means the kind was looked for and not "
+    "found, with two exceptions. A company filing as a foreign issuer files no 8-Ks, so the 8-K "
+    "kinds cannot appear for it. A company with no 6-K by the cutoff is never searched, so the 6-K "
+    "kinds cannot appear for it. The two 6-K kinds count only the 6-Ks read, and notice_search "
+    "shows any matched but not read. Where looked_for is false, the 6-K search failed, and those "
+    "zeros mean not looked for."
 )
 HISTORY: Final = (
     "Flags dated before the window, newest first, at most ten; flag_counts counts every one. "
@@ -54,6 +58,16 @@ FORM25_LOOKUPS: Final = (
     "next one after three shows as limit_reached, unread. One read as a class removal marked "
     "12d2-2(b) is an exchange_struck_class flag; every other is either the company's delisting, "
     "which is an outcome, or a routine class removal, and is never a flag. Empty when none would."
+)
+MENTIONS: Final = (
+    "Each 6-K read that announces no deficiency notice, delisting step or regained compliance, "
+    "newest first, every one listed: a press release or cover that only mentions a search phrase, "
+    "or a contract or other exhibit, which is never read as a notice. Never a flag, and never "
+    "counted in flag_counts."
+)
+NOTICE_SEARCH: Final = (
+    "The EDGAR full-text search of the company's 6-Ks for exchange notices, and what was done with "
+    "each 6-K it matched."
 )
 
 # FlagWindowView
@@ -104,12 +118,22 @@ REPORT: Final = (
     "For missed_annual_report, the annual report for that fiscal year when it came after the "
     "deadline and by the cutoff, and null when it had not come; otherwise null."
 )
+FLAG_QUOTE: Final = (
+    "For exchange_deficiency_notice and exchange_delisting_step, the sentence of the 6-K that "
+    "decides the flag, or, when that sentence is longer than 300 characters, the part of it in "
+    "whole words, at most 300, that holds its decisive phrase. Null for every other kind."
+)
 
 # FlagCountView
 COUNT_KIND: Final = "The flag kind, as in flags."
 COUNT_SEVERITY: Final = "Its fixed severity."
 IN_WINDOW: Final = "How many are dated in the window."
 BEFORE_WINDOW: Final = "How many are dated before it."
+LOOKED_FOR: Final = (
+    "False only for exchange_deficiency_notice and exchange_delisting_step, and only when "
+    "notice_search is unavailable, since the 6-K search failed and their zeros then mean not "
+    "looked for. True otherwise."
+)
 
 # ContextKindView
 CONTEXT_KIND: Final = (
@@ -135,6 +159,11 @@ MATCHED: Final = (
 MATCHED_BY: Final = (
     "For listing_notice_matched and exchange_notice_matched: exchange_transfer, class_removal "
     "(marked 12d2-2(a)) or own_delisting, and otherwise null."
+)
+ENTRY_QUOTE: Final = (
+    "For exchange_notice_matched and regained_compliance, the sentence of the 6-K that decides the "
+    "entry, or, when that sentence is longer than 300 characters, the part of it in whole words, "
+    "at most 300, that holds its decisive phrase. Null for every other kind."
 )
 
 # DeadlinesView

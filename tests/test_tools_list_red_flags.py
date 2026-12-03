@@ -1,8 +1,10 @@
 """list_red_flags through the tool service (D82), on the recorded stack at 2026-10-31 and
 2026-11-25: each of the twelve asking for exactly its documents (the IPO header and the Form 25s,
-never the counterparty), its flags, counts, history and deadlines the hand oracles', capped as
-approved; the same lookups as classify_pathway's, through one shared step; GE's whole result
-written by hand; a Form 25 that cannot be read, or one read as struck; and the arguments."""
+never the counterparty, then since D84 the 6-K notice search and the 6-Ks it reads), its flags,
+counts, history and deadlines the hand oracles' apart from the 6-K kinds, which
+tests/test_tools_notices.py checks, capped as approved; the same lookups as classify_pathway's,
+through one shared step; GE's whole result written by hand; a Form 25 that cannot be read, or one
+read as struck; and the arguments."""
 
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ from tests.flags_oracles_more import AT_2026_10_31
 from tests.flags_rows import Dl, F
 from tests.flags_tool_literals import GE
 from tests.issuer_support import RECORDED
+from tests.notice_flags_oracles import AT_2026_11_25 as SIX_AT_2026_11_25
+from tests.notice_tool_oracles import SIX_CONTEXT, SIX_FLAGS, notice_requests
 from tests.test_tools_classify_pathway import LUCID, S1, header_requests
 from tests.test_tools_form25_lookups import NUMBERS, W, raw_url
 from tests.tools_stack import NOW, form25_url, recorded_service
@@ -33,7 +37,7 @@ from tests.tools_stack import NOW, form25_url, recorded_service
 DAY = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 SERVICE = Path(__file__).resolve().parents[1] / "src" / "listinglens" / "tools" / "service.py"
 # What each company asks for beyond get_issuer_structure's reads, in order: classify_pathway's,
-# without the counterparty (D82). Lotus asks for nothing more.
+# without the counterparty (D82), then the notice step's (D84, in notice_requests).
 EXTRA: dict[str, list[str]] = {
     "lucid": [*header_requests(LUCID, S1), form25_url("lucid", W)],
     **{s: [form25_url(s, NUMBERS[s])] for s in ("lcaa", "luckin", "puda", "credit_suisse")},
@@ -87,18 +91,21 @@ def test_each_company_through_the_tool(tmp_path: Path, stem: str, start: datetim
         service.get_issuer_structure(GetIssuerStructureArgs(cik=cik))
         asked = list(routed.requested)
     result, requested = call(tmp_path / "f", stem, start)
-    assert requested == [*asked, *EXTRA.get(stem, [])]
+    assert requested == [*asked, *EXTRA.get(stem, []), *notice_requests(stem, start.date())]
     window, history, context_in, context_before, facts = AT_2026_11_25[stem]
     if start == NOW:
         context_in, context_before = AT_2026_10_31.get(stem, (context_in, context_before))
-    assert shown(result.flags) == window
-    assert shown(result.history) == history[:10]
-    assert result.history_omitted == max(len(history) - 10, 0)
+    six_before = len(SIX_AT_2026_11_25.get(stem, ([], [], {}, {}))[1])  # the same at both days
+    assert [f for f in shown(result.flags) if f.kind not in SIX_FLAGS] == window
+    assert [f for f in shown(result.history) if f.kind not in SIX_FLAGS] == history[:10]
+    assert result.history_omitted == max(len(history) + six_before - 10, 0)
     counts = {c.kind: (c.in_window, c.before_window) for c in result.flag_counts}
+    counts = {k: n for k, n in counts.items() if k not in SIX_FLAGS}
     assert {k: n for k, (n, _) in counts.items() if n} == _by_kind(window)
     assert {k: n for k, (_, n) in counts.items() if n} == _by_kind(history)
-    assert {c.kind: c.in_window for c in result.context if c.in_window} == context_in
-    assert {c.kind: c.before_window for c in result.context if c.before_window} == context_before
+    context = [c for c in result.context if c.kind not in SIX_CONTEXT]
+    assert {c.kind: c.in_window for c in context if c.in_window} == context_in
+    assert {c.kind: c.before_window for c in context if c.before_window} == context_before
     assert all(len(c.cited) == min(c.in_window, 5) for c in result.context)
     assert deadline_view(result) == facts
 
