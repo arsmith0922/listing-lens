@@ -47,6 +47,7 @@ LimitArg = Annotated[int, Field(strict=True, ge=1, le=MAX_LIMIT, description=arg
 ListingTypeArg = Annotated[ListingType, Field(description=arg_text.LISTING_TYPE)]
 PathwayArg = Annotated[Pathway, Field(description=arg_text.PATHWAY)]
 TierArg = Annotated[Tier | None, Field(description=arg_text.TIER)]
+FullDetailArg = Annotated[bool, Field(strict=True, description=arg_text.FULL_DETAIL)]
 
 
 class CompanySelector(BaseModel):
@@ -89,6 +90,13 @@ class CheckStandardsArgs(CompanySelector):
     listing_type: ListingTypeArg
     pathway: PathwayArg
     tier: TierArg = None
+    full_detail: FullDetailArg = False
+
+
+def brief_by_default(args: CheckStandardsArgs) -> bool:
+    """Whether the three tiers come in brief unless full_detail is set (D85): no tier named for an
+    initial listing. The arguments alone decide it, never the directory."""
+    return args.tier is None and args.listing_type is ListingType.INITIAL
 
 
 def company_ref_of(selector: CompanySelector) -> CompanyRef:

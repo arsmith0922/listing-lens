@@ -1,6 +1,7 @@
 """The recorded tool results as the server's text content (D65), for all seven recorded companies:
 the real service over the recorded stack (a routed mock transport and a fixed clock), run once per
-clock day and kept for the whole test run. Nothing leaves the process."""
+clock day and kept for the whole test run. Nothing leaves the process. The memo reads every tier in
+full, so the two calls with no tier named for an initial listing ask for full_detail (D85)."""
 
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ CHECKS = ("check_one", "check_cap", "check_three", "check_dir")
 LUCKIN = 1767582
 
 
-def _check(cik: str, **fields: str) -> CheckStandardsArgs:
+def _check(cik: str, **fields: str | bool) -> CheckStandardsArgs:
     return CheckStandardsArgs.model_validate({"cik": cik, "pathway": "traditional_ipo", **fields})
 
 
@@ -42,14 +43,16 @@ def _calls(service: ToolService, cik: str) -> dict[str, str]:
             _check(cik, listing_type="continued", tier="global_select")
         ),
         "check_cap": service.check_standards(_check(cik, listing_type="continued", tier="capital")),
-        "check_three": service.check_standards(_check(cik, listing_type="initial")),
+        "check_three": service.check_standards(
+            _check(cik, listing_type="initial", full_detail=True)
+        ),
         "check_init_one": service.check_standards(
             _check(cik, listing_type="initial", tier="global")
         ),
         "check_dir": service.check_standards(_check(cik, listing_type="continued")),
         "check_spac": service.check_standards(
             CheckStandardsArgs.model_validate(
-                {"cik": cik, "pathway": "spac_ipo", "listing_type": "initial"}
+                {"cik": cik, "pathway": "spac_ipo", "listing_type": "initial", "full_detail": True}
             )
         ),
     }

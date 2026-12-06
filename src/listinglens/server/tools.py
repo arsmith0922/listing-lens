@@ -16,6 +16,7 @@ from listinglens.tools.args import (
     ClassifyPathwayArgs,
     ExtractFinancialsArgs,
     FormsArg,
+    FullDetailArg,
     GetIssuerStructureArgs,
     LimitArg,
     ListFilingsArgs,
@@ -93,9 +94,16 @@ def register_tools(server: MCPServer[None], holder: ServiceHolder) -> None:
         listing_type: ListingTypeArg,
         pathway: PathwayArg,
         tier: TierArg = None,
+        full_detail: FullDetailArg = False,
     ) -> Annotated[CallToolResult, CheckStandardsResult]:
         args = CheckStandardsArgs(
-            cik=cik, ticker=ticker, name=name, listing_type=listing_type, pathway=pathway, tier=tier
+            cik=cik,
+            ticker=ticker,
+            name=name,
+            listing_type=listing_type,
+            pathway=pathway,
+            tier=tier,
+            full_detail=full_detail,
         )
         with translated():
             return to_result(holder.get().check_standards(args))

@@ -2,27 +2,36 @@ from __future__ import annotations
 
 from typing import Final, Literal, overload
 
-from pydantic import BaseModel, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from listinglens.core.errors import ToolResultRejected
 from listinglens.tools.echo import SCOPE_NOTE, TOOL_CONFIG, ResultBase
 from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
+from listinglens.tools.models_tier import TierView
 
 # The input of the memo (D65): the tool result's text content, the server's own model_dump_json
 # (D47), read in JSON mode. The result models are strict, so a decoded dictionary does not
 # validate (dates, tuples and enums need JSON mode) and there is no lax route. A refusal names the
-# tool, a field of the tool's model, and fixed words; it never carries any of the input.
+# tool, a field of the tool's model, and fixed words; it never carries any of the input. The memo
+# reads every tier in full (D85): it asks for full_detail when the brief form would apply, and a
+# brief tier is refused here, so a fact can never be built from one.
 ToolName = Literal["resolve_company", "list_filings", "extract_financials", "check_standards"]
-ToolResult = (
-    ResolveCompanyResult | ListFilingsResult | ExtractFinancialsResult | CheckStandardsResult
-)
+
+
+class FullCheckResult(CheckStandardsResult):
+    """check_standards' result with every tier in full, as the memo reads it."""
+
+    tiers: tuple[TierView, ...] = Field(description="One view per tier assessed, in full.")
+
+
+ToolResult = ResolveCompanyResult | ListFilingsResult | ExtractFinancialsResult | FullCheckResult
 MODELS: Final[dict[str, type[BaseModel]]] = {
     "resolve_company": ResolveCompanyResult,
     "list_filings": ListFilingsResult,
     "extract_financials": ExtractFinancialsResult,
-    "check_standards": CheckStandardsResult,
+    "check_standards": FullCheckResult,
 }
 MAX_RESULT_BYTES: Final = 1_000_000  # the largest recorded result is under 80 KB
 _DETAILS: Final = {
@@ -52,7 +61,7 @@ def parse_tool_result(
     tool: Literal["extract_financials"], text: str
 ) -> ExtractFinancialsResult: ...
 @overload
-def parse_tool_result(tool: Literal["check_standards"], text: str) -> CheckStandardsResult: ...
+def parse_tool_result(tool: Literal["check_standards"], text: str) -> FullCheckResult: ...
 @overload
 def parse_tool_result(tool: ToolName, text: str) -> ToolResult: ...
 def parse_tool_result(tool: ToolName, text: str) -> ToolResult:
@@ -73,7 +82,7 @@ def parse_tool_result(tool: ToolName, text: str) -> ToolResult:
         raise ToolResultRejected(tool, "<payload>", _DETAILS["recursion_loop"]) from None
     if not isinstance(
         parsed,
-        ResolveCompanyResult | ListFilingsResult | ExtractFinancialsResult | CheckStandardsResult,
+        ResolveCompanyResult | ListFilingsResult | ExtractFinancialsResult | FullCheckResult,
     ):
         raise ToolResultRejected(tool, "<payload>", _DETAILS["model_type"])
     return parsed
@@ -89,7 +98,7 @@ class ToolResults(BaseModel):
     resolve: ResolveCompanyResult
     filings: ListFilingsResult
     financials: ExtractFinancialsResult
-    check: CheckStandardsResult
+    check: FullCheckResult
 
     @model_validator(mode="after")
     def _they_describe_one_company_consistently(self) -> ToolResults:

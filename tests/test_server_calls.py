@@ -37,15 +37,15 @@ ISO_TODAY = date(2026, 10, 31).isoformat()
 # The wire size ceilings, per tool: content text plus structuredContent plus isError, compact
 # JSON-RPC encoding, the largest of the recorded companies (D47). Regression guards, not budgets.
 # The measured maxima with a compact text copy over the five companies (D49 added ATA Creativity,
-# which sets four of them) are 970, 12,986, 59,718, 15,934, 49,692 and 163,238 bytes; with the
-# SDK's indented text they would be larger still, which every ceiling below rejects.
+# which sets four of them) are 970, 12,986, 59,718, 15,934 and 49,692 bytes, and the three tiers
+# in brief (D85) at most 58,660 over the seven; indented text would be larger, and is rejected.
 CEILINGS = {
     "resolve_company": 1_100,
     "list_filings (20)": 14_000,
     "list_filings (100)": 64_000,
     "extract_financials": 17_000,  # ATA Creativity 15,934 (D49)
     "check_standards (one tier)": 52_000,
-    "check_standards (three tiers)": 180_000,
+    "check_standards (three tiers)": 64_000,
 }
 # get_issuer_structure's own ceiling (D77), kept out of CEILINGS, which the live smoke script
 # shares for the four tools it calls. The eleven recorded companies measure at most 6,518.

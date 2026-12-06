@@ -16,6 +16,7 @@ from listinglens.domain.directory import NasdaqDirectory
 from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
+from listinglens.tools.models_tier import TierView
 
 CONTINUED: dict[str, object] = {"listing_type": "continued", "pathway": "traditional_ipo"}
 INITIAL: dict[str, object] = {"listing_type": "initial", "pathway": "traditional_ipo"}
@@ -243,7 +244,9 @@ async def smoke_extras(rep: calls.Report, client: Client, today: date) -> None:
             continue
         rep.check(f"{label} plausible", tiers.check_problems(res, row, today))
         if label.startswith("SPY"):
-            reasons = [r.gap_reason for m in res.tiers[0].not_measured for r in m.reasons]
+            spy = res.tiers[0]
+            missing = spy.not_measured if isinstance(spy, TierView) else ()
+            reasons = [r.gap_reason for m in missing for r in m.reasons]
             ran_empty = (
                 res.facts_status == "no_xbrl_facts"
                 and not res.tiers[0].findings

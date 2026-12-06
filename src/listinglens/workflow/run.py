@@ -32,13 +32,15 @@ OpenTools = Callable[[], AbstractAsyncContextManager[ToolCaller]]
 
 class ToolCalls(BaseModel):
     """The tool arguments the command validated with the tools' own models: the company as the
-    caller gave it, the filing limit, and the listing question."""
+    caller gave it, the filing limit, the listing question, and whether to ask for every tier in
+    full where the brief form would apply (D85)."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     company: dict[str, str]
     limit: int
     question: dict[str, str]
+    full_detail: bool = False
 
 
 async def collect(open_tools: OpenTools, calls: ToolCalls) -> ToolResults:
@@ -53,7 +55,10 @@ async def collect(open_tools: OpenTools, calls: ToolCalls) -> ToolResults:
             company = {"cik": cik}
             texts["filings"] = await tools.call("list_filings", {**company, "limit": calls.limit})
             texts["financials"] = await tools.call("extract_financials", company)
-            texts["check"] = await tools.call("check_standards", {**company, **calls.question})
+            detail = {"full_detail": True} if calls.full_detail else {}
+            texts["check"] = await tools.call(
+                "check_standards", {**company, **calls.question, **detail}
+            )
         except MemoError as exc:
             failure = exc
     if failure is not None:

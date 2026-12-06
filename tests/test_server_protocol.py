@@ -116,11 +116,14 @@ async def test_the_input_schemas_carry_the_approved_argument_texts(tmp_path: Pat
         "listing_type",
         "pathway",
         "tier",
+        "full_detail",
     }
     for tool_properties in properties.values():
         for field, schema in tool_properties.items():
             assert schema["description"] == ARGUMENTS[field], field
     assert tools["check_standards"].input_schema["required"] == ["listing_type", "pathway"]
+    detail = properties["check_standards"]["full_detail"]
+    assert (detail["type"], detail["default"]) == ("boolean", False)  # D85
     assert "required" not in tools["list_filings"].input_schema
     limit = properties["list_filings"]["limit"]
     assert (limit["default"], limit["minimum"], limit["maximum"]) == (20, 1, 100)
@@ -148,6 +151,7 @@ def test_the_argument_texts_in_the_code_are_the_approved_ones() -> None:
         "listing_type": arg_text.LISTING_TYPE,
         "pathway": arg_text.PATHWAY,
         "tier": arg_text.TIER,
+        "full_detail": arg_text.FULL_DETAIL,
     } == ARGUMENTS
     assert all(text.isascii() for text in ARGUMENTS.values())
 

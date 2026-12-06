@@ -7,6 +7,7 @@ import pytest
 from listinglens.tools.args import CheckStandardsArgs, ExtractFinancialsArgs
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.service import ToolService
+from tests.check_support import full_tiers
 from tests.tools_stack import recorded_service
 
 # AGM Group Holdings (CIK 1705402, F-live-2, D51) through the real stack, recorded 2026-11-06.
@@ -76,7 +77,7 @@ def test_the_three_assets_rules_the_missing_label_cost_are_measured_and_cite_the
 ) -> None:
     with recorded_service(tmp_path) as (service, _, _):
         result = _check(service, listing, tier)
-    (view,) = result.tiers
+    (view,) = full_tiers(result)
     (finding,) = [f for f in view.findings if f.rule_id == rule_id]
     assert finding.measures == "total_assets" and finding.measured == "44228907"
     cited = finding.figure_citation

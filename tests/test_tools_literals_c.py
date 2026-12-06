@@ -8,6 +8,7 @@ import pytest
 from listinglens.standards.enums import ListingType, Tier
 from listinglens.tools.args import CheckStandardsArgs
 from listinglens.tools.models_check import CheckStandardsResult
+from tests.check_support import full_tiers
 from tests.conftest import EDGAR_FIXTURES_DIR
 from tests.test_tools_literals import _check_finding
 from tests.tools_literals import Want
@@ -117,7 +118,7 @@ def test_xiao_i_status_is_cited_to_the_row_and_the_file(aixi: CheckStandardsResu
 
 
 def test_xiao_i_has_three_measured_breaches_worked_by_hand(aixi: CheckStandardsResult) -> None:
-    (view,) = aixi.tiers
+    (view,) = full_tiers(aixi)
     assert [f.rule_id for f in view.findings] != []
     assert {f.rule_id for f in view.findings} == set(C_FINDINGS)
     assert all(f.state.value == "breached" for f in view.findings)

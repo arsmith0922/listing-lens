@@ -136,6 +136,27 @@ def _rule_ids(requirements: tuple[RequirementView, ...]) -> list[str]:
     return [rule for item in requirements for b in item.branches for rule in b.rule_ids]
 
 
+def check_tier(
+    referenced: list[str],
+    listed: list[str],
+    *,
+    rules_in_force: bool,
+    note: str | None,
+    signal: FinancialSignal,
+    caveat: FinancialCaveatView,
+) -> None:
+    """The completeness check of a tier, full or brief (D45, D85): every rule its tree references
+    is listed exactly once, a tier with no rule in force references none and says so, and an
+    undetermined signal is explained exactly when the tier has rules."""
+    if Counter(referenced) != Counter(listed) or len(set(listed)) != len(listed):
+        raise InputValidationError(field="rule_ids", value="not each rule exactly once")
+    if not rules_in_force and (referenced or note is None):
+        raise InputValidationError(field="rules_in_force", value="a tier with no rules")
+    explained = rules_in_force and signal is FinancialSignal.UNDETERMINED
+    if explained == caveat.is_empty():
+        raise InputValidationError(field="reported_financials_caveat", value="not explained")
+
+
 class TierView(BaseModel):
     """One tier, in reading order. The completeness check below guarantees every rule result
     is listed exactly once, in findings if it was measured and in not_measured if it was not."""
@@ -177,11 +198,12 @@ class TierView(BaseModel):
             rule for standard in self.standards for rule in _rule_ids(standard.requirements)
         ]
         listed = [f.rule_id for f in self.findings] + [n.rule_id for n in self.not_measured]
-        if Counter(referenced) != Counter(listed) or len(set(listed)) != len(listed):
-            raise InputValidationError(field="rule_ids", value="not each rule exactly once")
-        if not self.rules_in_force and (referenced or self.note is None):
-            raise InputValidationError(field="rules_in_force", value="a tier with no rules")
-        explained = self.rules_in_force and self.reported_financials is FinancialSignal.UNDETERMINED
-        if explained == self.reported_financials_caveat.is_empty():
-            raise InputValidationError(field="reported_financials_caveat", value="not explained")
+        check_tier(
+            referenced,
+            listed,
+            rules_in_force=self.rules_in_force,
+            note=self.note,
+            signal=self.reported_financials,
+            caveat=self.reported_financials_caveat,
+        )
         return self

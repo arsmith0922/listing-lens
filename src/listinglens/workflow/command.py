@@ -32,7 +32,12 @@ from listinglens.llm.client import ModelClient
 from listinglens.llm.factory import open_model_client
 from listinglens.llm.prices import load_price_table
 from listinglens.memo.build import Built, build_fact_set
-from listinglens.tools.args import CheckStandardsArgs, ListFilingsArgs, company_ref_of
+from listinglens.tools.args import (
+    CheckStandardsArgs,
+    ListFilingsArgs,
+    brief_by_default,
+    company_ref_of,
+)
 from listinglens.tools.config import ToolSettings
 from listinglens.tracing.config import TracingSettings, open_tracer
 from listinglens.tracing.tracer import Tracer
@@ -103,11 +108,12 @@ def _tool_calls(names: argparse.Namespace) -> run.ToolCalls:
     except ToolArgumentError as exc:
         line = text.ONE_COMPANY if exc.field == "company" else text.BAD_OPTION
         raise _Stop(text.EXIT_ARGUMENT, line.format(option=exc.field)) from None
-    dumped = check.model_dump(mode="json", exclude_none=True)
+    dumped = check.model_dump(mode="json", exclude_none=True, exclude={"full_detail"})
     return run.ToolCalls(
         company={k: str(v) for k, v in dumped.items() if k in COMPANY_OPTIONS},
         limit=limit,
         question={k: str(v) for k, v in dumped.items() if k not in COMPANY_OPTIONS},
+        full_detail=brief_by_default(check),
     )
 
 

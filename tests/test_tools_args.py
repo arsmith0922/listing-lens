@@ -135,7 +135,7 @@ def test_the_check_standards_arguments_are_accepted_in_every_shape() -> None:
 # a date to evaluate on. Those inputs are not supplied by the caller, so the conditions that need
 # them stay "not measured" rather than being answered from the caller's word.
 ALLOWED = {
-    "cik", "ticker", "name", "forms", "limit", "listing_type", "pathway", "tier",
+    "cik", "ticker", "name", "forms", "limit", "listing_type", "pathway", "tier", "full_detail",
 }  # fmt: skip
 FORBIDDEN_WORDS = (
     "price", "value", "cap", "holder", "maker", "share", "float", "volume", "date", "as_of",

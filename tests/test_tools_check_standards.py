@@ -24,6 +24,7 @@ from listinglens.standards.loader import load_ruleset
 from listinglens.standards.ruleset import Ruleset, StandardSet
 from listinglens.tools import check_flow, wiring
 from listinglens.tools.args import CheckStandardsArgs
+from tests.check_support import full_tiers
 from tests.conftest import EDGAR_FIXTURES_DIR, Route
 from tests.nasdaq_fixture import directory_bytes
 from tests.tools_stack import recorded_service
@@ -78,7 +79,7 @@ def test_a_company_with_no_xbrl_facts_is_assessed_on_an_empty_bag(tmp_path: Path
     with recorded_service(tmp_path, overrides=overrides) as (service, _, _):
         result = service.check_standards(args(cik=LUCKIN, tier="global"))
     assert result.facts_status == "no_xbrl_facts"
-    (view,) = result.tiers
+    (view,) = full_tiers(result)
     assert view.rules_in_force is True
     assert view.findings == ()  # nothing was measured
     assert len(view.not_measured) == 17  # all 17 rules of Global continued, none measured

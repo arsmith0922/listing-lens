@@ -9,6 +9,7 @@ import pytest
 from listinglens.tools.args import CheckStandardsArgs, ExtractFinancialsArgs
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.service import ToolService
+from tests.check_support import full_tiers
 from tests.conftest import EDGAR_FIXTURES_DIR
 from tests.tools_stack import recorded_service
 
@@ -33,7 +34,12 @@ CURRENT = date(2025, 7, 1)  # 183 days before 2025-12-31: nothing measured may e
 def _check(
     service: ToolService, listing: str, tier: str | None = "capital"
 ) -> CheckStandardsResult:
-    fields = {"cik": CIK, "listing_type": listing, "pathway": "traditional_ipo"}
+    fields = {
+        "cik": CIK,
+        "listing_type": listing,
+        "pathway": "traditional_ipo",
+        "full_detail": True,
+    }
     return service.check_standards(
         CheckStandardsArgs.model_validate({**fields, **({"tier": tier} if tier else {})})
     )
@@ -98,7 +104,7 @@ def test_extract_financials_shows_the_seven_current_figures_and_the_stale_one_be
 def test_capital_continued_does_not_measure_the_2021_figure(tmp_path: Path) -> None:
     with recorded_service(tmp_path) as (service, _, _):
         result = _check(service, "continued")
-    (tier,) = result.tiers
+    (tier,) = full_tiers(result)
     (stale,) = [m for m in tier.not_measured if m.rule_id == NET_INCOME_RULES["continued"]]
     assert stale.primary.value == "stale_figure"
     assert [(r.kind.value, r.detail, r.gap_reason) for r in stale.reasons] == [
@@ -116,7 +122,7 @@ def test_capital_continued_does_not_measure_the_2021_figure(tmp_path: Path) -> N
 def test_capital_initial_files_the_stale_figure_under_stale_concepts(tmp_path: Path) -> None:
     with recorded_service(tmp_path) as (service, _, _):
         result = _check(service, "initial")
-    (tier,) = result.tiers
+    (tier,) = full_tiers(result)
     (stale,) = [m for m in tier.not_measured if m.rule_id == NET_INCOME_RULES["initial"]]
     assert stale.primary.value == "stale_figure" and stale.reasons[0].detail == STALE_DETAIL
     caveat = tier.verdict.caveat
@@ -131,7 +137,7 @@ def test_no_finding_of_any_tier_rests_on_a_figure_from_an_earlier_year(
     moved: set[str] = set()
     with recorded_service(tmp_path) as (service, _, _):
         result = _check(service, listing, tier=None)
-    for tier in result.tiers:
+    for tier in full_tiers(result):
         for finding in tier.findings:
             cited = finding.figure_citation
             if cited is None or finding.measures in {"public_float", "shares_outstanding"}:

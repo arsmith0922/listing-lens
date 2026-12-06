@@ -25,8 +25,10 @@ CLIENT_TEXT_LIMIT: Final = 2_048
 CLIENT_SAVE_CHARS: Final = 50_000
 # The most a client may receive for the busiest real case (D84), held well under the save.
 BUSIEST_CHARS: Final = 30_000
-# The one result ceiling past the save, whose fix is decided with Austin after step 3B (D84).
-SAVE_EXCEPTIONS: Final = frozenset({"check_standards (three tiers)"})
+# The one result ceiling past the save (D85): all three tiers in full, given only to a caller that
+# sets full_detail with no tier named, as the memo does over its own client. full_detail's text
+# warns that a client may save it to a file and says to name a tier instead.
+SAVE_EXCEPTIONS: Final = frozenset({"check_standards (three tiers, full detail)"})
 
 
 def over_limit(texts: dict[str, str]) -> list[str]:
@@ -63,6 +65,11 @@ def test_every_result_ceiling_but_one_stays_below_the_client_s_file_save() -> No
 
 def test_list_red_flags_result_ceiling_holds_the_busiest_case_rule() -> None:
     assert CEILINGS["list_red_flags"] <= BUSIEST_CHARS
+
+
+def test_the_brief_three_tier_ceiling_holds_the_busiest_case_rule() -> None:
+    """D85: check_standards with no tier named for an initial listing, in brief."""
+    assert CEILINGS["check_standards (three tiers)"] <= BUSIEST_CHARS
 
 
 def test_a_text_one_character_past_the_limit_is_caught() -> None:

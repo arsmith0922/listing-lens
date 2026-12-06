@@ -30,9 +30,10 @@ CEILINGS = {
     "list_filings (100)": 32 * KB,
     "extract_financials": 8 * KB,
     "check_standards (one tier)": 25 * KB,
-    # R12 asked for 75 KB. Luckin's initial listing, all three tiers, is 76,892 bytes, so the
-    # ceiling here is 80 KB; D46 records the difference as a decision for the architect.
-    "check_standards (three tiers)": 80 * KB,
+    # D85: an initial listing with no tier named comes in brief, Luckin the largest at 27,670;
+    # with full_detail, as the memo asks, the three tiers are in full, ATA the largest at 77,561.
+    "check_standards (three tiers)": 29_500,
+    "check_standards (three tiers, full detail)": 80 * KB,
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
     "classify_pathway": 12 * KB,  # D81, D83: every Form 25 read, 1,099 (GE) to 9,613 (Luckin)
     # D84: with the 6-K notices read, AGM Group is the busiest case; BUSIEST_CHARS bounds it.
@@ -40,7 +41,7 @@ CEILINGS = {
 }
 
 
-def _check(service: ToolService, cik: str, **fields: str) -> BaseModel:
+def _check(service: ToolService, cik: str, **fields: str | bool) -> BaseModel:
     return service.check_standards(
         CheckStandardsArgs.model_validate({"cik": cik, "pathway": "traditional_ipo", **fields})
     )
@@ -55,6 +56,9 @@ CALLS: dict[str, Callable[[ToolService, str], BaseModel]] = {
         s, c, listing_type="continued", tier="global_select"
     ),
     "check_standards (three tiers)": lambda s, c: _check(s, c, listing_type="initial"),
+    "check_standards (three tiers, full detail)": lambda s, c: _check(
+        s, c, listing_type="initial", full_detail=True
+    ),
     "get_issuer_structure": lambda s, c: s.get_issuer_structure(GetIssuerStructureArgs(cik=c)),
     "classify_pathway": lambda s, c: s.classify_pathway(ClassifyPathwayArgs(cik=c)),
     "list_red_flags": lambda s, c: s.list_red_flags(ListRedFlagsArgs(cik=c)),

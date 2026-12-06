@@ -47,3 +47,10 @@ TIER = (
     "tier is assessed if the company has no ticker or none is in the directory, and the call "
     "fails with the reason if the directory cannot be read."
 )
+FULL_DETAIL = (
+    "Optional, false by default. It matters only for an initial listing with no tier named, whose "
+    "three tiers come in brief. True gives them in full, with every reason each rule was not "
+    "measured, each standard's requirements and branches, and each rule's whole citation. That is "
+    "about 80,000 characters, which a client may save to a file, so to read one tier in full, name "
+    "that tier instead."
+)

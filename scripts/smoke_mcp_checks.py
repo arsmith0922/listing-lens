@@ -24,7 +24,7 @@ CEILINGS = {
     "list_filings (100)": 64_000,
     "extract_financials": 17_000,
     "check_standards (one tier)": 52_000,
-    "check_standards (three tiers)": 180_000,
+    "check_standards (three tiers)": 64_000,  # D85: in brief
 }
 # list_red_flags' wire ceiling (D82, D84), kept out of CEILINGS as the tests keep it, and the size
 # of a text result past which Claude Code saves it to a file (D84). A live company can be larger
