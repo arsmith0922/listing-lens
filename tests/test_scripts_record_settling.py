@@ -2,7 +2,8 @@
 from Coinbase's with an overflow page, Amplitude's from Xiao-I's), each case planned by the route
 layer, each document's index and main document, each offering entry's statements' indexes and
 headers, and L Catterton's earlier statement kept apart, written only once every check passes.
-Every refusal a record decides comes before any document is fetched. A mock serves everything."""
+Every refusal a record decides comes before any document is fetched. A statement's header page that
+cannot be fetched is skipped, and refuses nothing. A mock serves everything."""
 
 from __future__ import annotations
 
@@ -14,7 +15,8 @@ from pathlib import Path
 import pytest
 
 from listinglens.domain.identifiers import AccessionNumber
-from listinglens.ingestion.endpoints import company_tickers_url, filing_index_url
+from listinglens.ingestion.endpoints import company_tickers_url, filing_index_url, submissions_url
+from listinglens.ingestion.payloads.header import header_document_name
 from listinglens.reader.window import window
 from tests.form25_record_support import Builder, Run, harness_builder
 from tests.settling_record_support import (
@@ -24,6 +26,7 @@ from tests.settling_record_support import (
     COINBASE,
     COINBASE_PAGE,
     COMMITTED,
+    LATER,
     LC,
     LK,
     LO,
@@ -31,6 +34,7 @@ from tests.settling_record_support import (
     Change,
     _as,
     _index,
+    _later_amendment,
     _primary,
     _set,
     served,
@@ -164,21 +168,6 @@ def test_a_main_document_past_the_budget_is_cut_by_the_window_with_the_whole_one
     assert entries[PRIOR]["recorded_for"] == harness.module.settling.PRIOR_NOTE  # kept when cut
 
 
-LATER = "0001047469-21-000560"  # an S-1/A added to L Catterton's entry, after its cutoff
-
-
-def _later_amendment(_: dict[str, bytes], committed: dict[str, bytes]) -> None:
-    """L Catterton's role statement's row again, as filed 2021-03-10, the day of its EFFECT."""
-    record = json.loads(committed[LC])
-    recent = record["filings"]["recent"]
-    at = recent["accessionNumber"].index("0001047469-21-000542")
-    for values in recent.values():
-        values.insert(at, values[at])
-    recent["accessionNumber"][at], recent["filingDate"][at] = LATER, "2021-03-10"
-    recent["acceptanceDateTime"][at] = "2021-03-10T09:00:00.000Z"
-    committed[LC] = json.dumps(record).encode()
-
-
 def test_the_entry_is_read_at_the_case_s_cutoff_so_a_later_amendment_changes_nothing(
     run: Runner,
 ) -> None:
@@ -208,17 +197,22 @@ def test_a_byte_past_the_window_that_is_not_utf8_is_never_read_so_it_refuses_not
 
 
 def _url(prefix: str) -> str:
-    return next(url for name, url in WRITTEN if name.startswith(prefix))
+    return next((url for name, url in WRITTEN if name.startswith(prefix)), "no such file")
 
 
 ROLE, RAW = AccessionNumber.parse("0001628280-21-005373"), "coinbaseglobalincs-1a2.htm"
 TWICE = _index(COINBASE, ROLE, RAW, RAW)  # Coinbase's role statement's index, listing it twice
+FIRST = AccessionNumber.parse("0001628280-21-003168")  # Coinbase's S-1, a statement but no role
+INDEX = f"settling_index_coinbase_{FIRST.dashed}.json"
+HEADER = header_document_name(FIRST)
+HEADERS = _index(COINBASE, FIRST, HEADER)  # its index, listing its header page twice
 ELSEWHERE, BAD = b'{"0":{"cik_str":1,"ticker":"AMPL"}}', b"<p>" + bytes([255])
 BEFORE: dict[str, tuple[Change, str]] = {  # decided by a record, before any document is asked for
     "unconfirmed": (_as(CB, SPOTIFY, "Other"), "spotify: the SEC has CIK 0001639920 as 'Other'"),
     "ticker": (_set(company_tickers_url(), ELSEWHERE), "amplitude: AMPL maps to CIK 0000000001"),
     "a_route": (_as(LC, AMPLITUDE, AMP), "amplitude: at 2026-10-31 it reads as route spac_ipo"),
     "another_reason": (_as(LO, AMPLITUDE, AMP), "it reads as candidates merger_partner_unknown"),
+    "record_404": (_set(submissions_url(SPOTIFY), None), "spotify: its record is 404"),
     "record": (_set(LK, None, committed=True), "luckin: submissions_luckin.json is not committed"),
     "page": (_set(COINBASE_PAGE, None, committed=True), f"{COINBASE_PAGE} is not committed"),
     "not_html": (_primary("aacg", "0001145549-08-000165", "x.pdf"), "x.pdf is not HTML or text"),
@@ -229,10 +223,17 @@ AFTER: dict[str, tuple[Change, str]] = {
     "not_utf8": (_set(_url("settling_luckin_0"), BAD), "a2238583zf-1a.htm is empty or not UTF-8"),
     "empty": (_set(_url("settling_lotus_0"), b""), "tm236957-32_f4a.htm is empty or not UTF-8"),
     "no_cut_point": (_set(_url("settling_aacg_0"), NO_CUT), "h00839a2fv1za.htm has no cut point"),
-    "header_404": (_set(_url("settling_header_aixi_"), None), "-index-headers.html is 404"),
+    "prior_404": (_set(_url(PRIOR), None), "lcaa: a2242955zs-1a.htm is 404"),
+    "index_404": (_set(filing_index_url(COINBASE, FIRST), None), f"index of {FIRST.dashed} is 404"),
+    "header_twice": (_set(filing_index_url(COINBASE, FIRST), HEADERS), f"lists {HEADER} 2 times"),
     "listed_twice": (_set(filing_index_url(COINBASE, ROLE), TWICE), f"lists {RAW} 2 times"),
 }
 REFUSALS = {**BEFORE, **AFTER}
+SKIPPED = {  # what the run says of a header page it cannot fetch, and the status the page answers
+    "aacg: 0001145549-08-000023: 404": 404,
+    "spotify: 0001628280-21-003168: UpstreamError": 502,
+    "trans_american: 0001683168-24-000829: RateLimited": 429,  # its role statement's
+}
 
 
 @pytest.mark.parametrize("case", list(REFUSALS))
@@ -243,6 +244,34 @@ def test_a_refusal_writes_nothing_and_one_a_record_decides_asks_for_no_document(
     harness = run(change)
     assert said in _refused(harness, capsys)
     assert any("/Archives/" in url for url in harness.asked()) is (case in AFTER)
+
+
+@pytest.mark.parametrize("prefix", ["submissions_spotify", "settling_luckin_0", PRIOR, INDEX])
+def test_any_other_fetch_that_raises_still_refuses_the_run(
+    run: Runner, capsys: pytest.CaptureFixture[str], prefix: str
+) -> None:
+    harness = run(None)
+    harness.statuses[_url(prefix)] = 502
+    err = _refused(harness, capsys)
+    assert "UpstreamError" in err and _url(prefix) in err and err.count("not recorded") == 1
+
+
+@pytest.mark.parametrize("case", list(SKIPPED))
+def test_a_header_page_that_cannot_be_fetched_is_skipped_and_every_other_file_written(
+    run: Runner, capsys: pytest.CaptureFixture[str], case: str
+) -> None:
+    skipped = f"settling_header_{'_'.join(case.split(': ')[:2])}.html"
+    harness = run(None)
+    harness.statuses[_url(skipped)] = SKIPPED[case]
+    harness.module.main(["settling"])
+    written = {name: BODIES[url] for name, url in WRITTEN if name != skipped}
+    assert {n: (harness.edgar / n).read_bytes() for n in written} == written
+    assert harness.held() == sorted({"manifest.json", *COMMITTED, *written})
+    assert _manifest(harness).keys() == {"a.json", "b.json", *written}
+    lines = capsys.readouterr().out.splitlines()
+    assert [x for x in lines if "not recorded" in x] == [f"header not recorded: {case}"]
+    size = TOTAL - len(BODIES[_url(skipped)])
+    assert f"in all: {len(WRITTEN) - 1} files, {size:,} bytes (the manifest" in lines[-1]
 
 
 def test_a_file_that_exists_already_is_never_overwritten(

@@ -102,3 +102,18 @@ def _primary(stem: str, accession: str, listed: str) -> Change:
 
 def _as(source: str, cik: Cik, name: str) -> Change:
     return _set(submissions_url(cik), renamed(source, cik.padded, name))
+
+
+LATER = "0001047469-21-000560"  # an S-1/A added to L Catterton's entry, after its cutoff
+
+
+def _later_amendment(_: dict[str, bytes], committed: dict[str, bytes]) -> None:
+    """L Catterton's role statement's row again, as filed 2021-03-10, the day of its EFFECT."""
+    record = json.loads(committed[LC])
+    recent = record["filings"]["recent"]
+    at = recent["accessionNumber"].index("0001047469-21-000542")
+    for values in recent.values():
+        values.insert(at, values[at])
+    recent["accessionNumber"][at], recent["filingDate"][at] = LATER, "2021-03-10"
+    recent["acceptanceDateTime"][at] = "2021-03-10T09:00:00.000Z"
+    committed[LC] = json.dumps(record).encode()

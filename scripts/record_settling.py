@@ -1,12 +1,9 @@
-"""The settling documents (D86), recorded by scripts/record_fixtures.py's settling selector. Each
-case's record is classified at its cutoff by the route layer's own calls, and the run records what
-classify_pathway reads: each document the candidate set names (D78), its index and its main
-document's start, cut by the reader's window at RECORD_BUDGET, with a cut one's full size and sha256
-in the manifest, each offering entry's statements' indexes and SEC headers (the exhibit 1.1 test),
-and L Catterton's statement before its role statement, kept apart. Spotify's and Amplitude's
-records are fetched, confirmed and written with every page, the other eight read as committed.
-Every refusal a record decides comes before any document is fetched, and nothing is written unless
-every check passes and the files come to no more than CAP."""
+"""The settling documents (D86), recorded by scripts/record_fixtures.py's settling selector. The
+route layer's own calls classify each case's record at its cutoff, and the run records each document
+the candidate set names (D78), its index and its main document's start, each offering entry's
+statements' indexes and SEC headers (the exhibit 1.1 test), and L Catterton's statement before its
+role statement, kept apart. A header page that cannot be fetched is skipped, with a line saying so.
+Every other failure writes nothing, and one a record decides comes before a document is fetched."""
 
 from __future__ import annotations
 
@@ -49,7 +46,7 @@ class SettlingCase(NamedTuple):
     cik: str
     cutoff: date
     why: str  # the reason its candidate set must give (D78)
-    words: str | None  # None when its record is committed, else held by the SEC's name for it
+    words: str | None  # None when its record is committed, else in the SEC's name for the CIK (R5)
     ticker: str | None  # a ticker the SEC's ticker file must map to the same CIK, or None
 
 
@@ -64,7 +61,6 @@ CASES = (
     SettlingCase("coinbase", "0001679788", DAY, OFFERING, None, None),
     SettlingCase("lcaa", "0001841024", date(2021, 3, 9), "blank_check_before_listing", None, None),
     SettlingCase("lotus", "0001962746", date(2026, 11, 25), "merger_partner_unknown", None, None),
-    # Two more direct listings (R5): the CIKs are a starting point, which the run confirms.
     SettlingCase("spotify", "0001639920", DAY, OFFERING, "SPOTIFY TECHNOLOGY", "SPOT"),
     SettlingCase("amplitude", "0001866692", DAY, OFFERING, "AMPLITUDE", "AMPL"),
 )
@@ -212,7 +208,7 @@ def _index(
 
 
 def fetch(plan: Plan, kept: _Kept) -> tuple[list[File], list[str]]:
-    """The case's files, in order, and a line for each main document."""
+    """The case's files, in order, and a line for each main document and each header skipped."""
     stem, cik = plan.case.stem, Cik.parse(plan.case.cik)
     files: list[File] = []
     lines: list[str] = []
@@ -236,8 +232,15 @@ def fetch(plan: Plan, kept: _Kept) -> tuple[list[File], list[str]]:
         index_url, index = _index(kept, cik, accession, header, stem)
         files.append((f"settling_index_{stem}_{accession.dashed}.json", index_url, index, None))
         url = filing_document_url(cik, accession, header)
-        body = _get(kept, url, stem, header)
-        files.append((f"settling_header_{stem}_{accession.dashed}.html", url, body, None))
+        try:  # the page only supports a signal that never settles (R4), so it refuses nothing
+            answer = str(kept.get(url).status_code)
+        except IngestionError as error:
+            answer = type(error).__name__
+        if url in kept.bodies:  # kept only when it answered 200
+            name = f"settling_header_{stem}_{accession.dashed}.html"
+            files.append((name, url, kept.bodies[url], None))
+        else:
+            lines.append(f"header not recorded: {stem}: {accession.dashed}: {answer}")
     return files, lines
 
 
@@ -250,8 +253,7 @@ def _stop(problems: list[str]) -> None:
 def record_settling(
     transport: EdgarTransport, write_raw: WriteRaw, committed: Committed
 ) -> tuple[int, int]:
-    """Plan every case from its record, then fetch its documents, and write only when every check
-    has passed for all ten. Returns how many files were written and their bytes (manifest aside)."""
+    """Every case's plan, then its files, then the writing. Returns how many files and bytes."""
     listed = _TICKERS.validate_json(transport.get(company_tickers_url()).raise_for_status().content)
     tickers = {entry.ticker: entry.cik_str for entry in listed.values()}
     kept = _Kept(transport)
