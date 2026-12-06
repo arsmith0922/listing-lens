@@ -13,6 +13,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py lucid        Lucid Group (D79): its record, pages, S-1 index and SEC header
     record_fixtures.py form25       the six Form 25s (D81): each index and raw primary document
     record_fixtures.py notices      the 6-K notices (D84): searches, documents, two new records
+    record_fixtures.py settling     the settling documents (D86): main documents' starts, headers
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -33,13 +34,9 @@ import record_lucid as lucid
 import record_notices as notices
 import record_pairs as pairs
 import record_routes as routes
+import record_settling as settling
 from pydantic import JsonValue
-from record_trim import (
-    has_null_fy_fact,
-    has_uncommon_unit,
-    trim_concept,
-    trim_filing_index_page,
-)
+from record_trim import has_null_fy_fact, has_uncommon_unit, trim_concept, trim_filing_index_page
 
 from listinglens.core.config import Settings
 from listinglens.domain.identifiers import Cik
@@ -68,12 +65,13 @@ MAX_UNCOMMON_UNIT_CONCEPTS = 40
 MAX_NULL_FY_CONCEPTS = 25
 
 # The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and the routes,
-# headers, lucid, form25 and notices recorders in their own modules.
-RECORDERS = ("routes", "headers", "lucid", "form25", "notices")
+# headers, lucid, form25, notices and settling recorders in their own modules.
+RECORDERS = ("routes", "headers", "lucid", "form25", "notices", "settling")
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS)
 
 MANIFEST: list[dict[str, JsonValue]] = []
 NASDAQ_MANIFEST: list[dict[str, JsonValue]] = []
+Fields = dict[str, JsonValue]  # a cut recording's manifest fields beyond its own hash (D86)
 
 
 def trim_companyfacts(doc: dict[str, JsonValue]) -> dict[str, JsonValue]:
@@ -141,12 +139,16 @@ def write_fixture(
     print(f"wrote {filename} ({len(text)} bytes){' [trimmed]' if trimmed else ''}")
 
 
-def write_raw_fixture(filename: str, body: bytes, url: str, *, nasdaq: bool = False) -> None:
-    """Write the exact response bytes, so the manifest hash verifies the fetch itself."""
+def write_raw_fixture(
+    filename: str, body: bytes, url: str, *, nasdaq: bool = False, fields: Fields | None = None
+) -> None:
+    """Write the exact response bytes, so the manifest hash verifies the fetch itself, or a cut of
+    them (D86), whose fields give the whole response's size and hash, and the entry says trimmed."""
     (NASDAQ_DIR if nasdaq else FIXTURES_DIR).joinpath(filename).write_bytes(body)
-    digest = hashlib.sha256(body).hexdigest()
-    (NASDAQ_MANIFEST if nasdaq else MANIFEST).append(_manifest_entry(filename, url, digest, False))
-    print(f"wrote {filename} ({len(body)} bytes) [raw]")
+    cut = fields is not None and "full_sha256" in fields
+    entry = _manifest_entry(filename, url, hashlib.sha256(body).hexdigest(), cut)
+    (NASDAQ_MANIFEST if nasdaq else MANIFEST).append({**entry, **(fields or {})})
+    print(f"wrote {filename} ({len(body)} bytes) [{'trimmed' if cut else 'raw'}]")
 
 
 def write_manifest() -> None:
@@ -244,12 +246,6 @@ def _committed(name: str) -> bytes | None:
     return path.read_bytes() if path.exists() else None
 
 
-def record_pair(transport: EdgarTransport, selector: str) -> None:
-    pairs.record_untrimmed_pair(
-        transport, *pairs.UNTRIMMED_PAIRS[selector], write_raw_fixture, _write_page
-    )
-
-
 def main(argv: Sequence[str] = ()) -> None:
     if os.environ.get("LISTINGLENS_ALLOW_NETWORK") != "1":
         print(
@@ -273,7 +269,9 @@ def main(argv: Sequence[str] = ()) -> None:
     elif selector == "nasdaq":
         record_nasdaq(transport)
     elif selector in pairs.UNTRIMMED_PAIRS:
-        record_pair(transport, selector)
+        pairs.record_untrimmed_pair(
+            transport, *pairs.UNTRIMMED_PAIRS[selector], write_raw_fixture, _write_page
+        )
     elif selector == "routes":
         written = routes.record_route_examples(transport, write_raw_fixture)
     elif selector == "headers":
@@ -288,6 +286,8 @@ def main(argv: Sequence[str] = ()) -> None:
         )
     elif selector == "notices":
         written = notices.record_notices(transport, write_raw_fixture, _committed)
+    elif selector == "settling":
+        written = settling.record_settling(transport, write_raw_fixture, _committed)
     else:
         record_chunk6(transport)
     write_manifest()
