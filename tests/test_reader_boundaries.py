@@ -3,9 +3,11 @@ listinglens.core, listinglens.domain and itself, never an XML parser or a networ
 parser is html.parser), reads no clock, randomness or environment, and prints nothing. It holds
 none of the route layer's form literals, and none of the flags layer's forms or the 6-K notice
 search's phrases (D84), which reach the notice reader as an argument. The notice reading's words
-sit in reader/notice_words.py alone: its two other modules hold no word literal. Outside reader/
-only the tool service (D81) and the 6-K notice step (D84) import it, each matched on its exact
-path parts with sibling self-tests."""
+sit in reader/notice_words.py alone: its two other modules hold no word literal. The settling
+reading's words (D86) sit in reader/settling_words.py alone, and no module holds a settling phrase,
+which reaches the settling reader as an argument too. Outside reader/ only the tool service (D81)
+and the 6-K notice step (D84) import it, each matched on its exact path parts with sibling
+self-tests."""
 
 from __future__ import annotations
 
@@ -15,6 +17,8 @@ import sys
 from pathlib import PurePosixPath
 
 from listinglens.flags.forms import NOTICE_PHRASES
+from listinglens.routes.phrases import PHRASES
+from tests.settling_oracles import DROPPED, TABLE
 from tests.test_issuer_boundaries import _imported, _sources
 from tests.test_memo_boundaries import find_clock_use
 from tests.test_routes_boundaries import route_literals
@@ -30,6 +34,11 @@ IMPORTERS = (
 )
 WORDS_FILE = (*PACKAGE, "notice_words.py")
 NOTICE_MODULES = ((*PACKAGE, "notices.py"), (*PACKAGE, "sentences.py"))
+SETTLING_WORDS = (*PACKAGE, "settling_words.py")
+SETTLING_MODULE = (*PACKAGE, "settling.py")
+SETTLING = {phrase.phrase for phrase in (*TABLE, *DROPPED)} | {  # tried for D86, and D78's
+    phrase.phrase for phrases in PHRASES.values() for phrase in phrases
+}
 NAME = re.compile(r"[a-z0-9_-]+")  # an outcome, a reason or a codec: never a word of the reading
 SEARCH = frozenset({*NOTICE_PHRASES, "6-K", "EX-99"})  # the notice search's, never the reader's
 
@@ -138,6 +147,30 @@ def test_reader_holds_no_search_phrase_and_neither_form_the_search_reads() -> No
     sample = 'X = ("6-K", "minimum bid price", "EX-99", "deficiency", "Hearings Panel")\n'
     assert search_literals(sample) == {"6-K", "minimum bid price", "EX-99", "Hearings Panel"}
     assert len(SEARCH) == 18
+
+
+def settling_phrases(text: str) -> set[str]:
+    """The settling phrases the source holds, whole or inside a longer string constant."""
+    found = {n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant)}
+    strings = [value.casefold() for value in found if isinstance(value, str)]
+    return {phrase for phrase in SETTLING if any(phrase in value for value in strings)}
+
+
+def test_the_settling_reading_s_words_sit_only_in_settling_words() -> None:
+    files = dict(_sources(*PACKAGE))
+    named = {rel for rel in files if PurePosixPath(rel).name.startswith("settling")}
+    assert named == {"/".join(SETTLING_WORDS), "/".join(SETTLING_MODULE)}
+    # What is left in the reader is the phrase's word edges, never a word it reads by.
+    assert word_literals(files["/".join(SETTLING_MODULE)]) == {r"(?<!\w)", r"(?!\w)"}
+    assert word_literals(files["/".join(SETTLING_WORDS)]) >= {"other than", "Settling phrase"}
+
+
+def test_reader_holds_no_settling_phrase() -> None:
+    held = {rel: settling_phrases(text) for rel, text in _sources(*PACKAGE)}
+    assert {rel: phrases for rel, phrases in held.items() if phrases} == {}
+    assert len(SETTLING) == 14
+    sample = 'X = re.compile("On a Firm Commitment Basis")\nY = ("trust account", "underwriter")\n'
+    assert settling_phrases(sample) == {"firm commitment basis", "trust account"}
 
 
 def test_only_the_tool_service_and_the_notice_step_import_the_reader() -> None:

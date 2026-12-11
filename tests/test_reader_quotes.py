@@ -5,7 +5,7 @@ import pytest
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.citation import TextLocator
 from listinglens.domain.identifiers import AccessionNumber, Cik
-from listinglens.reader.quotes import MAX_QUOTE, Where, locate, verify
+from listinglens.reader.quotes import MAX_QUOTE, Where, locate, quote_span, verify
 
 # A quote is the text at its span (D53, D81): at most 300 characters, with no whitespace at
 # either end.
@@ -62,3 +62,34 @@ def test_a_text_locator_refuses_an_anchor_that_is_not_its_span_s_length(char_end
             char_end=char_end,
         )
     assert excinfo.value.field == "anchor_text"
+
+
+WORDS = "ab " * 200  # 600 characters, a word of two letters every three
+
+
+@pytest.mark.parametrize(
+    ("end", "at", "span"),
+    [
+        (299, 30, (0, 299)),  # the sentence fits
+        (300, 270, (0, 300)),
+        (599, 30, (0, 299)),  # from its start, to the last whole word within 300
+        (599, 297, (0, 299)),  # the phrase ends within the first 300
+        (599, 300, (300, 599)),  # else to its end, from the first whole word within 300
+        (599, 450, (300, 599)),
+        (900, 450, (153, 452)),  # in neither end's 300: ending at the phrase's end
+    ],
+    ids=["fits", "fits_at_300", "start", "start_edge", "end_edge", "end", "middle"],
+)
+def test_the_quote_around_a_phrase_is_whole_words_of_its_sentence(
+    end: int, at: int, span: tuple[int, int]
+) -> None:
+    """R10's rule, used by the 6-K notices (D84) and the settling phrases (D86)."""
+    text = WORDS + WORDS
+    assert quote_span(text, 0, end, at, at + 2) == span
+    assert text[span[0] : span[1]].split() == ["ab"] * ((span[1] - span[0] + 1) // 3)
+
+
+def test_a_phrase_with_no_space_around_it_is_quoted_from_or_to_its_own_edge() -> None:
+    text = "x" * 400 + "phrase" + "y" * 400
+    assert quote_span(text, 0, 806, 400, 406) == (400, 406)
+    assert quote_span(text, 390, 806, 400, 406) == (390, 406)

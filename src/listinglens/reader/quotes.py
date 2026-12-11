@@ -35,6 +35,25 @@ def locate(text: str, start: int, end: int, where: Where, section: str) -> TextL
     )
 
 
+def quote_span(text: str, start: int, end: int, at: int, to: int) -> tuple[int, int]:
+    """The span to quote around a phrase at (at, to) in the sentence (start, end): whole words of
+    the sentence and at most 300 characters (R10): the sentence itself; else from its start when
+    the phrase ends within its first 300; else to its end when the phrase starts within its last
+    300; else ending at the phrase's end."""
+    if end - start <= MAX_QUOTE:
+        return start, end
+    if to - start <= MAX_QUOTE:
+        stop = start + MAX_QUOTE
+        while stop > to and not text[stop].isspace():
+            stop -= 1
+        return start, stop
+    last = end if end - at <= MAX_QUOTE else to
+    first = last - MAX_QUOTE
+    while first < at and not text[first - 1].isspace():
+        first += 1
+    return first, last
+
+
 def verify(text: str, quote: TextLocator) -> bool:
     """Whether the quote's anchor is exactly the text at its span."""
     return (

@@ -9,7 +9,7 @@ from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.notice import NoticeOutcome, NoticeReading, NoticeUnread
 from listinglens.reader import notice_words as w
 from listinglens.reader.normalize import TEXT_RULES, normalize
-from listinglens.reader.quotes import MAX_QUOTE, Where, locate
+from listinglens.reader.quotes import Where, locate, quote_span
 from listinglens.reader.sentences import sentence_spans
 
 # One 6-K document the notice search matched, read (D84): what it announces, by fixed rules and
@@ -122,25 +122,6 @@ def first_phrase(
     return None
 
 
-def quote_span(text: str, found: Found) -> tuple[int, int]:
-    """The quote, whole words of the deciding sentence and at most 300 characters (R10): the
-    sentence itself; else from its start when the phrase ends within its first 300; else to its
-    end when the phrase starts within its last 300; else ending at the phrase's end."""
-    start, end, at, to = found.start, found.end, found.at, found.to
-    if end - start <= MAX_QUOTE:
-        return start, end
-    if to - start <= MAX_QUOTE:
-        stop = start + MAX_QUOTE
-        while stop > to and not text[stop].isspace():
-            stop -= 1
-        return start, stop
-    last = end if end - at <= MAX_QUOTE else to
-    first = last - MAX_QUOTE
-    while first < at and not text[first - 1].isspace():
-        first += 1
-    return first, last
-
-
 def _unread(cik: Cik, accession: AccessionNumber, name: str, why: NoticeUnread) -> NoticeReading:
     return NoticeReading(
         cik=cik,
@@ -181,7 +162,7 @@ def read_notice(
     outcome, found = ("not_a_notice", matched) if decided is None else decided
     section = w.MATCH_SECTION if decided is None else w.NOTICE_SECTION
     where = Where(cik, accession, document_name)
-    start, end = quote_span(text, found)
+    start, end = quote_span(text, found.start, found.end, found.at, found.to)
     # A sentence with no space in its last 300 characters leaves no whole word to quote: then the
     # decisive phrase alone is the quote, so the reader stays total.
     quote = locate(text, start, end, where, section) or locate(

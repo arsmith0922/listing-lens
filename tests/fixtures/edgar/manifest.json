@@ -856,5 +856,612 @@
     "file": "notice_ddc_0001213900-24-036607_ea0204631-6k_ddcenter.htm",
     "sha256": "12aada1806845eeb24869e7971d05afc5394bde980f9cce46302e1c7c44e28a4",
     "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024036607/ea0204631-6k_ddcenter.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.571529+00:00",
+    "file": "submissions_spotify.json",
+    "sha256": "d10e787a2dc5dca8bc293df5becc8a3e40ca9951b05dacbc5da07b1436d2da0b",
+    "url": "https://data.sec.gov/submissions/CIK0001639920.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.572582+00:00",
+    "file": "submissions_amplitude.json",
+    "sha256": "8072ce81bff086179858fda50d411db61414b5777e82ba90a344b0730068c227",
+    "url": "https://data.sec.gov/submissions/CIK0001866692.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.574262+00:00",
+    "file": "settling_index_aacg_0001145549-08-000147.json",
+    "sha256": "6ac5ef10801159576a6a0110bf646362dcda864e699ab4ad0fe9e82454484b20",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000114554908000147/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.577292+00:00",
+    "file": "settling_aacg_0001145549-08-000147_h00839a2fv1za.htm",
+    "full_sha256": "0063b6b75329be7446beff88aff26178f53123fd98e7011cc876477764270fef",
+    "full_size": 2461000,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "509e22bcf874d0f22f4a840a9fea666b8a3adff702c97d7f248ad1cdeb1cac89",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000114554908000147/h00839a2fv1za.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.578276+00:00",
+    "file": "settling_index_aacg_0001145549-08-000165.json",
+    "sha256": "3bb96b98614f820dfc21ba95e072de36dabf46e10c5e0f6aa18a38d4e2d6599d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000114554908000165/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.580292+00:00",
+    "file": "settling_aacg_0001145549-08-000165_h00839b4e424b4.htm",
+    "full_sha256": "38675205db56775de38cf6370b04b7eb37f7f3962e023e380e733cb8d2f46992",
+    "full_size": 2356175,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "43557c1d1db7546cc02e00de3a8402f8c5c839275b9771e63f06babf8a4071bd",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000114554908000165/h00839b4e424b4.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.581292+00:00",
+    "file": "settling_index_aacg_0001145549-08-000023.json",
+    "sha256": "2c86f7ca0c0bd2c6dd836d5a972bded0828809a63ab667c92726261ea6f8e9a4",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000114554908000023/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.582283+00:00",
+    "file": "settling_index_aacg_0001145549-08-000077.json",
+    "sha256": "0e114d15cead216c1f268dcf329f37d936ed7581d873290ebd60797a5c8579db",
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000114554908000077/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.584277+00:00",
+    "file": "settling_index_agmh_0001213900-17-012457.json",
+    "sha256": "66fec93b452dda0df3f0de83c63cc7b23bf1220031ba0e88a67252793b918d85",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017012457/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.587277+00:00",
+    "file": "settling_agmh_0001213900-17-012457_ff12017a7_agmgroup.htm",
+    "full_sha256": "04e2fd24dc892bc5e6eb7a3d7017e58a1aaef32633c2724b488f3e89e77885d5",
+    "full_size": 4923805,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "afe03d5f50d64673836c0edb57704c1af8f9f2b1c3251a1c36e4f223991ee259",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017012457/ff12017a7_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.589280+00:00",
+    "file": "settling_index_agmh_0001213900-18-002113.json",
+    "sha256": "c3b03dd6cf2d37ffaafc9ae9adee90d5870080b2fe44e84b84dbcaf8c8e31723",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390018002113/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.593276+00:00",
+    "file": "settling_agmh_0001213900-18-002113_f424b4022018_agmgroup.htm",
+    "full_sha256": "0768e056cafbb2bb0b990a95656789f7ec8c76114029ba62eda1f5bbc4447e80",
+    "full_size": 1649348,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "f936b210a767e1742d9ea5bdfb9867b493f16aac3b8dc16eb80ec712127eea90",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390018002113/f424b4022018_agmgroup.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.595278+00:00",
+    "file": "settling_index_agmh_0001213900-17-005283.json",
+    "sha256": "4dc3e7adc542a5454a5024b5395088b39b61aa45a191192d51ce85c36561701a",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017005283/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.597278+00:00",
+    "file": "settling_header_agmh_0001213900-17-005283.html",
+    "sha256": "6edc691412bf5a0937461808391f986ecd7a2afa951bdb2795ca0804e5c1ecab",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017005283/0001213900-17-005283-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.599280+00:00",
+    "file": "settling_index_agmh_0001213900-17-007838.json",
+    "sha256": "bb2ad9d611aaa9255872db5f5e47d3b433375ba610fcd53625ba6a386e2ea125",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017007838/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.602293+00:00",
+    "file": "settling_header_agmh_0001213900-17-007838.html",
+    "sha256": "2f10b4b95d07ef15a32242881a08567b07b141f10c7b54637023b8c68b442e18",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017007838/0001213900-17-007838-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.604279+00:00",
+    "file": "settling_index_agmh_0001213900-17-009280.json",
+    "sha256": "00227ec4cad54d64cef7f97d59d6866044d1d2a3f23db0708565f1d0b3a0b59d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017009280/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.607279+00:00",
+    "file": "settling_header_agmh_0001213900-17-009280.html",
+    "sha256": "c8fb744043acffbca46324cfa38c544f237d5eabe19b8a26a00b5fb66680828d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017009280/0001213900-17-009280-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.608280+00:00",
+    "file": "settling_index_agmh_0001213900-17-009838.json",
+    "sha256": "a308933b64567139af4b09850e690218ebc204e6dee08e82a0bf0070326946f5",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017009838/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.610275+00:00",
+    "file": "settling_header_agmh_0001213900-17-009838.html",
+    "sha256": "681092d1df3087f524cd8e9cd9d8b1c5c75986435ac5056125f69d5dd39dd21b",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017009838/0001213900-17-009838-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.613280+00:00",
+    "file": "settling_index_agmh_0001213900-17-010073.json",
+    "sha256": "18ea48f98053f7723c5c5f538f733f9755fd2cadda10e9175839ca10407ccacb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017010073/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.616278+00:00",
+    "file": "settling_header_agmh_0001213900-17-010073.html",
+    "sha256": "9b2a90f75570000b17393156ccdddb04419b120f9ea2d1bd54f707e115f5ffb6",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017010073/0001213900-17-010073-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.619283+00:00",
+    "file": "settling_index_agmh_0001213900-17-010505.json",
+    "sha256": "14938a396bd7a3bf51cfdaa7523e7aff1ba203b6bb7b0f7bdcb0a0d111d8dea8",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017010505/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.622303+00:00",
+    "file": "settling_header_agmh_0001213900-17-010505.html",
+    "sha256": "8fbdf54815850af0de1bc5c98101e1af27b2176859b23b50a0178155b238a7f5",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017010505/0001213900-17-010505-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.625317+00:00",
+    "file": "settling_index_agmh_0001213900-17-011891.json",
+    "sha256": "fa1b1b4f6a86e577d51aee2f9e192d331ee94bc5f9fb23be4a18fe863c631db0",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017011891/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.627296+00:00",
+    "file": "settling_header_agmh_0001213900-17-011891.html",
+    "sha256": "1e6f421bec3c8be5064ef4554a2a31ea7c5fcdf7e283fdcb0833b5de13b22a9d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017011891/0001213900-17-011891-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.629296+00:00",
+    "file": "settling_header_agmh_0001213900-17-012457.html",
+    "sha256": "70444d3fb26ddaf548c71c98a0a55c16c9778ff68f6c0876656443f1c0d943ce",
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390017012457/0001213900-17-012457-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.630298+00:00",
+    "file": "settling_index_aixi_0001213900-23-017726.json",
+    "sha256": "572989f1f98a11e706dc7ab98150d38e28c2a74f0f89bf0a813ab0ef0fbfae93",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023017726/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.634324+00:00",
+    "file": "settling_aixi_0001213900-23-017726_ff12023a2_xiaoicorp.htm",
+    "full_sha256": "e7365da9376433ea4b9a4b5bdd62617a80ae08afce29f216b59dc8ac3711d193",
+    "full_size": 14220097,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "9f903a74bb51a283cb10df1416133d82692f09dac368299d0f914e75d0bffbdf",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023017726/ff12023a2_xiaoicorp.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.637846+00:00",
+    "file": "settling_index_aixi_0001213900-23-019350.json",
+    "sha256": "005dde9da7b288cac0965b0b61aede9edcffc85a1ab295ea5e08a4948d27bf03",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023019350/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.641838+00:00",
+    "file": "settling_aixi_0001213900-23-019350_f424b40323_xiaoicorp.htm",
+    "full_sha256": "7707df8628cac37699e4a1e27b09ca62c053a5b0c441f4e57a0bd7f4f009869f",
+    "full_size": 14023206,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "9518fd13a5553b9e0c11988b7d06a7cd3ed70fa87f1d4ea6e36c8e0ecf84fe89",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023019350/f424b40323_xiaoicorp.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.644373+00:00",
+    "file": "settling_index_aixi_0001213900-22-081122.json",
+    "sha256": "3c554c532788aa9a46710385b4d8ab48de69473a856facb038de187e6c1d1516",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390022081122/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.648388+00:00",
+    "file": "settling_header_aixi_0001213900-22-081122.html",
+    "sha256": "0d72c58d3f823222f17993ca2c8f2d954d74886f831f7d05a997b77966664dce",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390022081122/0001213900-22-081122-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.651393+00:00",
+    "file": "settling_index_aixi_0001213900-23-010711.json",
+    "sha256": "ea69998b4857377afee3a759b876f11882420bcfa33106cd197faca3967a4ab2",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023010711/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.652381+00:00",
+    "file": "settling_header_aixi_0001213900-23-010711.html",
+    "sha256": "cfc8c0125363710b9cc4cd81387dd97750d07b79bc54684b307fbe90b7fee432",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023010711/0001213900-23-010711-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.653383+00:00",
+    "file": "settling_header_aixi_0001213900-23-017726.html",
+    "sha256": "e5a23315fa7c66e3d29434ce5b52f95d952bc27d514fee352cb38390483528a3",
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023017726/0001213900-23-017726-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.654380+00:00",
+    "file": "settling_index_luckin_0001047469-19-002872.json",
+    "sha256": "00b13161b9c3eea20f82b24bb17d6fe92c1cb2414e621c36fea0fcb0ecf58b2b",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919002872/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.656980+00:00",
+    "file": "settling_luckin_0001047469-19-002872_a2238583zf-1a.htm",
+    "full_sha256": "05105a6ae21be84f2605452e1096c5971767d2ea5d76f56715bc592f74277a41",
+    "full_size": 4170976,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "5f6c2c055f2b7857f520df57a6ea0767533cf7e190d57ab2981921fe5b08e1f6",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919002872/a2238583zf-1a.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.658978+00:00",
+    "file": "settling_index_luckin_0001047469-19-003174.json",
+    "sha256": "5a44752625edee129aa3c813bbb588563faf537c3baa82844bb209fc84675490",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919003174/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.662993+00:00",
+    "file": "settling_luckin_0001047469-19-003174_a2238747z424b4.htm",
+    "full_sha256": "c5d708381c92b88457dd7b30b2f6723e7485711cf5ae7c5b4128d8d546582e46",
+    "full_size": 4033737,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "37db26026ae916280a7949716705858967d176190553c64c3ae5dadcff67be64",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919003174/a2238747z424b4.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.663980+00:00",
+    "file": "settling_index_luckin_0001047469-19-002450.json",
+    "sha256": "ee791508bb1ebcd7c088935312ad55fc36b5299f8a2766b741195e82d085d5ee",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919002450/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.666983+00:00",
+    "file": "settling_header_luckin_0001047469-19-002450.html",
+    "sha256": "fe3ce0a33d6b202780136cc7b43a6d006b17d70bbf9bebbe3f35443c70b55ffa",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919002450/0001047469-19-002450-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.668985+00:00",
+    "file": "settling_header_luckin_0001047469-19-002872.html",
+    "sha256": "5701cec1c026ab6951c8091c0b9ee8d68d0b555dcd3c65e068b868a3313c8566",
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000104746919002872/0001047469-19-002872-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.671987+00:00",
+    "file": "settling_index_trans_american_0001683168-24-000829.json",
+    "sha256": "4ec10d603e09c028a6d3ebfc7a7b8e847794da977d4f704dddc1efbecd6c3046",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316824000829/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.675995+00:00",
+    "file": "settling_trans_american_0001683168-24-000829_transamaqua_s1a4.htm",
+    "full_sha256": "f619fda788fe4ddf08c9f988509082f0ba03e7ed6cf1bcffe80bfca93e5795bf",
+    "full_size": 1415801,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "294048bfab6489e4d43c7bd1c3dc29524bbee9f9acad17095eb57402cd0ed194",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316824000829/transamaqua_s1a4.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.678997+00:00",
+    "file": "settling_index_trans_american_0001683168-23-005880.json",
+    "sha256": "cfed4ab1e075c63a0581b9be3bd323e8a79b3d90093be1aec94402a479017edb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316823005880/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.681979+00:00",
+    "file": "settling_header_trans_american_0001683168-23-005880.html",
+    "sha256": "68212be62edc634666146ff89ff433034ca9a657f825b8695e5ba19f5e46a789",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316823005880/0001683168-23-005880-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.683982+00:00",
+    "file": "settling_index_trans_american_0001683168-23-006974.json",
+    "sha256": "bec731200b8e902de88f74688562272dba9c746df5437505696e281d0e02e714",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316823006974/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.684981+00:00",
+    "file": "settling_header_trans_american_0001683168-23-006974.html",
+    "sha256": "38defa7b64354dd25e5f2bc37febdfe39b3884051c47ec3574fa113afd258549",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316823006974/0001683168-23-006974-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.687980+00:00",
+    "file": "settling_index_trans_american_0001683168-23-008679.json",
+    "sha256": "86fcdd72755431a3eacf058d448c6f8a49093db345aab75bcd3faf08ed78e216",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316823008679/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.689980+00:00",
+    "file": "settling_header_trans_american_0001683168-23-008679.html",
+    "sha256": "25faf73ed4667daa61203247d0b62693b2af7c03c01085b2be42960375021030",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316823008679/0001683168-23-008679-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.691995+00:00",
+    "file": "settling_index_trans_american_0001683168-24-000447.json",
+    "sha256": "8adc494710919ae7b60b0ad35bf1318d40c486cddbce12b074550a6b2607968e",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316824000447/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.693994+00:00",
+    "file": "settling_header_trans_american_0001683168-24-000447.html",
+    "sha256": "245b7c6b24131209b65c558032409242f89a5eb232232e1024bdb23633801a5d",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316824000447/0001683168-24-000447-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.695979+00:00",
+    "file": "settling_header_trans_american_0001683168-24-000829.html",
+    "sha256": "d04ee443d1977e90ada0dcdadbead6aa71148a5ddd1e717b724503406965df80",
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316824000829/0001683168-24-000829-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.697978+00:00",
+    "file": "settling_index_coinbase_0001628280-21-005373.json",
+    "sha256": "668730486656ad8723bc77cd8ffd29a9afb621811991e6b8f56747b9868a1359",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021005373/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.701995+00:00",
+    "file": "settling_coinbase_0001628280-21-005373_coinbaseglobalincs-1a2.htm",
+    "full_sha256": "bfe237ff5d17b90949def0ae91e87d02ef340aa58082f2e9b2408d2ec087f5d1",
+    "full_size": 3038694,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "000d3d1f66e6b3de9290684fefc942b90b5480b2a76b26ad27ad91cdebb4f10c",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021005373/coinbaseglobalincs-1a2.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.704996+00:00",
+    "file": "settling_index_coinbase_0001628280-21-006850.json",
+    "sha256": "89bd2799c437b46cff6fd43399ebc0528a91549bb66310cc04116baff78978fb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021006850/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.709995+00:00",
+    "file": "settling_coinbase_0001628280-21-006850_coinbaseglobalinc424b.htm",
+    "full_sha256": "5e496689e8631259087f6cbe404e85ceb7c8808bf1be56e6b23a44237a4ab0e9",
+    "full_size": 2937180,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "08b3457e602c1b5b66e168fea3facacb4ea0302f7cc80f4166a8aa4a1a778828",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021006850/coinbaseglobalinc424b.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.712981+00:00",
+    "file": "settling_index_coinbase_0001628280-21-003168.json",
+    "sha256": "b2f5b2c8885af89a56da4783d285e0c1d84dad17d6d960dcd15ee99b6d0711cc",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021003168/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.714005+00:00",
+    "file": "settling_header_coinbase_0001628280-21-003168.html",
+    "sha256": "1206da4f0610eb38dad306f334cc39944f6be02b435a0fd4e46f12827d242890",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021003168/0001628280-21-003168-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.716983+00:00",
+    "file": "settling_index_coinbase_0001628280-21-004939.json",
+    "sha256": "0bd42254bec05ed16d78336a263843374a0918dd8ece1bd98bf9b69d78802c71",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021004939/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.718997+00:00",
+    "file": "settling_header_coinbase_0001628280-21-004939.html",
+    "sha256": "f527e511f15f8081eba077fba3f9e4b39889d11a40c3e6e9e230e348feec6754",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021004939/0001628280-21-004939-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.720980+00:00",
+    "file": "settling_header_coinbase_0001628280-21-005373.html",
+    "sha256": "09e9b5c46bea813961b5f0fbd30d24a60bdfdfcdc502e960b30ebf163e7d2050",
+    "url": "https://www.sec.gov/Archives/edgar/data/1679788/000162828021005373/0001628280-21-005373-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.722991+00:00",
+    "file": "settling_index_lcaa_0001047469-21-000542.json",
+    "sha256": "448d2f75f8d0dd8ae46f38c728ca02265ff16450671c1ab05f382023115b358b",
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000104746921000542/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.726983+00:00",
+    "file": "settling_lcaa_0001047469-21-000542_a2243025zs-1a.htm",
+    "sha256": "0258e79facb65a0d50a514ad76937e4527bfc8249d8a2c28b4efa5db9a6880d4",
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000104746921000542/a2243025zs-1a.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.728001+00:00",
+    "file": "settling_prior_index_lcaa_0001047469-21-000495.json",
+    "sha256": "6444bd0850704b1cd21d9c10d6f5b5244c27c5ebb6c0d73d478bcdac88b909b4",
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000104746921000495/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.731990+00:00",
+    "file": "settling_prior_lcaa_0001047469-21-000495_a2242955zs-1a.htm",
+    "full_sha256": "1f207835132fab0a3455c9b2786fc5455c7dbbab1df6386bc5b2d05ddceac5b3",
+    "full_size": 1552913,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "recorded_for": "recorded for D86's L Catterton role check only, and read by no tool",
+    "sha256": "aa0211530fad35f899414488e912fe3c55fbee725c2baa9e3ac07f5bb22231e7",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000104746921000495/a2242955zs-1a.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.733985+00:00",
+    "file": "settling_index_lotus_0001104659-24-003338.json",
+    "sha256": "dc8cad3be3a95695cd58d9c52c66dc90285663a863fb93c011e1b163174c7759",
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465924003338/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.737800+00:00",
+    "file": "settling_lotus_0001104659-24-003338_tm236957-32_f4a.htm",
+    "full_sha256": "0fca6c17800e2a564e2c7b7d5f00a0236261fe947dcfa2af0cea6472d2021f01",
+    "full_size": 13620982,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "fd412551044a2610ceb1afd8894d13e9e6e72cc7966d1363554be69e00f06aab",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465924003338/tm236957-32_f4a.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.739048+00:00",
+    "file": "settling_index_lotus_0001104659-24-003691.json",
+    "sha256": "ab4f05e38f15dc0093dbb8481e5435e050cbf79b7fd001df0c4d9ab60167e8af",
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465924003691/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.743347+00:00",
+    "file": "settling_lotus_0001104659-24-003691_tm236957-40_424b3.htm",
+    "full_sha256": "11daba60493057d0fb151bdc08fe51a8bda0bb0bcf9148ce82d77c87adadff00",
+    "full_size": 13508623,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "53ced1e86973d25d5655b555360552404e47cc08bc2759e3aa175b70751bdd17",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465924003691/tm236957-40_424b3.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.746361+00:00",
+    "file": "settling_index_spotify_0001193125-18-092759.json",
+    "sha256": "4e6569fca5aa503b5c1e48956453b0b7b22891e01474646313a4019be67c44d1",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518092759/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.750349+00:00",
+    "file": "settling_spotify_0001193125-18-092759_d494294df1a.htm",
+    "full_sha256": "dc7636727cd6f49b3ad4dce7a70431feb691bff5a5ece55c163c2c73922d0547",
+    "full_size": 2841513,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "10a58d1da6069ff128edf94c441db143097e01023f5df8a9b269ca9a210d62e1",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518092759/d494294df1a.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.752348+00:00",
+    "file": "settling_index_spotify_0001193125-18-105231.json",
+    "sha256": "27a419beb15011c8fcf288a2ac3763a5b638b398b78692555a17c55236d6ec6f",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518105231/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.756347+00:00",
+    "file": "settling_spotify_0001193125-18-105231_d494294d424b4.htm",
+    "full_sha256": "bc1b95567985ca4a3991a544fe9ad3bf76a8ed7a9c7f1db3e74a1748ec9a5f31",
+    "full_size": 2767925,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "c26f9ab07748fb116ffda1f208658b586b9c05ea5825c18cc693595186b3f9af",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518105231/d494294d424b4.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.759350+00:00",
+    "file": "settling_index_spotify_0001193125-18-063434.json",
+    "sha256": "ddb4d52d72218e0658cb238e62eab68c476d3ff71615d0a3ab33a753e7df7f76",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518063434/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.762345+00:00",
+    "file": "settling_header_spotify_0001193125-18-063434.html",
+    "sha256": "c62fd83ed22fa38885d39b0641e9ed0f390e580a3ac51a38a23329c7a14f2e4e",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518063434/0001193125-18-063434-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.765349+00:00",
+    "file": "settling_index_spotify_0001193125-18-082592.json",
+    "sha256": "bf6ede0a6e751519735459fdb869af2eb24216663fa0b2e606249f93472c11ad",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518082592/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.767375+00:00",
+    "file": "settling_header_spotify_0001193125-18-082592.html",
+    "sha256": "53fedae92b78bed2c010678a4c78492d5b330545577434bf4845d80f6484ff04",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518082592/0001193125-18-082592-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.769361+00:00",
+    "file": "settling_index_spotify_0001193125-18-089087.json",
+    "sha256": "24d88d143c371819f9b7f395cfcb25744fe78b5d9085cca0e92cf0dcf4bbe8c1",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518089087/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.771357+00:00",
+    "file": "settling_header_spotify_0001193125-18-089087.html",
+    "sha256": "e0a880632b3363c7d4e7c2a93435e4d5a62e916f8b854cb3583c30dfa259d99a",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518089087/0001193125-18-089087-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.772357+00:00",
+    "file": "settling_header_spotify_0001193125-18-092759.html",
+    "sha256": "6fd5c853ba53d6aeb14772d41d6ba9808b30c8da5dd324703dfab64c165c8d2a",
+    "url": "https://www.sec.gov/Archives/edgar/data/1639920/000119312518092759/0001193125-18-092759-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.774358+00:00",
+    "file": "settling_index_amplitude_0001193125-21-271522.json",
+    "sha256": "3fa193c338d02d017219fd146c0935a78e479c84115c03fbbb50d96e2452a923",
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521271522/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.779365+00:00",
+    "file": "settling_amplitude_0001193125-21-271522_d143868ds1a.htm",
+    "full_sha256": "37b86f69ebab1c60fc16b26e9cfa3446cff5d77ee04a24c9f9954e0e356fa61e",
+    "full_size": 2333173,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "ea646e2d4bb19cc01e765d3ac1a0d399bf956ec3aebb33ddf19607ade5f0a795",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521271522/d143868ds1a.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.783068+00:00",
+    "file": "settling_index_amplitude_0001193125-21-284799.json",
+    "sha256": "86e79ba6ae94f9fb8f9eb492272654d339f140310413d72e72730ae7eed58ec8",
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521284799/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.786307+00:00",
+    "file": "settling_amplitude_0001193125-21-284799_d143868d424b4.htm",
+    "full_sha256": "7cf0eb2e022eb4defbc8ee1bbf3231fa58be823273ea408515360b856672349c",
+    "full_size": 2248299,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "97344f05aa395ec150cc6f79ff9dcbf74146dcc924b63009c0b6515b68e26ee8",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521284799/d143868d424b4.htm"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.787968+00:00",
+    "file": "settling_index_amplitude_0001193125-21-260696.json",
+    "sha256": "385b478b57289daca6a8c2d4d2a70c836de97aca5dca7733f2863fa3e99cbebd",
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521260696/index.json"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.789027+00:00",
+    "file": "settling_header_amplitude_0001193125-21-260696.html",
+    "sha256": "f6e2ec62b2465250ec1bf308162deeca9e168069fcf31c46655b97fa1b1aaddb",
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521260696/0001193125-21-260696-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-07T00:01:25.790826+00:00",
+    "file": "settling_header_amplitude_0001193125-21-271522.html",
+    "sha256": "ed36ea3609b95f086b7ad2cd96f41f311ef92ef7e95d0823298ac43cefb2d52b",
+    "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521271522/0001193125-21-271522-index-headers.html"
   }
 ]
