@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from typing import Final
 
-# The scope note and the field texts of classify_pathway's result (D80), as approved word for
+# The scope note and the field texts of classify_pathway's result (D80, D86), as approved word for
 # word and compared with an independent copy in the tests. Plain ASCII.
 SCOPE_NOTE: Final = (
     "Routes and stages are read from the SEC's submissions records (form types, dates, file "
     "numbers and 8-K items, and the company's SIC and former names), where needed one SEC filing "
-    "header (CIKs and SIC codes only), and up to three Form 25s (the classes each removed and the "
-    "rule box it marks), and are not verified by ListingLens. This output is a risk signal, not "
-    "investment advice and not a recommendation to buy or sell any security."
+    "header (CIKs and SIC codes only), up to three Form 25s (the classes each removed and the rule "
+    "box it marks) and the start of up to two prospectuses (fixed phrases only), and are not "
+    "verified by ListingLens. This output is a risk signal, not investment advice and not a "
+    "recommendation to buy or sell any security."
 )
 
 # ClassifyPathwayResult
@@ -19,13 +20,14 @@ CUTOFF: Final = (
     "date."
 )
 OUTCOME: Final = (
-    "route: the filings name one route. candidates: they cannot tell two or more routes apart, "
-    "and candidates says which and why. not_established: the record shows no entry, and "
-    "looked_for says what was looked for."
+    "route: the filings name one route, or a phrase in them settled it (settlement says which). "
+    "candidates: they cannot tell two or more routes apart, and candidates says which and why. "
+    "not_established: the record shows no entry, and looked_for says what was looked for."
 )
 ROUTE: Final = "The route when outcome is route, otherwise null."
 CANDIDATES: Final = (
-    "The routes the filings cannot tell apart when outcome is candidates, otherwise null."
+    "The routes the forms cannot tell apart. Set when outcome is candidates, and kept when a "
+    "phrase settled them, as the set it settled. Otherwise null."
 )
 LOOKED_FOR: Final = (
     "When outcome is not_established, the four kinds of entry the record was searched for and "
@@ -210,21 +212,20 @@ WHY: Final = (
 )
 BECAUSE: Final = "Why form types cannot separate them, as a fixed sentence."
 EVIDENCE: Final = "The filings all the candidates rest on, oldest first."
-SETTLE_BY: Final = (
-    "The fixed phrases that would settle the candidates. Every one is provisional: this tool "
-    "searches no text, and only a later step settles the candidates, with a cited match in a "
-    "primary document."
-)
+SETTLE_BY: Final = "The fixed phrases for these candidates, each with its status."
 DOCUMENTS: Final = (
-    "The filings each phrase would be looked for in, by role, each with its primary document."
+    "The filings each phrase is looked for in, by role, each with its primary document."
 )
 
 # SettlingPhraseView
-PHRASE_ROUTE: Final = "The route a match would settle on."
-PHRASE: Final = "The phrase, to be matched ignoring case."
+PHRASE_ROUTE: Final = "The route the phrase is for."
+PHRASE: Final = "The phrase, matched as whole words with case ignored."
 PHRASE_ROLES: Final = "The document roles it is looked for in."
 PHRASE_STATUS: Final = (
-    "Always provisional: not yet calibrated on recorded documents, and never a finding."
+    "calibrated: tested on recorded filings, and able to settle the candidates. provisional: not "
+    "yet tested, shown when found but never settling, and looked for only when these candidates "
+    "have a calibrated phrase. blocking: it marks a blank-check company's own offering, which "
+    "these candidates do not cover, so nothing settles while it is found."
 )
 
 # SettlingDocumentView

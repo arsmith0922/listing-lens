@@ -61,6 +61,7 @@ ROUTE_MAPPING: dict[type[BaseModel], dict[str, str]] = {
     ),
     RouteResult: {
         "cik": "omitted: the company echo carries it",
+        "settled_by": "omitted: shown once, as settlement's found phrases and quotes (D86)",
         **_same(
             "ClassifyPathwayResult",
             "cutoff",

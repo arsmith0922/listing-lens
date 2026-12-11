@@ -24,6 +24,7 @@ from listinglens.core.errors import (
 )
 from listinglens.routes import models as rm
 from listinglens.tools import models_route as mr
+from listinglens.tools import models_settle as ms
 from listinglens.tools.echo import TOOL_CONFIG
 from listinglens.tools.models_route import (
     ClassifyPathwayResult,
@@ -101,7 +102,8 @@ def test_each_literal_is_the_route_layer_s_own() -> None:
         "Outcome": (mr.Outcome, rm.Outcome),
         "EventKind": (mr.EventKind, rm.EventKind),
         "Reason": (mr.Reason, rm.Reason),
-        "Role": (mr.Role, rm.Role),
+        "Role": (ms.Role, rm.Role),
+        "PhraseStatus": (ms.PhraseStatus, rm.PhraseStatus),
         "LookedFor": (mr.LookedFor, rm.LookedFor),
         "as_of": (mr.SpacAsOf, rm.SpacEvidence.model_fields["as_of"].annotation),
         "source": (mr.SpacSource, rm.SpacEvidence.model_fields["source"].annotation),

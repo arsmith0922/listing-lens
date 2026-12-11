@@ -2,10 +2,10 @@
 listinglens.core, listinglens.domain, listinglens.issuer and itself, reads no clock, randomness or
 environment, and prints nothing. Its only form and 8-K item literals sit in routes/forms.py,
 matched on the exact path parts; ingestion holds none of them (D14); and outside routes/ only the
-tool projection, the tool service and the flags layer may import it, each matched on its exact
-path parts with sibling self-tests. D80 added the first two: the projection with its first commit
-(30a1d5c), the service with its second. D82 added flags/, which imports only events, forms, models
-and removals (its own guard pins those four)."""
+tool projection, the tool service, the settle step and the flags layer may import it, each matched
+on its exact path parts with sibling self-tests. D80 added the first two: the projection with its
+first commit (30a1d5c), the service with its second. D82 added flags/, which imports only events,
+forms, models and removals (its own guard pins those four). D86 added the settle step."""
 
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ PACKAGE = ("src", "listinglens", "routes")
 IMPORTERS = (
     ("src", "listinglens", "tools", "project_route.py"),
     ("src", "listinglens", "tools", "service.py"),
+    ("src", "listinglens", "tools", "settle_step.py"),
 )
 FLAGS = ("src", "listinglens", "flags")  # every module in it, and no other package (D82)
 
@@ -129,17 +130,18 @@ def test_ingestion_holds_none_of_the_route_forms_or_items() -> None:
     assert {rel: forms for rel, forms in held.items() if forms} == {}
 
 
-def test_only_the_tool_projection_service_and_flags_may_import_routes() -> None:
+def test_only_the_tool_projection_service_settle_step_and_flags_may_import_routes() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_routes(text)}
-    # The two D80 added, the tool projection and the tool service, and flags/ (D82).
+    # The two D80 added, the tool projection and the tool service, flags/ (D82) and D86's step.
     assert {rel for rel in importers if not in_flags(rel)} == {
         "src/listinglens/tools/project_route.py",
         "src/listinglens/tools/service.py",
+        "src/listinglens/tools/settle_step.py",
     }
     assert {rel for rel in importers if in_flags(rel)}
     assert all(may_import_routes(rel) for rel in importers)
@@ -147,6 +149,8 @@ def test_only_the_tool_projection_service_and_flags_may_import_routes() -> None:
     for sibling in (
         "src/listinglens/tools/project_route2.py",
         "src/listinglens/tools/models_route.py",
+        "src/listinglens/tools/project_settle.py",
+        "src/listinglens/tools/settle_step2.py",
         "src/listinglens/memo/service.py",
         "src/listinglens/tools/sub/service.py",
         "src/listinglens/routes_x.py",

@@ -3,11 +3,13 @@ from __future__ import annotations
 from typing import Final
 
 from listinglens.domain.pathway import Pathway
-from listinglens.routes.models import Reason, Role, SettlingPhrase
+from listinglens.routes.models import PhraseStatus, Reason, Role, SettlingPhrase
 
 # The candidates of each reason, why form types cannot separate them, and the fixed phrases that
-# would settle them (D78). Every phrase is provisional: step 4 calibrates each on recorded
-# documents before it is frozen. Nothing in the route layer searches text for them.
+# settle them (D78), each with its status as calibrated on the recorded filings (D86): calibrated
+# may settle, provisional is shown when found and never settles, and blocking marks a company the
+# candidates do not cover, so nothing settles while it is found. Nothing in the route layer
+# searches text for them: the matches arrive as Settlements.
 ROUTES: Final[dict[Reason, tuple[Pathway, ...]]] = {
     "offering_forms_alike": (Pathway.TRADITIONAL_IPO, Pathway.DIRECT_LISTING),
     "blank_check_before_listing": (Pathway.SPAC_IPO, Pathway.TRADITIONAL_IPO),
@@ -35,21 +37,41 @@ _OFFERING: Final[tuple[Role, ...]] = ("registration_statement", "final_prospectu
 _MERGER: Final[tuple[Role, ...]] = ("merger_registration", "merger_prospectus")
 
 
-def _phrase(route: Pathway, phrase: str, roles: tuple[Role, ...]) -> SettlingPhrase:
-    return SettlingPhrase(route=route, phrase=phrase, roles=roles, status="provisional")
+def _phrase(
+    route: Pathway, phrase: str, roles: tuple[Role, ...], status: PhraseStatus
+) -> SettlingPhrase:
+    return SettlingPhrase(route=route, phrase=phrase, roles=roles, status=status)
 
 
 PHRASES: Final[dict[Reason, tuple[SettlingPhrase, ...]]] = {
     "offering_forms_alike": (
-        _phrase(Pathway.DIRECT_LISTING, "direct listing", _OFFERING),
-        _phrase(Pathway.TRADITIONAL_IPO, "underwriting discounts and commissions", _OFFERING),
+        _phrase(
+            Pathway.DIRECT_LISTING,
+            "not being underwritten by any investment bank",
+            _OFFERING,
+            "calibrated",
+        ),
+        _phrase(Pathway.DIRECT_LISTING, "direct listing", _OFFERING, "provisional"),
+        _phrase(
+            Pathway.TRADITIONAL_IPO, "this is an initial public offering", _OFFERING, "calibrated"
+        ),
+        _phrase(Pathway.TRADITIONAL_IPO, "less the underwriting discount", _OFFERING, "calibrated"),
+        _phrase(
+            Pathway.TRADITIONAL_IPO,
+            "less the underwriting discounts and commissions",
+            _OFFERING,
+            "calibrated",
+        ),
+        _phrase(Pathway.TRADITIONAL_IPO, "firm commitment basis", _OFFERING, "calibrated"),
+        # A blank-check company's own offering is not these candidates' (D86).
+        _phrase(Pathway.SPAC_IPO, "blank check company", _OFFERING, "blocking"),
     ),
     "blank_check_before_listing": (
-        _phrase(Pathway.SPAC_IPO, "trust account", ("registration_statement",)),
+        _phrase(Pathway.SPAC_IPO, "trust account", ("registration_statement",), "provisional"),
     ),
     "merger_partner_unknown": (
-        _phrase(Pathway.DE_SPAC, "special purpose acquisition company", _MERGER),
-        _phrase(Pathway.DE_SPAC, "trust account", _MERGER),
-        _phrase(Pathway.REVERSE_MERGER, "reverse merger", _MERGER),
+        _phrase(Pathway.DE_SPAC, "special purpose acquisition company", _MERGER, "provisional"),
+        _phrase(Pathway.DE_SPAC, "trust account", _MERGER, "provisional"),
+        _phrase(Pathway.REVERSE_MERGER, "reverse merger", _MERGER, "provisional"),
     ),
 }

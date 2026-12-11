@@ -56,18 +56,24 @@ def test_offering_forms_alike_are_candidates_with_their_settling_phrases_and_doc
         ("registration_statement", "S-1/A", "coinbaseglobalincs-1a2.htm"),
         ("final_prospectus", "424B4", "coinbaseglobalinc424b.htm"),
     ]
-    # Step 4's cited match in the S-1/A's primary document settles it; in an exhibit it never does.
-    statement = candidates.documents[0].filing
+    # A calibrated phrase's cited match in the S-1/A's primary document settles it (D86); in an
+    # exhibit it never does, and the provisional "direct listing" never settles anything.
+    statement, phrase = (
+        candidates.documents[0].filing,
+        "not being underwritten by any investment bank",
+    )
     found = settlement(
+        Pathway.DIRECT_LISTING, phrase, match(statement, phrase, "coinbaseglobalincs-1a2.htm")
+    )
+    assert settle(candidates, [found]) == Pathway.DIRECT_LISTING
+    exhibit = settlement(Pathway.DIRECT_LISTING, phrase, match(statement, phrase, "ex5-1.htm"))
+    assert settle(candidates, [exhibit]) is None
+    named = settlement(
         Pathway.DIRECT_LISTING,
         "direct listing",
         match(statement, "direct listing", "coinbaseglobalincs-1a2.htm"),
     )
-    assert settle(candidates, [found]) == Pathway.DIRECT_LISTING
-    exhibit = settlement(
-        Pathway.DIRECT_LISTING, "direct listing", match(statement, "direct listing", "ex5-1.htm")
-    )
-    assert settle(candidates, [exhibit]) is None
+    assert settle(candidates, [named]) is None
 
 
 def test_a_blank_check_with_an_exchange_listing_is_a_spac_ipo(

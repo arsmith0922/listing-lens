@@ -3,7 +3,8 @@ written from the recorded bytes as D84's oracles were, never from the reader: th
 each status, the route ruled for each company, every match that counts in each of the 18 role
 documents with the quote around it, and the uses past the trim that keep a phrase from settling.
 Offsets count characters of the text under text rules version 1. The quotes are written with
-escapes, so the file stays ASCII. routes/phrases.py takes the table in D86's third commit."""
+escapes, so the file stays ASCII. routes/phrases.py holds the table, every phrase but the dropped
+ones, with each status (D86's third commit)."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from typing import Literal, NamedTuple
 from listinglens.domain.pathway import Pathway
 from listinglens.routes.models import Reason, Role
 
-Status = Literal["calibrated", "provisional", "dropped"]
+Status = Literal["calibrated", "provisional", "blocking", "dropped"]
 IPO, DIRECT = Pathway.TRADITIONAL_IPO, Pathway.DIRECT_LISTING
 OFFERING: Reason = "offering_forms_alike"
 BLANK: Reason = "blank_check_before_listing"
@@ -35,6 +36,7 @@ LESS_ONE = "less the underwriting discount"
 LESS_BOTH = "less the underwriting discounts and commissions"
 FIRM = "firm commitment basis"
 TRUST = "trust account"
+BLANK_CHECK = "blank check company"
 TABLE = (
     Phrase(OFFERING, DIRECT, NOT_UNDERWRITTEN, _OFFER, "calibrated"),
     Phrase(OFFERING, DIRECT, "direct listing", _OFFER, "provisional"),
@@ -42,6 +44,9 @@ TABLE = (
     Phrase(OFFERING, IPO, LESS_ONE, _OFFER, "calibrated"),
     Phrase(OFFERING, IPO, LESS_BOTH, _OFFER, "calibrated"),
     Phrase(OFFERING, IPO, FIRM, _OFFER, "calibrated"),
+    # Blocking (D86 ruling 1): a blank-check company's own offering, which these candidates do
+    # not cover. Counted in no offering document recorded, and on L Catterton's earlier cover.
+    Phrase(OFFERING, Pathway.SPAC_IPO, BLANK_CHECK, _OFFER, "blocking"),
     Phrase(BLANK, Pathway.SPAC_IPO, TRUST, ("registration_statement",), "provisional"),
     Phrase(MERGER, Pathway.DE_SPAC, "special purpose acquisition company", _MERGE, "provisional"),
     Phrase(MERGER, Pathway.DE_SPAC, TRUST, _MERGE, "provisional"),
@@ -217,6 +222,19 @@ DOCUMENTS = (
     Document("lotus", "0001104659-24-003338", "tm236957-32_f4a.htm", _lotus(40062, 40648, 47930)),
     Document("lotus", "0001104659-24-003691", "tm236957-40_424b3.htm", _lotus(35882, 36468, 43807)),
 )  # fmt: skip
+
+
+# L Catterton's earlier statement, read by no tool: its first use of the blocking phrase, at byte
+# 24,486 of the recording, and the quote, the sentence's whole words within 300 characters.
+PRIOR_BLOCKING = Match(
+    5608,
+    BLANK_CHECK,
+    5569,
+    "L Catterton Asia Acquisition Corp is a blank check company incorporated as a Cayman Islands "
+    "exempted company for the purpose of effecting a merger, share exchange, asset acquisition, "
+    "share purchase, reorganization or similar business combination with one or more businesses "
+    "or entities, which we",
+)
 
 
 class Counter(NamedTuple):

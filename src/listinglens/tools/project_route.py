@@ -47,6 +47,7 @@ from listinglens.tools.models_route import (
     ShellMergerView,
     SpacEvidenceView,
 )
+from listinglens.tools.models_settle import SettlementView
 from listinglens.tools.models_structure import FormerNameView, SecRecordCitationView
 from listinglens.tools.project_removal import form25_view
 
@@ -223,7 +224,8 @@ def route_result(
     result: RouteResult,
     ipo: Lookup,
     party: Lookup,
-    form25: Sequence[Form25Lookup] = (),
+    form25: Sequence[Form25Lookup],
+    settlement: SettlementView,
 ) -> ClassifyPathwayResult:
     return ClassifyPathwayResult(
         company=company,
@@ -246,4 +248,5 @@ def route_result(
         ipo_header_lookup=ipo_lookup_view(ipo),
         counterparty_lookup=counterparty_lookup_view(party),
         form25_lookups=tuple(form25_lookup_view(lookup) for lookup in form25),
+        settlement=settlement,
     )

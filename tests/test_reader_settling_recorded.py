@@ -33,6 +33,13 @@ MANIFEST: dict[str, dict[str, str | int | bool]] = {
 }
 
 
+PRIOR_DOCUMENT = o.Document("lcaa", "0001047469-21-000495", PRIOR.split("_")[-1], ())
+
+
+def prior_body() -> bytes:
+    return (EDGAR_FIXTURES_DIR / PRIOR).read_bytes()
+
+
 def fixture(document: o.Document) -> str:
     return f"settling_{document.stem}_{document.filing}_{document.name}"
 
@@ -92,9 +99,15 @@ def test_each_recorded_document_reads_as_its_oracle(document: o.Document) -> Non
 def status_of(phrase: o.Phrase) -> o.Status:
     """R3's rule: dropped when anything recorded of a company it would settle wrongly counts it;
     calibrated when a window of a company of its own route does too, and its reason's companies
-    include one of each of the reason's routes; provisional otherwise."""
+    include one of each of the reason's routes; provisional otherwise. A phrase for a route
+    outside its set is blocking when nothing recorded of the set's companies counts it and the
+    window of a company of that route does (ruling 1)."""
     companies = {stem: ruled for stem, ruled in o.COMPANIES.items() if ruled.why == phrase.why}
     documents = [document for document in o.DOCUMENTS if document.stem in companies]
+    if phrase.route not in ROUTES[phrase.why]:
+        anywhere = any(phrase.phrase in held(document)[1] for document in documents)
+        prior = found(read(PRIOR_DOCUMENT, (phrase.phrase,), prior_body()))
+        return "blocking" if not anywhere and phrase.phrase in prior else "dropped"
     past = {(c.phrase, c.stem) for c in o.COUNTERS}
     for document in documents:
         if companies[document.stem].route != phrase.route and (
@@ -175,11 +188,19 @@ def test_a_phrase_past_the_window_is_not_read_though_the_recording_holds_it() ->
 
 def test_a_spac_s_prospectus_holds_an_offering_s_calibrated_phrases() -> None:
     """Why a SPAC whose IPO header could not be fetched must never be settled as an offering:
-    L Catterton's earlier statement, read by no tool, says on its cover what an IPO's does."""
-    prior = o.Document("lcaa", "0001047469-21-000495", PRIOR.split("_")[-1], ())
-    body = (EDGAR_FIXTURES_DIR / PRIOR).read_bytes()
-    assert found(read(prior, PHRASES, body)) == {o.AN_IPO, o.FIRM, o.TRUST}
+    L Catterton's earlier statement, read by no tool, says on its cover what an IPO's does, and
+    the blocking phrase too, which stops it settling (ruling 1)."""
+    reading = read(PRIOR_DOCUMENT, PHRASES, prior_body())
+    assert found(reading) == {o.AN_IPO, o.FIRM, o.TRUST, o.BLANK_CHECK}
     assert "read by no tool" in str(MANIFEST[PRIOR]["recorded_for"])
+    first = next(m for m in reading.matches if m.phrase == o.BLANK_CHECK)
+    block = o.PRIOR_BLOCKING
+    assert (first.match.char_start, first.match.anchor_text) == (block.start, block.written)
+    assert (first.quote.char_start, first.quote.anchor_text) == (block.quoted, block.quote)
+    assert prior_body().find(b"blank check company") == 24_486
+    # A filer saying it is not a blank check company does not block: the negation rule holds.
+    denied = b"<p>We are not a blank check company.</p>"
+    assert read(PRIOR_DOCUMENT, (o.BLANK_CHECK,), denied).matches == ()
 
 
 def test_each_recording_is_its_document_s_window_at_the_trim() -> None:

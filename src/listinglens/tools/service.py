@@ -58,7 +58,9 @@ from listinglens.tools.project_route import (
     Lookup,
     route_result,
 )
+from listinglens.tools.project_settle import settlement_view
 from listinglens.tools.project_structure import structure_result
+from listinglens.tools.settle_step import settle_step
 
 FORM25_LIMIT: Final = 3  # Form 25 documents read in one call (D81)
 
@@ -168,7 +170,8 @@ class ToolService:
         the 425 link_to_check names, asked of the result with every reading in place, and the
         record of the company it names, which never changes which Form 25 sets the stage. The two
         header lookups never both apply: the first needs an offering entry, the second a merger
-        registration, and a reading never changes the entry."""
+        registration, and a reading never changes the entry. Last, the settle step reads the
+        candidates' documents when it may (D86), and never changes the stage."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
@@ -178,7 +181,10 @@ class ToolService:
         given, party = self._counterparty(company, link_to_check(result), today)
         if given is not None:
             result = classify_route(record, facts, today, given, found.header, found.readings)
-        return route_result(echo_of(company), today, result, found.ipo, party, found.form25)
+        result, step = settle_step(self._ingestion, company, result, found.ipo, found.form25)
+        return route_result(
+            echo_of(company), today, result, found.ipo, party, found.form25, settlement_view(step)
+        )
 
     def list_red_flags(self, args: ListRedFlagsArgs) -> ListRedFlagsResult:
         """The red flags in the company's own filings as of today (D82), from the record, its

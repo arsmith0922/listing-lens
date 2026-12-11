@@ -25,6 +25,7 @@ from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
 from tests.notice_stack import NOTICE_CIKS
 from tests.server_support import Stack, recorded_opener, recorded_server
+from tests.settle_stack import SETTLE_CIKS
 from tests.tools_stack import CIKS, ROUTE_CIKS
 
 # A successful call through the protocol (D47): both payloads carry the same data, the structured
@@ -51,8 +52,9 @@ CEILINGS = {
 # shares for the four tools it calls. The eleven recorded companies measure at most 6,518.
 STRUCTURE_WIRE_CEILING = 14_000
 # classify_pathway's own ceiling (D80), kept out of CEILINGS for the same reason. Over the twelve
-# recorded companies, with every Form 25 read (D81, D83), it measures 2,364 (GE) to 20,506 (Luckin).
-ROUTE_WIRE_CEILING = 28_000
+# recorded companies and Spotify and Amplitude, settled from the prospectuses (D86), Luckin is the
+# largest.
+ROUTE_WIRE_CEILING = 32_000
 # list_red_flags' own ceiling (D82, D84), for the same reason. Over the twelve recorded companies
 # and CNFinance and DDC, with the 6-K notices read, AGM Group is the largest.
 FLAGS_WIRE_CEILING = 60_000
@@ -275,7 +277,7 @@ async def test_no_result_exceeds_its_wire_ceiling(tmp_path: Path) -> None:
             for label, (tool, arguments, model) in calls.items():
                 text, structured = await call(client, tool, arguments, model)
                 sizes[label] = max(sizes[label], wire_bytes(text, structured))
-        for cik in TWELVE:
+        for cik in (*TWELVE, *(str(cik) for cik in SETTLE_CIKS.values())):
             text, structured = await call(
                 client, "classify_pathway", {"cik": cik}, ClassifyPathwayResult
             )

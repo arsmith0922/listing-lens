@@ -19,10 +19,12 @@ from listinglens.ingestion.endpoints import filing_document_url, submissions_url
 from listinglens.ingestion.service import IngestionService
 from listinglens.tools.args import ClassifyPathwayArgs, GetIssuerStructureArgs
 from listinglens.tools.models_route import ClassifyPathwayResult
+from tests import settling_oracles as o
 from tests.conftest import EDGAR_FIXTURES_DIR, Route
 from tests.form25_oracles import ORACLES
 from tests.issuer_support import RECORDED
 from tests.routes_records import FORM25
+from tests.settle_stack import settle_url
 from tests.test_tools_classify_pathway import A425, LCAA, LOTUS, LUCID, S1, header_requests
 from tests.tools_stack import FORM25_FILINGS, form25_url, recorded_service
 
@@ -31,15 +33,29 @@ W = "0001354457-21-001150"  # Lucid's warrants' 25-NSE
 WARRANTS = (EDGAR_FIXTURES_DIR / "form25_lucid_25nse.xml").read_bytes()
 COMMON = (EDGAR_FIXTURES_DIR / "form25_puda_25nse.xml").read_bytes()
 NUMBERS = {stem: number for stem, number, _ in FORM25_FILINGS}
-# What each company asks for beyond get_issuer_structure's reads, in order (D81's bound).
+CANDIDATES = ("trans_american", "luckin", "aixi", "aacg", "agmh", "coinbase")
+
+
+def documents_of(stem: str) -> list[str]:
+    """The candidate documents the settle step asks for, last and in the set's order (D86)."""
+    return [settle_url(stem, d.filing) for d in o.DOCUMENTS if d.stem == stem]
+
+
+# What each company asks for beyond get_issuer_structure's reads, in order (D81's bound, and at
+# most two documents more by D86's).
 EXTRA: dict[str, list[str]] = {
     "lucid": [*header_requests(LUCID, S1), form25_url("lucid", W)],
     "lotus": [*header_requests(LOTUS, A425), submissions_url(LCAA)],
-    **{stem: [form25_url(stem, NUMBERS[stem])] for stem in ("lcaa", "luckin", "puda")},
+    **{stem: [form25_url(stem, NUMBERS[stem])] for stem in ("lcaa", "puda")},
+    "luckin": [form25_url("luckin", NUMBERS["luckin"]), *documents_of("luckin")],
     "credit_suisse": [form25_url("credit_suisse", NUMBERS["credit_suisse"])],
+    **{stem: documents_of(stem) for stem in CANDIDATES if stem != "luckin"},
 }
 
-COUNTS = {"lucid": 3, "lotus": 3, "lcaa": 1, "luckin": 1, "puda": 1, "credit_suisse": 1}
+COUNTS = {
+    "lucid": 3, "lotus": 3, "lcaa": 1, "luckin": 3, "puda": 1, "credit_suisse": 1,
+    "trans_american": 1, "aixi": 2, "aacg": 2, "agmh": 2, "coinbase": 2,
+}  # fmt: skip
 
 
 def call(
@@ -91,7 +107,7 @@ def test_each_company_asks_for_its_documents_in_order_and_reads_its_form_25(
         asked = list(routed.requested)
     result, requested = call(tmp_path / "p", stem)
     assert requested == [*asked, *EXTRA.get(stem, [])]
-    assert len(requested) - len(asked) == COUNTS.get(stem, 0)  # within 6 + p
+    assert len(requested) - len(asked) == COUNTS.get(stem, 0)  # within 6 + p, and 2 more
     shown = [(f.status, f.effect, f.filing.accession_no) for f in result.form25_lookups]
     if stem in FORM25:
         oracle = ORACLES[FORM25[stem]]

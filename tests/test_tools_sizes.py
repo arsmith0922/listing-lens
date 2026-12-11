@@ -35,7 +35,8 @@ CEILINGS = {
     "check_standards (three tiers)": 29_500,
     "check_standards (three tiers, full detail)": 80 * KB,
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
-    "classify_pathway": 12 * KB,  # D81, D83: every Form 25 read, 1,099 (GE) to 9,613 (Luckin)
+    # D86: settled from the prospectuses, 1,262 (GE) to 12,141 (Luckin), Spotify and Amplitude too
+    "classify_pathway": 15_000,
     # D84: with the 6-K notices read, AGM Group is the busiest case; BUSIEST_CHARS bounds it.
     "list_red_flags": 28 * KB,
 }

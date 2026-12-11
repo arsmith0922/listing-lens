@@ -8,6 +8,7 @@ from datetime import date
 from listinglens.domain.citation import TextLocator
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.pathway import Pathway
+from listinglens.domain.settling import PhraseMatch
 from listinglens.routes.models import (
     CandidateSet,
     CitedFiling,
@@ -60,4 +61,5 @@ def match(
 
 
 def settlement(route: Pathway, phrase: str, at: TextLocator) -> Settlement:
-    return Settlement(route=route, phrase=phrase, match=at)
+    """A use of the phrase as the reader gives it, its quote the match itself."""
+    return Settlement(route=route, found=PhraseMatch(phrase=phrase, match=at, quote=at))

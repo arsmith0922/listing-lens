@@ -1,7 +1,9 @@
 """classify_pathway's lookups when they fail (D80): a failed IPO header, a failed 425 header and a
 counterparty record that cannot be read are each answered without that evidence (D78's answer)
 and reported as unavailable with the failure's kind; a 425 header naming no other company is read
-and decides nothing; and an error outside the seven kinds is never caught."""
+and decides nothing; and an error outside the seven kinds is never caught. Lucid without its
+header stays candidates and no document is read, by the SPAC rule (D86); Lotus without its
+counterparty stays candidates whose reason has no calibrated phrase, so nothing is read."""
 
 from __future__ import annotations
 
@@ -20,7 +22,9 @@ from listinglens.ingestion.payloads.header import header_document_name
 from listinglens.tools.args import ClassifyPathwayArgs
 from listinglens.tools.models_route import ClassifyPathwayResult, LookupFailure
 from listinglens.tools.project_route import NOT_NEEDED, cite, route_result
+from listinglens.tools.project_settle import settlement_view
 from listinglens.tools.service import ToolService
+from listinglens.tools.settle_step import SettleStatus, SettleStep
 from tests.conftest import EDGAR_FIXTURES_DIR, RepositoryFactory, Route
 from tests.issuer_support import RECORDED
 from tests.routes_oracle_support import at
@@ -47,12 +51,15 @@ def classify(
     return result, list(routed.requested)
 
 
-def without(factory: RepositoryFactory, stem: str) -> dict[str, object]:
+def without(factory: RepositoryFactory, stem: str, status: SettleStatus) -> dict[str, object]:
     """The route layer's answer with no lookup evidence (D78's), and the Form 25 readings the
-    service still makes (D81), as the view shows it, less the company echo and the lookups."""
+    service still makes (D81), as the view shows it, less the company echo and the lookups, with
+    the settle step's status and nothing read (D86)."""
     readings = [reading_of(stem)] if stem in FORM25 else []
     found = run(factory, stem, TODAY, readings=readings)
-    view = route_result(echo(stem), D(TODAY), found, NOT_NEEDED, NOT_NEEDED)
+    assert found.candidates is not None
+    settlement = settlement_view(SettleStep(status, found.candidates.settle_by))
+    view = route_result(echo(stem), D(TODAY), found, NOT_NEEDED, NOT_NEEDED, (), settlement)
     return _answer(view)
 
 
@@ -78,7 +85,7 @@ def test_a_failed_ipo_header_is_answered_without_it_and_says_so(
     asked: list[str] | None,
 ) -> None:
     result, requested = classify(tmp_path, "lucid", overrides)
-    assert _answer(result) == without(repository_factory, "lucid")
+    assert _answer(result) == without(repository_factory, "lucid", "withheld")
     assert result.candidates is not None and result.candidates.why == "offering_forms_alike"
     lookup = result.ipo_header_lookup
     assert (lookup.status, lookup.filing, lookup.error) == ("unavailable", cite(S1_ROW), kind)
@@ -96,7 +103,7 @@ def test_a_failed_425_header_is_answered_without_it_and_says_so(
 ) -> None:
     result, requested = classify(tmp_path, "lotus", {A425_INDEX: (404, b"not found")})
     assert requested == [submissions_url(LOTUS), A425_INDEX]
-    assert _answer(result) == without(repository_factory, "lotus")
+    assert _answer(result) == without(repository_factory, "lotus", "no_calibrated_phrase")
     assert result.candidates is not None and result.candidates.why == "merger_partner_unknown"
     lookup = result.counterparty_lookup
     assert (lookup.status, lookup.filing, lookup.named_cik, lookup.error) == (
@@ -117,7 +124,7 @@ def test_a_counterparty_record_that_cannot_be_read_is_answered_without_it_and_sa
 ) -> None:
     result, requested = classify(tmp_path, "lotus", {submissions_url(LCAA): route})
     assert requested == [submissions_url(LOTUS), A425_INDEX, A425_PAGE, submissions_url(LCAA)]
-    assert _answer(result) == without(repository_factory, "lotus")
+    assert _answer(result) == without(repository_factory, "lotus", "no_calibrated_phrase")
     lookup = result.counterparty_lookup
     assert (lookup.status, lookup.named_cik, lookup.error) == ("unavailable", LCAA.padded, kind)
 
@@ -131,7 +138,7 @@ def test_a_425_header_naming_no_other_company_is_read_and_decides_nothing(
     assert b"<SUBJECT-COMPANY>" not in cut.split(b"-->")[0]
     result, requested = classify(tmp_path, "lotus", {A425_PAGE: cut})
     assert requested == [submissions_url(LOTUS), A425_INDEX, A425_PAGE]  # no record to read
-    assert _answer(result) == without(repository_factory, "lotus")
+    assert _answer(result) == without(repository_factory, "lotus", "no_calibrated_phrase")
     lookup = result.counterparty_lookup
     assert (lookup.status, lookup.named_cik, lookup.error) == ("read", None, None)
 

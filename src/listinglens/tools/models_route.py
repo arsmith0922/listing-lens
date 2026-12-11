@@ -7,9 +7,11 @@ from pydantic import BaseModel, Field, model_validator
 
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.pathway import Pathway
+from listinglens.tools import route_settle_text as st
 from listinglens.tools import route_text as t
 from listinglens.tools.echo import TOOL_CONFIG, ResultBase
 from listinglens.tools.models_removal import Form25LookupView
+from listinglens.tools.models_settle import PhraseStatus, Role, SettlementView
 from listinglens.tools.models_structure import FormerNameView, SecRecordCitationView
 
 # The result of classify_pathway (D80): the route layer's answer (D78, D79) as of today, every
@@ -48,9 +50,6 @@ EventKind = Literal[
     "class_removed",
 ]
 Reason = Literal["offering_forms_alike", "blank_check_before_listing", "merger_partner_unknown"]
-Role = Literal[
-    "registration_statement", "final_prospectus", "merger_registration", "merger_prospectus"
-]
 LookedFor = Literal[
     "effective_offering_registration",
     "merger_registration",
@@ -144,7 +143,7 @@ class SettlingPhraseView(BaseModel):
     route: Pathway = Field(description=t.PHRASE_ROUTE)
     phrase: str = Field(description=t.PHRASE)
     roles: tuple[Role, ...] = Field(description=t.PHRASE_ROLES)
-    status: Literal["provisional"] = Field(description=t.PHRASE_STATUS)
+    status: PhraseStatus = Field(description=t.PHRASE_STATUS)
 
 
 class SettlingDocumentView(BaseModel):
@@ -221,9 +220,24 @@ class ClassifyPathwayResult(ResultBase):
     ipo_header_lookup: IpoHeaderLookupView = Field(description=t.IPO_HEADER_LOOKUP)
     counterparty_lookup: CounterpartyLookupView = Field(description=t.COUNTERPARTY_LOOKUP)
     form25_lookups: tuple[Form25LookupView, ...] = Field(description=t.FORM25_LOOKUPS)
+    settlement: SettlementView = Field(description=st.SETTLEMENT)
 
     @model_validator(mode="after")
     def _cutoff_is_evaluated_on(self) -> ClassifyPathwayResult:
         if self.cutoff != self.evaluated_on:  # no tool takes a date (D46)
             raise InputValidationError(field="cutoff", value=self.cutoff.isoformat())
+        return self
+
+    @model_validator(mode="after")
+    def _settlement_fits(self) -> ClassifyPathwayResult:
+        """A settled answer is a route, that route, and keeps the candidates it settled; there is
+        nothing to settle exactly when there are no candidates (D86)."""
+        settled = self.settlement.settled
+        if (
+            (settled is not None and (self.outcome != "route" or self.route != settled))
+            or (self.candidates is not None)
+            != (self.outcome == "candidates" or settled is not None)
+            or (self.settlement.status == "not_needed") != (self.candidates is None)
+        ):
+            raise InputValidationError(field="settlement", value=self.settlement.status)
         return self

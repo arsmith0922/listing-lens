@@ -6,10 +6,10 @@ from typing import Final, Literal
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from listinglens.core.errors import InputValidationError
-from listinglens.domain.citation import TextLocator
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.issuer import FormerName
 from listinglens.domain.pathway import Pathway
+from listinglens.domain.settling import PhraseMatch
 
 # What the route layer returns (D78): one of three outcomes, every event cited by filing and
 # holding as of the cutoff. The one fact that may be the record as the SEC serves it now is a
@@ -51,6 +51,8 @@ Reason = Literal["offering_forms_alike", "blank_check_before_listing", "merger_p
 Role = Literal[
     "registration_statement", "final_prospectus", "merger_registration", "merger_prospectus"
 ]
+# calibrated may settle, provisional never does, and blocking stops any settling (D86).
+PhraseStatus = Literal["provisional", "calibrated", "blocking"]
 LookedFor = Literal[
     "effective_offering_registration",
     "merger_registration",
@@ -196,7 +198,7 @@ class SettlingPhrase(BaseModel):
     route: Pathway
     phrase: str
     roles: tuple[Role, ...]
-    status: Literal["provisional"]
+    status: PhraseStatus
 
 
 class SettlingDocument(BaseModel):
@@ -225,7 +227,7 @@ class CandidateSet(BaseModel):
 
     @model_validator(mode="after")
     def _routes_fit(self) -> CandidateSet:
-        named = {phrase.route for phrase in self.settle_by}
+        named = {phrase.route for phrase in self.settle_by if phrase.status != "blocking"}
         if len(set(self.routes)) != len(self.routes) or len(self.routes) < 2:
             raise _refuse("candidates", ",".join(self.routes))
         if not named <= set(self.routes):
@@ -234,13 +236,13 @@ class CandidateSet(BaseModel):
 
 
 class Settlement(BaseModel):
-    """A route, the phrase that would settle it, and the cited match step 4 found for it."""
+    """A route and a use of one of its phrases the reader found (D86): the phrase, its cited match
+    and the quote around it, each checked by the reader's own model."""
 
     model_config = STRICT
 
     route: Pathway
-    phrase: str
-    match: TextLocator
+    found: PhraseMatch
 
 
 class RouteResult(BaseModel):
@@ -260,13 +262,15 @@ class RouteResult(BaseModel):
     counterparty: Counterparty | None
     spac_evidence: SpacEvidence | None
     shell: ShellMerger | None
+    settled_by: tuple[Settlement, ...] = ()  # the accepted settlements, when phrases settled it
 
     @model_validator(mode="after")
     def _parts_fit(self) -> RouteResult:
         none = self.outcome == "not_established"
+        settled = bool(self.settled_by)
         fits = (
             (self.outcome == "route") == (self.route is not None)
-            and (self.outcome == "candidates") == (self.candidates is not None)
+            and (self.outcome == "candidates" or settled) == (self.candidates is not None)
             and self.looked_for == (LOOKED_FOR if none else ())
             and self.stage == (self.stages[-1].stage if self.stages else None)
             and (self.counterparty is None or self.route == Pathway.DE_SPAC)
@@ -275,4 +279,18 @@ class RouteResult(BaseModel):
         )
         if not fits:
             raise _refuse("route_result", self.outcome)
+        return self
+
+    @model_validator(mode="after")
+    def _settled_fits(self) -> RouteResult:
+        """A settled result is a route of the set it settled, and every settlement names that route
+        with one of the set's calibrated phrases."""
+        if not self.settled_by or self.candidates is None:
+            return self
+        allowed = {
+            (self.route, p.phrase) for p in self.candidates.settle_by if p.status == "calibrated"
+        }
+        named = {(s.route, s.found.phrase) for s in self.settled_by}
+        if self.outcome != "route" or self.route not in self.candidates.routes or named - allowed:
+            raise _refuse("settled_by", str(self.route))
         return self

@@ -1,8 +1,9 @@
-"""classify_pathway's whole result for Coinbase on the tool day, 2026-10-31 (D80), written by hand
-from the fixture JSON (page CIK0001679788-submissions-001.json, the rows named beside each filing),
-never from the code: a direct listing, so candidates traditional_ipo or direct_listing, at stage
-listed, needing neither lookup. Its recent rows (2022-05-10 to 2026-11-24) hold no filing the
-route reads."""
+"""classify_pathway's whole result for Coinbase on the tool day, 2026-10-31 (D80, D86), written by
+hand from the fixture JSON (page CIK0001679788-submissions-001.json, the rows named beside each
+filing) and the settling oracles (tests/settling_oracles.py), never from the code: a direct
+listing, whose forms leave traditional_ipo or direct_listing, settled as direct_listing by the
+calibrated phrase on both prospectus covers, at stage listed, needing neither lookup. Its recent
+rows (2022-05-10 to 2026-11-24) hold no filing the route reads."""
 
 from __future__ import annotations
 
@@ -25,6 +26,34 @@ CERT = filing("0001354457-21-000402", "CERT", "2021-03-24")  # row 182, 001-4028
 EFFECT = filing("9999999995-21-001252", "EFFECT", "2021-04-01")  # row 163
 B4 = filing("0001628280-21-006850", "424B4", "2021-04-14")  # row 148
 OFFERING = ["registration_statement", "final_prospectus"]
+# The cover sentence both prospectuses share (settling_oracles' _resale), its phrase 80 in.
+RESALE = (
+    "Unlike an initial public offering, the resale by the registered stockholders is not being "
+    "underwritten by any investment bank."
+)
+
+
+def phrase(route: str, words: str, status: str) -> dict[str, object]:
+    return {"route": route, "phrase": words, "roles": OFFERING, "status": status}
+
+
+def read(role: str, filing: dict[str, object], name: str, quoted: int) -> dict[str, object]:
+    """One document read, its one route found: the calibrated phrase once, quoted."""
+    quote = {
+        "kind": "text", "cik": CIK, "accession_no": filing["accession_no"], "document_name": name,
+        "section_label": "Settling phrase", "anchor_text": RESALE, "char_start": quoted,
+        "char_end": quoted + 126,  # the sentence is 126 characters
+    }  # fmt: skip
+    found = {
+        "route": "direct_listing", "phrase": "not being underwritten by any investment bank",
+        "status": "calibrated", "uses": 1, "quote": quote,
+    }  # fmt: skip
+    return {
+        "role": role, "filing": filing, "document": name, "status": "read", "error": None,
+        "not_read": None, "found": [found],
+    }  # fmt: skip
+
+
 NOT_NEEDED = {"status": "not_needed", "filing": None, "error": None}
 COINBASE = {
     "company": {
@@ -35,12 +64,13 @@ COINBASE = {
     "evaluated_on": "2026-10-31",
     "scope_note": "Routes and stages are read from the SEC's submissions records (form types, "
     "dates, file numbers and 8-K items, and the company's SIC and former names), where needed "
-    "one SEC filing header (CIKs and SIC codes only), and up to three Form 25s (the classes each "
-    "removed and the rule box it marks), and are not verified by ListingLens. This output is a "
-    "risk signal, not investment advice and not a recommendation to buy or sell any security.",
+    "one SEC filing header (CIKs and SIC codes only), up to three Form 25s (the classes each "
+    "removed and the rule box it marks) and the start of up to two prospectuses (fixed phrases "
+    "only), and are not verified by ListingLens. This output is a risk signal, not investment "
+    "advice and not a recommendation to buy or sell any security.",
     "cutoff": "2026-10-31",
-    "outcome": "candidates",
-    "route": None,
+    "outcome": "route",
+    "route": "direct_listing",
     "candidates": {
         "routes": ["traditional_ipo", "direct_listing"],
         "why": "offering_forms_alike",
@@ -49,18 +79,15 @@ COINBASE = {
         "notice of effectiveness and a final prospectus), so form types cannot tell them apart.",
         "evidence": [S1, L8A, CERT, EFFECT, B4],
         "settle_by": [
-            {
-                "route": "direct_listing",
-                "phrase": "direct listing",
-                "roles": OFFERING,
-                "status": "provisional",
-            },
-            {
-                "route": "traditional_ipo",
-                "phrase": "underwriting discounts and commissions",
-                "roles": OFFERING,
-                "status": "provisional",
-            },
+            phrase("direct_listing", "not being underwritten by any investment bank", "calibrated"),
+            phrase("direct_listing", "direct listing", "provisional"),
+            phrase("traditional_ipo", "this is an initial public offering", "calibrated"),
+            phrase("traditional_ipo", "less the underwriting discount", "calibrated"),
+            phrase(
+                "traditional_ipo", "less the underwriting discounts and commissions", "calibrated"
+            ),
+            phrase("traditional_ipo", "firm commitment basis", "calibrated"),
+            phrase("spac_ipo", "blank check company", "blocking"),
         ],
         "documents": [
             {
@@ -110,4 +137,14 @@ COINBASE = {
         "error": None,
     },
     "form25_lookups": [],  # Coinbase has no Form 25 (D81)
+    "settlement": {
+        "status": "read",
+        "text_rules": "1",
+        "reading_rules": "1",
+        "documents": [
+            read("registration_statement", A2, "coinbaseglobalincs-1a2.htm", 5714),
+            read("final_prospectus", B4, "coinbaseglobalinc424b.htm", 496),
+        ],
+        "settled": "direct_listing",
+    },
 }
