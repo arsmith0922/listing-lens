@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from typing import Final, NamedTuple
 
-from listinglens.domain.citation import TextLocator
+from listinglens.domain.citation import PassageLocator, TextLocator
 from listinglens.domain.identifiers import AccessionNumber, Cik
+from listinglens.reader.normalize import normalize
+from listinglens.reader.notice_words import BOM
 
 # A quote is a verbatim span of a document's text under the text rules (D53, D81): its anchor is
 # the text at its span, at most 300 characters, with no whitespace at either end.
@@ -59,3 +61,41 @@ def verify(text: str, quote: TextLocator) -> bool:
     return (
         quote.char_end <= len(text) and text[quote.char_start : quote.char_end] == quote.anchor_text
     )
+
+
+def locate_passage(
+    text: str, span: tuple[int, int], passage: tuple[int, int], where: Where, section: str
+) -> PassageLocator | None:
+    """The quote of a passage's text at the span, as locate gives it, with the passage's bytes."""
+    found = locate(text, span[0], span[1], where, section)
+    if found is None:
+        return None
+    return PassageLocator(
+        cik=where.cik,
+        accession_no=where.accession,
+        document_name=where.document,
+        section_label=section,
+        anchor_text=found.anchor_text,
+        byte_start=passage[0],
+        byte_end=passage[1],
+        char_start=found.char_start,
+        char_end=found.char_end,
+    )
+
+
+def passage_text(body: bytes, start: int, end: int) -> str | None:
+    """The text of the body's bytes from start to end under the text rules, or None when they
+    are not UTF-8. A byte order mark at the body's start is not text."""
+    try:
+        markup = body[start:end].decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return normalize(markup.removeprefix(BOM) if start == 0 else markup, xml=False).text
+
+
+def verify_passage(body: bytes, quote: PassageLocator) -> bool:
+    """Whether the quote's anchor is exactly the text at its span in its passage of the body."""
+    if quote.byte_end > len(body):
+        return False
+    text = passage_text(body, quote.byte_start, quote.byte_end)
+    return text is not None and text[quote.char_start : quote.char_end] == quote.anchor_text

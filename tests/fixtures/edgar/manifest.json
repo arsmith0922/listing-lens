@@ -1463,5 +1463,1489 @@
     "file": "settling_header_amplitude_0001193125-21-271522.html",
     "sha256": "ed36ea3609b95f086b7ad2cd96f41f311ef92ef7e95d0823298ac43cefb2d52b",
     "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312521271522/0001193125-21-271522-index-headers.html"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.564814+00:00",
+    "file": "efts_auditor_aacg.json",
+    "sha256": "68fce1fb0a8b1003d996b0ebdcf3d95459f6340c502d01ecfaa05d99650e48ca",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001420529"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.565814+00:00",
+    "file": "efts_going_concern_aacg.json",
+    "sha256": "528894022ac68936970a15e165a7fbf993c89645bc971a2fa51fcbde63ad8bd3",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001420529"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.566815+00:00",
+    "file": "efts_auditor_agmh.json",
+    "sha256": "f74a7b3667cdc335d6f22ce2393696b447ed88c1a8f8c494aefb11ae805eebb6",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001705402"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.566815+00:00",
+    "file": "efts_going_concern_agmh.json",
+    "sha256": "bd33d705ee5a2e43733ab9a891cf383c09ccf1c8fd899aa7a62edec9b7d662e4",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001705402"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.566815+00:00",
+    "file": "efts_auditor_aixi.json",
+    "sha256": "2bb9bf34cca04da906511b6998883e4129df54caec736481c027581869a6be30",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001935172"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.567816+00:00",
+    "file": "efts_going_concern_aixi.json",
+    "sha256": "9d9b903f86e6a4f8426fbce0bd7266e4c3059960a2ee706e7657c61d3e962beb",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001935172"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.567816+00:00",
+    "file": "efts_auditor_credit_suisse.json",
+    "sha256": "2beddec5c2ce8d20b2051e3ddc9c4627a53cd95232c1ddd06d7742bf83a7707d",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001053092"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.568815+00:00",
+    "file": "efts_going_concern_credit_suisse.json",
+    "sha256": "62c26551be658ee29ae4e7d733eb6a5d4eb2592e7aa4352f441775697999df29",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001053092"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.568815+00:00",
+    "file": "efts_auditor_lotus.json",
+    "sha256": "ced3c5b561ccf54d1bc814696d2fac1c30fdf9916911c7428c94bba35b734742",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001962746"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.569817+00:00",
+    "file": "efts_going_concern_lotus.json",
+    "sha256": "01663cc3db4cfaedc8f990424acada40d192ef4b9d9258e8bf249b66ecc5710a",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001962746"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.569817+00:00",
+    "file": "efts_auditor_luckin.json",
+    "sha256": "5f880ea99f02665ee257e23b6f214dc01cf395adc9e534d8bbab960eb434cec1",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001767582"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.570815+00:00",
+    "file": "efts_going_concern_luckin.json",
+    "sha256": "2064e2b5c9aed37f58dbdd7c38afac038206df0d9c33a8003be6e350a2adda38",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001767582"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.570815+00:00",
+    "file": "efts_auditor_cnfinance.json",
+    "sha256": "05c776990178fa038954c44f092e2500bae67f89159f681b9eae2f4cd40b336b",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001733868"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.571815+00:00",
+    "file": "efts_going_concern_cnfinance.json",
+    "sha256": "40d6e37467767090cdb54f04f2c77dfcc4ffdfac4d789778e0fcec7b1350f20e",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001733868"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.571815+00:00",
+    "file": "efts_auditor_ddc.json",
+    "sha256": "5e1556bda65933545ee6181467aed90104989142ac7c672c37d4f614cad06539",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22accounting+principles+or+practices%22+OR+%22reportable+event%22+OR+%22reportable+events%22+OR+%22change+of+auditor%22+OR+%22change+of+auditors%22+OR+%22change+in+auditor%22+OR+%22change+in+auditors%22+OR+%22change+in+certifying+accountant%22+OR+%22certifying+accountant%22+OR+%22change+of+independent+registered+public+accounting+firm%22+OR+%22change+in+independent+registered+public+accounting+firm%22+OR+%22new+independent+registered+public+accounting+firm%22+OR+%22declined+to+stand%22+OR+%22decline+to+stand%22+OR+%22we+agree+with+the+statements%22&forms=6-K&ciks=0001808110"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.571815+00:00",
+    "file": "efts_going_concern_ddc.json",
+    "sha256": "dfe4562827347dedefacb9f0073bbf5d3e75102dc96e80bfb45d502c9e9e25c0",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001808110"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.572815+00:00",
+    "file": "efts_going_concern_trans_american.json",
+    "sha256": "e29aa641236e9d6ea5bd0c04438cbf7ad2310fe9e7e49ead1c900afd053dcefa",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001990446"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.572815+00:00",
+    "file": "efts_going_concern_lcaa.json",
+    "sha256": "5c86eaba4233087bc14f214c5554b21124a606bfe1e73cb521f3c5f1de7b33dc",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001841024"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.573815+00:00",
+    "file": "efts_going_concern_puda.json",
+    "sha256": "9ae3f557e5ef0f88b9224587446838841e64f896dede04b7f7e793d903f0c478",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001162747"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.573815+00:00",
+    "file": "efts_going_concern_coinbase.json",
+    "sha256": "546f63453d076251b62cc5ab6a34249fbece309391e28c150e0c32f31b08a645",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001679788"
+  },
+  {
+    "fetched_at": "2026-12-14T04:11:55.573815+00:00",
+    "file": "efts_going_concern_lucid.json",
+    "sha256": "6f6343375c883082bd6029340d358cd7cec1c6864f4e6348b87e42080f9b7a7f",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22substantial+doubt%22+%22going+concern%22&forms=10-K%2C10-K405%2C10KSB%2C20-F%2C6-K&ciks=0001811210"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.574954+00:00",
+    "file": "warning_aacg_0001193125-23-180912_d524774d6k.htm",
+    "full_sha256": "73a451a599ac930c0871bf5f9a266b88e13a0cd4b4e5593da5c3591c9dbb2838",
+    "full_size": 14313,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        14313
+      ]
+    ],
+    "sha256": "73a451a599ac930c0871bf5f9a266b88e13a0cd4b4e5593da5c3591c9dbb2838",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000119312523180912/d524774d6k.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.574954+00:00",
+    "file": "warning_aacg_0001193125-23-180912_d524774dex991.htm",
+    "full_sha256": "09bacc95d2fc102bc6d7f78a4b4df51d703a62701d8d1927ff5a3f06d3ef6faf",
+    "full_size": 2987,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        2987
+      ]
+    ],
+    "sha256": "09bacc95d2fc102bc6d7f78a4b4df51d703a62701d8d1927ff5a3f06d3ef6faf",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000119312523180912/d524774dex991.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.575951+00:00",
+    "file": "warning_aacg_0001104659-15-058836_a15-17331_1ex99d1.htm",
+    "full_sha256": "f8dbd540a3e7fe8b104557536c5b38b462044c349a8235ebbdc306a5fa52a51f",
+    "full_size": 11545,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        11545
+      ]
+    ],
+    "sha256": "f8dbd540a3e7fe8b104557536c5b38b462044c349a8235ebbdc306a5fa52a51f",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1420529/000110465915058836/a15-17331_1ex99d1.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.575951+00:00",
+    "file": "warning_agmh_0001213900-24-041757_ea0205763-6k_agmgroup.htm",
+    "full_sha256": "2c3ae5c0b2d8369797f904eadc5eb053d527669af5309a743d7ad9f8b5b99de7",
+    "full_size": 19315,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        19315
+      ]
+    ],
+    "sha256": "2c3ae5c0b2d8369797f904eadc5eb053d527669af5309a743d7ad9f8b5b99de7",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390024041757/ea0205763-6k_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.576951+00:00",
+    "file": "warning_agmh_0001213900-24-026255_ea0202650-6k_agmgroup.htm",
+    "full_sha256": "f92fd32df392677476438d870da331186e94b27245cd5584b70de985da5f9123",
+    "full_size": 19704,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        19704
+      ]
+    ],
+    "sha256": "f92fd32df392677476438d870da331186e94b27245cd5584b70de985da5f9123",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390024026255/ea0202650-6k_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.576951+00:00",
+    "file": "warning_agmh_0001213900-23-055185_ea181339-6k_agmgrouphold.htm",
+    "full_sha256": "549dada451421045c1b225bb00adfc68b3d0c17b96f9bffa7c77b5a1611f8faf",
+    "full_size": 18460,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        18460
+      ]
+    ],
+    "sha256": "549dada451421045c1b225bb00adfc68b3d0c17b96f9bffa7c77b5a1611f8faf",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390023055185/ea181339-6k_agmgrouphold.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.577954+00:00",
+    "file": "warning_agmh_0001213900-22-073203_ea168610ex99-1_agmgroup.htm",
+    "full_sha256": "f13677e796810b48c47f8f40924dfa0d2fdff23b5aed568dfc8aeb6760ded50a",
+    "full_size": 208195,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        62649
+      ],
+      [
+        66184,
+        35049
+      ],
+      [
+        111561,
+        20784
+      ],
+      [
+        142261,
+        36564
+      ]
+    ],
+    "sha256": "7e560cd0d53d386144b584c70e2be9c06c479e4da1359daec794971dd2d3c623",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390022073203/ea168610ex99-1_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.578951+00:00",
+    "file": "warning_agmh_0001213900-22-019073_ea158257-6k_agmgroup.htm",
+    "full_sha256": "92fa720ffde3957d4b67f7ddfccd95447db8ec670027f687d006e91b9dd64f1a",
+    "full_size": 18606,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        18606
+      ]
+    ],
+    "sha256": "92fa720ffde3957d4b67f7ddfccd95447db8ec670027f687d006e91b9dd64f1a",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390022019073/ea158257-6k_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.580953+00:00",
+    "file": "warning_agmh_0001213900-21-060230_ea150887ex99-1_agmgroup.htm",
+    "full_sha256": "27a3b083919c675c60d56d85608db2789ce07cc60a36fa31cb97f64210e72d21",
+    "full_size": 188577,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        60923
+      ],
+      [
+        63771,
+        33960
+      ],
+      [
+        98376,
+        20763
+      ],
+      [
+        124810,
+        37361
+      ]
+    ],
+    "sha256": "56efcf57fbf3fb8dd97ee7d19359b458c162957ce541a565109e534e596632ac",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390021060230/ea150887ex99-1_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.581955+00:00",
+    "file": "warning_agmh_0001213900-20-037881_ea129590ex99-1_agmgroup.htm",
+    "full_sha256": "14c194aab4fa110c66e8770f242c18254705e604edfa8e6c253756f86a8286c4",
+    "full_size": 612230,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        62246
+      ],
+      [
+        98568,
+        34925
+      ],
+      [
+        134695,
+        21100
+      ],
+      [
+        163972,
+        36644
+      ],
+      [
+        543310,
+        21513
+      ]
+    ],
+    "sha256": "96084b5c9d904b56981fc81a3b421c66c02913a5c24a6a5e45db78f64d0f9252",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390020037881/ea129590ex99-1_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.583280+00:00",
+    "file": "warning_agmh_0001213900-19-018545_f6k0919ex99-1_agmgroup.htm",
+    "full_sha256": "9dd0f12627fc67d3b611e1b45d389e4eb9f2f6ee4ec19db2f5018e20dcbfd071",
+    "full_size": 173192,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        57633
+      ],
+      [
+        58314,
+        32175
+      ],
+      [
+        110622,
+        35667
+      ]
+    ],
+    "sha256": "9e7ca71c2ce05448665069ad91eba06c3b7bc7584c0336450b8a49c80e934d5b",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390019018545/f6k0919ex99-1_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.583280+00:00",
+    "file": "warning_agmh_0001213900-19-005252_f6k032819_agmgroup.htm",
+    "full_sha256": "9e2b9e042bebdc82fabb79889e6657261ede15f9c8c491d05f94e449466f48fb",
+    "full_size": 16260,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        16260
+      ]
+    ],
+    "sha256": "9e2b9e042bebdc82fabb79889e6657261ede15f9c8c491d05f94e449466f48fb",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390019005252/f6k032819_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.584287+00:00",
+    "file": "warning_agmh_0001213900-18-000156_f6k010218_agmgroupholdings.htm",
+    "full_sha256": "2cec0e8ed7cb13c267fb9fdfd4da8442c226b34601c2de4cd8c319c4f9fdf07a",
+    "full_size": 16094,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        16094
+      ]
+    ],
+    "sha256": "2cec0e8ed7cb13c267fb9fdfd4da8442c226b34601c2de4cd8c319c4f9fdf07a",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390018000156/f6k010218_agmgroupholdings.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.585287+00:00",
+    "file": "warning_agmh_0001213900-23-085777_f20f2022_agmgroup.htm",
+    "full_sha256": "bdc3a6110bb2053a39a1d86776e7ed7f169ada0b831e0ad37c51389b95062564",
+    "full_size": 1814913,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1066916,
+        38919
+      ]
+    ],
+    "sha256": "326a607c89131c352c0946d2b95499b8f755ffef9d3545ff94877565dc00b2db",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390023085777/f20f2022_agmgroup.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.586288+00:00",
+    "file": "warning_agmh_0001213900-22-027279_f20f2021_agmgrouphold.htm",
+    "full_sha256": "e6f48ebdd3816a105bff4b201789fa653c3cfa75f9a1ad5abe0bd77ac0c76927",
+    "full_size": 1677495,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1006473,
+        27475
+      ]
+    ],
+    "sha256": "3e2873a163feab550ce0e83efc4ec965219133d96a0b78718ef5bd952cf19863",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390022027279/f20f2021_agmgrouphold.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.587287+00:00",
+    "file": "warning_agmh_0001213900-21-050614_ea147177ex99-2_agmgrouphold.htm",
+    "full_sha256": "c5833e434b3388677caaf7d90674ed5e93832f7b64b4f6bb16f47dc7fae061a5",
+    "full_size": 417173,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        242832,
+        20541
+      ]
+    ],
+    "sha256": "8a0d828786264c1e371a7f6a995a877d1f18400b5603e0ff46998d59fa8615d2",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390021050614/ea147177ex99-2_agmgrouphold.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.587287+00:00",
+    "file": "warning_agmh_0001213900-21-022596_f20f2020_agmgrouphold.htm",
+    "full_sha256": "a207fbec4f5e95c4c1464ba50b40205ff2c547ff2d07c7a5bc77525155d97444",
+    "full_size": 1170690,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        794067,
+        21189
+      ],
+      [
+        1005043,
+        21133
+      ]
+    ],
+    "sha256": "8ddf02925dce7d4850fed0557c48d229c204d66f611f45e451ff39517d928a9d",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390021022596/f20f2020_agmgrouphold.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.588289+00:00",
+    "file": "warning_agmh_0001213900-20-012477_f20f2019_agmgroupholdings.htm",
+    "full_sha256": "2ddb9dbec976c3e05cf71ace039c6d98c8c190cf9bd041e024b567ed3c9da3fe",
+    "full_size": 1408308,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        967440,
+        26754
+      ],
+      [
+        1195504,
+        20401
+      ]
+    ],
+    "sha256": "fce2f461531ece3f9f867839b43ace8987620a7552421127fb7ea2d7bc24f8bf",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390020012477/f20f2019_agmgroupholdings.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.589289+00:00",
+    "file": "warning_agmh_0001213900-19-008829_f20f2018_agmgroupholdings.htm",
+    "full_sha256": "f9cae904dee1c0a75232fa457cfac000e0020e1b5f0ec044e2ec085c3d64ecec",
+    "full_size": 1547402,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        985605,
+        26371
+      ],
+      [
+        1325142,
+        21002
+      ]
+    ],
+    "sha256": "63884cbd33dd3b0be39d34348480b4142af82cd8e22d81e27d31bd589a7e097c",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1705402/000121390019008829/f20f2018_agmgroupholdings.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.590287+00:00",
+    "file": "warning_aixi_0001213900-26-052147_ea0289051-6k_xiao1.htm",
+    "full_sha256": "870bff3532efc43ad00d12a1f23071a2ca6518231ff8b56559e7cafb64244454",
+    "full_size": 12820,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        12820
+      ]
+    ],
+    "sha256": "870bff3532efc43ad00d12a1f23071a2ca6518231ff8b56559e7cafb64244454",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390026052147/ea0289051-6k_xiao1.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.590287+00:00",
+    "file": "warning_aixi_0001213900-23-094273_ea189751-6k_xiaoicorp.htm",
+    "full_sha256": "52c07dcd45e97f17f94b43f439dd67b1e62ce5bd284e907f5a2306e891d55479",
+    "full_size": 14262,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        13658
+      ]
+    ],
+    "sha256": "1539dcf5d1b46cdb61f2364fced21aab0792e2d1b9cde977938abcb1c65402f4",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390023094273/ea189751-6k_xiaoicorp.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.591287+00:00",
+    "file": "warning_aixi_0001213900-26-105823_ea030679101ex99-2.htm",
+    "full_sha256": "48106681c357b305ceeeba93c880f2769261a1e00eb56cc314a2407971b32d43",
+    "full_size": 158831,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        52644,
+        21353
+      ]
+    ],
+    "sha256": "e621290b46b1f857359be8fa4cb7fd4ffa70860a4fc9034a61fe8798b712bea2",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390026105823/ea030679101ex99-2.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.592290+00:00",
+    "file": "warning_aixi_0001213900-26-057986_ea0290336-20f_xiao.htm",
+    "full_sha256": "c859e2591aa6a8eb9dfc53c6143cbaee1de01e0cdcd8dfabe2c9499e71eb406f",
+    "full_size": 3637221,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        846680,
+        23723
+      ],
+      [
+        2143877,
+        29753
+      ],
+      [
+        2567543,
+        20103
+      ]
+    ],
+    "sha256": "7fa20600ce19e2c835318a5b5c6c998aa49bb43d1178a4f5892d823e88a954aa",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390026057986/ea0290336-20f_xiao.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.593286+00:00",
+    "file": "warning_aixi_0001213900-25-127126_ea027107401ex99-2_xiao1.htm",
+    "full_sha256": "4d2e6bede6ad135b36e71654283e2fe127e4ba3123c972bad811b158173d293f",
+    "full_size": 121918,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        61006,
+        20009
+      ]
+    ],
+    "sha256": "b05d1b10fbf9d7546ff944356f65b895e9c1b8022b517b239d3c03464ab05994",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390025127126/ea027107401ex99-2_xiao1.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.593286+00:00",
+    "file": "warning_aixi_0001213900-25-044439_ea0238811-20f_xiaoicorp.htm",
+    "full_sha256": "f9e57a32d47c55fb182b9cd32e4202be211e8a09b9f555634be3b1fed0aba4b6",
+    "full_size": 3203779,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        916702,
+        24027
+      ],
+      [
+        1784392,
+        28556
+      ],
+      [
+        2165617,
+        20055
+      ]
+    ],
+    "sha256": "998257826faef3eaad551321236063544d13b41b1b0f5e4608876b1efeaaf8a2",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390025044439/ea0238811-20f_xiaoicorp.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.594286+00:00",
+    "file": "warning_aixi_0001213900-24-037684_ea0204016-20f_xiaoicorp.htm",
+    "full_sha256": "ef596ce6d1bcd96de54b19b12804cd4e5dae7cc208733a5e3b87e38726834d5f",
+    "full_size": 3052148,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        925374,
+        22738
+      ],
+      [
+        1723738,
+        28407
+      ],
+      [
+        2172619,
+        20895
+      ]
+    ],
+    "sha256": "b367d3999e2030b5321309088d4c8fe303c56988f6b224074d2e148af770d50f",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1935172/000121390024037684/ea0204016-20f_xiaoicorp.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.594286+00:00",
+    "file": "warning_credit_suisse_0001370368-23-000042_a230424q1er-ex99_1.htm",
+    "full_sha256": "c378cb22c3e95dcbb9fc1a88e6685b853590b46ceb8d6c1f55efb331abd6b065",
+    "full_size": 1854613,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        182204,
+        21983
+      ]
+    ],
+    "sha256": "76db8de3e7e931a4efc0301fa86e987920f30cd4ad6fada99b5c0910e0af92d3",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1053092/000137036823000042/a230424q1er-ex99_1.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.595286+00:00",
+    "file": "warning_credit_suisse_0001370368-16-000114_a160324ar20f.htm",
+    "full_sha256": "c67abaa668de271003890ec9560e937a5d313a04890b66b32204461172613cfa",
+    "full_size": 23308539,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        6887196,
+        20095
+      ],
+      [
+        7478042,
+        20760
+      ],
+      [
+        14639071,
+        20190
+      ]
+    ],
+    "sha256": "8afd9a56795cd999c24decd30d2d5ad3bc531f6099f33d6f10fbd0c169051a9b",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1053092/000137036816000114/a160324ar20f.htm"
+  },
+  {
+    "anchors": [
+      "auditor",
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.595286+00:00",
+    "file": "warning_lotus_0001104659-25-125648_tm2534570d1_6k.htm",
+    "full_sha256": "6a534bd2dbc2d8d8f635fa0ee2471b6aaf8e0fbe8cb2b05fc9c273edd45b1f0e",
+    "full_size": 17902,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        16148
+      ]
+    ],
+    "sha256": "5fb0fda3b44fa1cd71e3b2b6fb6e763c7168042dc3b28dca2afd156d04e8a619",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465925125648/tm2534570d1_6k.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.597804+00:00",
+    "file": "warning_lotus_0001104659-26-107484_lot-20260914xex99.htm",
+    "full_sha256": "f8be57e24f618a8b6a2128f42dff8c90d1cb1ddb37bc9936fc9e933ea3e61fc3",
+    "full_size": 2366750,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1111546,
+        20427
+      ]
+    ],
+    "sha256": "56f8e5b6f3f64aeb5175ab9e519785470e64d90b1f5c21a7f8a2a8d4c62138dc",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465926107484/lot-20260914xex99.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.598690+00:00",
+    "file": "warning_lotus_0001104659-26-050310_lot-20251231x20f.htm",
+    "full_sha256": "7f8178b7ca4165c0aa887ef5f80527adc826e633723596e061739182d72d1cef",
+    "full_size": 6968385,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1212161,
+        20307
+      ],
+      [
+        3036515,
+        20052
+      ],
+      [
+        3208950,
+        27984
+      ],
+      [
+        4684910,
+        21704
+      ]
+    ],
+    "sha256": "6e877b9b4f9268f76e551a8be7f65511273ddab83fab5494d4d57912adddeab9",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465926050310/lot-20251231x20f.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.598690+00:00",
+    "file": "warning_lotus_0001410578-25-002021_lot-20250911xex99d1.htm",
+    "full_sha256": "eb092cbcb27ff9b557c0881fcf1b5011304e497feaf4664f1354ff98ac28b989",
+    "full_size": 2460036,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1143922,
+        20397
+      ]
+    ],
+    "sha256": "e8d0ca58f92c50feaff2dcc85bbd64f3f555759aac1513743208c7ff7c30e129",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000141057825002021/lot-20250911xex99d1.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.599697+00:00",
+    "file": "warning_lotus_0001410578-25-001020_lot-20241231x20f.htm",
+    "full_sha256": "6994b59914602bcf4a27ac09f8a4018bb694119d1e5de2400305e925b8561b67",
+    "full_size": 7689067,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1559387,
+        20420
+      ],
+      [
+        3546435,
+        21108
+      ],
+      [
+        5037163,
+        20439
+      ]
+    ],
+    "sha256": "d0bc81ad679ca12dfbaba8a08eff096eef44200aecea6b56828002322f584b0d",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000141057825001020/lot-20241231x20f.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.599697+00:00",
+    "file": "warning_lotus_0001104659-24-050028_lot-20231231x20f.htm",
+    "full_sha256": "09b4c1577262c88c63d0e54582eb272ea4f6d27c57d8d7f38d5a538a330f576c",
+    "full_size": 7495681,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1883964,
+        20289
+      ],
+      [
+        3797242,
+        21086
+      ],
+      [
+        5215495,
+        20306
+      ]
+    ],
+    "sha256": "e26aff1a12cd5671428ffa5db9a5c5a43cdf75b99d409afdfe26a730be08b8a4",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1962746/000110465924050028/lot-20231231x20f.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.600696+00:00",
+    "file": "warning_luckin_0001104659-22-045703_tm2212628d1_6k.htm",
+    "full_sha256": "c1644b5e209c7be734904c53da11b5521dba18a53314ce0ec4fefa2b900648e1",
+    "full_size": 14768,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        14768
+      ]
+    ],
+    "sha256": "c1644b5e209c7be734904c53da11b5521dba18a53314ce0ec4fefa2b900648e1",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465922045703/tm2212628d1_6k.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.600696+00:00",
+    "file": "warning_luckin_0001104659-22-045703_tm2212628d1_ex99-1.htm",
+    "full_sha256": "e2afd87d54ff04b61ff9a50cb810e2ebeb18a4456277c9cf183e5473fa390137",
+    "full_size": 3203,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        3203
+      ]
+    ],
+    "sha256": "e2afd87d54ff04b61ff9a50cb810e2ebeb18a4456277c9cf183e5473fa390137",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465922045703/tm2212628d1_ex99-1.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.601696+00:00",
+    "file": "warning_luckin_0001104659-21-050506_a21-12965_1ex99d1.htm",
+    "full_sha256": "518c4a3ba29933c1c24cf468e0cfada8ed04bb572a872378ce06cbcd30c31f8d",
+    "full_size": 11927,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        9984
+      ]
+    ],
+    "sha256": "0a2d439d3d776238beab9395efc100778394c458fcda44ce393a5e7e847e9368",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465921050506/a21-12965_1ex99d1.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.602701+00:00",
+    "file": "warning_luckin_0001104659-20-106335_a20-31280_1ex99d1.htm",
+    "full_sha256": "1a53101d943c58aa31c8a3eeceade3bfca3ce5961ed392636979e91f94ae02ec",
+    "full_size": 10259,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        9965
+      ]
+    ],
+    "sha256": "4bd65acd503fcc8b0bb8aa7b9e6cec99d32869adde25d138b3ccaae3338857a5",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465920106335/a20-31280_1ex99d1.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.602701+00:00",
+    "file": "warning_luckin_0001104659-22-045671_lk-20211231x20f.htm",
+    "full_sha256": "3d0c41a6857f95b051c344a86e8ceed47fe11b0b4ad5f70861aa2cbcfed4433b",
+    "full_size": 5020468,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        2502776,
+        20297
+      ],
+      [
+        3913965,
+        38945
+      ]
+    ],
+    "sha256": "5b372d0391b2b88ac3ec0039d71d32200208764d7f18c71d71f3334d20e65fb1",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465922045671/lk-20211231x20f.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.603698+00:00",
+    "file": "warning_luckin_0001104659-21-117647_a21-22184_320f.htm",
+    "full_sha256": "19727b9230a55906185b51f373f54817fece4ccdd7ad34861d632c12b9fb2f3c",
+    "full_size": 4222728,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        2248344,
+        28875
+      ],
+      [
+        3361825,
+        20034
+      ]
+    ],
+    "sha256": "b1260056c3c800f42f2d00a1c4a323819bca23d724aa286981eada2bd97c2153",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1767582/000110465921117647/a21-22184_320f.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.604697+00:00",
+    "file": "warning_cnfinance_0001213900-26-119703_ea0312042-6k_cnfinance.htm",
+    "full_sha256": "a6880999b0842632cd2583ac24a8deecb4898fce2d65e6afeb24f327f7590ef5",
+    "full_size": 21939,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        17631
+      ]
+    ],
+    "sha256": "207d483caefc465f846daba292fdac644c1f95b2a9025e46d7d5aa72392fab36",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1733868/000121390026119703/ea0312042-6k_cnfinance.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.604697+00:00",
+    "file": "warning_cnfinance_0001213900-26-119703_ea031204201ex99-1.htm",
+    "full_sha256": "657cefa997dcc87ef778a5aeae1160fb1ba05e342f27e644e9b47b22bc0cd1cc",
+    "full_size": 8404,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        8404
+      ]
+    ],
+    "sha256": "657cefa997dcc87ef778a5aeae1160fb1ba05e342f27e644e9b47b22bc0cd1cc",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1733868/000121390026119703/ea031204201ex99-1.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.604697+00:00",
+    "file": "warning_cnfinance_0001213900-24-106175_ea0223733-6k_cnfinance.htm",
+    "full_sha256": "85a61b280877203f7e89533f7658a2c92ccb51b7d6d1027deaf0c5e66ed12518",
+    "full_size": 16463,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        15845
+      ]
+    ],
+    "sha256": "6065155ea23ff5a66ff661566a342c6e52fac6926b03ea8b2e56639522776d7c",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1733868/000121390024106175/ea0223733-6k_cnfinance.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.606204+00:00",
+    "file": "warning_cnfinance_0001213900-24-106175_ea022373301ex99-1_cnfinance.htm",
+    "full_sha256": "d0be04cfdeb9308e97726491579121b19d191bde5f0efb966d16789de1181033",
+    "full_size": 5891,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        5891
+      ]
+    ],
+    "sha256": "d0be04cfdeb9308e97726491579121b19d191bde5f0efb966d16789de1181033",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1733868/000121390024106175/ea022373301ex99-1_cnfinance.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.607215+00:00",
+    "file": "warning_ddc_0001213900-26-067049_ea029390601ex99-1.htm",
+    "full_sha256": "1b52d9810c76f3d8a9d69706bd105a0ca584e7099d5d8e6ab60fb3ae6920697a",
+    "full_size": 225048,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        2153,
+        20463
+      ],
+      [
+        44216,
+        20390
+      ],
+      [
+        72173,
+        20322
+      ],
+      [
+        138394,
+        43208
+      ]
+    ],
+    "sha256": "1d3586632e0b3cddb59e4d60a73df174f08a83ce12a839c22c8113a9c4322a58",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390026067049/ea029390601ex99-1.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.608213+00:00",
+    "file": "warning_ddc_0001213900-25-063293_ea024799501ex10-4_ddcenter.htm",
+    "full_sha256": "46c43f75fb954150302ee33291749d2cccef2f6c37231feb09df9f4079880019",
+    "full_size": 352550,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        48205,
+        32647
+      ],
+      [
+        152866,
+        21408
+      ],
+      [
+        183340,
+        39747
+      ],
+      [
+        262318,
+        20076
+      ]
+    ],
+    "sha256": "eafcfcdc0c301dd172ab1d75a7d6e6e26058e950a01b3ff53049cd8b6ba23142",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390025063293/ea024799501ex10-4_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.609213+00:00",
+    "file": "warning_ddc_0001213900-25-051713_ea024492701ex99-1_ddcenter.htm",
+    "full_sha256": "a75dcac0a08f6657d094b14b4490c9302e33d1e36a2f1e59517732b357558372",
+    "full_size": 102049,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        56456
+      ]
+    ],
+    "sha256": "d1801bbbe778f5f828b007eeb1fc3fcce3508da96ebfe0eae4ebc79ee395764d",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390025051713/ea024492701ex99-1_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.610212+00:00",
+    "file": "warning_ddc_0001213900-24-092876_ea021927801ex99-1_ddcenter.htm",
+    "full_sha256": "50b64230792929686918d336658bc5ca2215677b5292997fe7ffc0dcd5d909f7",
+    "full_size": 90477,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        51299
+      ]
+    ],
+    "sha256": "090859c942d3954ad77ef2c51dd5593717b7c760d8a29f69f4aa38acc90c141d",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024092876/ea021927801ex99-1_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.610212+00:00",
+    "file": "warning_ddc_0001213900-24-085560_ea0216762-6k_ddcenter.htm",
+    "full_sha256": "82ec4be8da995774a7374e057f001fd7b499c65c40fecf5877af6e91ffccc083",
+    "full_size": 18113,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        18113
+      ]
+    ],
+    "sha256": "82ec4be8da995774a7374e057f001fd7b499c65c40fecf5877af6e91ffccc083",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024085560/ea0216762-6k_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "auditor",
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.611214+00:00",
+    "file": "warning_ddc_0001213900-24-074501_ea0213040-6k_ddcenter.htm",
+    "full_sha256": "91b5df7d8e9e4df671cbb80ea6186aae652083051b9c21ffbdebc6ba5b42ac26",
+    "full_size": 21691,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        21691
+      ]
+    ],
+    "sha256": "91b5df7d8e9e4df671cbb80ea6186aae652083051b9c21ffbdebc6ba5b42ac26",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024074501/ea0213040-6k_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.612215+00:00",
+    "file": "warning_ddc_0001213900-24-074501_ea021304001ex99-1_ddcenter.htm",
+    "full_sha256": "2c26aa0a5b16b3613e66a6d8735bf0b508863b259ea729e97d908e70bfea60a9",
+    "full_size": 3456,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        3456
+      ]
+    ],
+    "sha256": "2c26aa0a5b16b3613e66a6d8735bf0b508863b259ea729e97d908e70bfea60a9",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024074501/ea021304001ex99-1_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "auditor"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.613213+00:00",
+    "file": "warning_ddc_0001213900-24-026574_ea020266801ex99-1_ddcenter.htm",
+    "full_sha256": "05a4aad6a2b6cc192d93cd327faabcdb3adfd1dd99b1be0a62180a95eac9adcd",
+    "full_size": 136721,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        0,
+        13343
+      ],
+      [
+        18802,
+        20370
+      ],
+      [
+        40055,
+        52064
+      ]
+    ],
+    "sha256": "7b9e56f3bb4b919418c429af003ca60f9e1ae9c3263a69c6ab903ba38cb64bab",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024026574/ea020266801ex99-1_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.614216+00:00",
+    "file": "warning_ddc_0001213900-26-045881_ea0285722-20f_ddcenter.htm",
+    "full_sha256": "2b3d423657729243498b556d14191494b68f919f48d3a216b1a8dc0fa9e9b56c",
+    "full_size": 3987521,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1321931,
+        20092
+      ],
+      [
+        1373970,
+        21402
+      ],
+      [
+        2053337,
+        20652
+      ]
+    ],
+    "sha256": "d206ee801db825c40643247a4dfeee9131232c706efd0f2c21ccb9cc65793911",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390026045881/ea0285722-20f_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.615214+00:00",
+    "file": "warning_ddc_0001213900-25-043916_ea0241193-20f_ddcenter.htm",
+    "full_sha256": "dd5eb82df3706c87280e783e7259f61efec6d29b53401081792719d909ec51ae",
+    "full_size": 3746052,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1048325,
+        20335
+      ],
+      [
+        1096249,
+        21309
+      ],
+      [
+        1773014,
+        20086
+      ]
+    ],
+    "sha256": "05a6e4d68ed3eef2f9d3628b9b731f26aa90eccf3b02c400203ce3be1d67d139",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390025043916/ea0241193-20f_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.616215+00:00",
+    "file": "warning_ddc_0001213900-25-007160_ea0208402-20f_ddcenter.htm",
+    "full_sha256": "ff39da4c4e0b79f9ee00e8e3a7740e05d8db8be0360be59f984b92b70e35950d",
+    "full_size": 4624226,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        1057494,
+        20297
+      ],
+      [
+        1102240,
+        21835
+      ],
+      [
+        2145340,
+        20080
+      ]
+    ],
+    "sha256": "090fed590d013d25edc7f50b53153ae9b441227f693c678a8a37bb32f48903ee",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390025007160/ea0208402-20f_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.617213+00:00",
+    "file": "warning_ddc_0001213900-24-099916_ea022176801ex99-1_ddcenter.htm",
+    "full_sha256": "b7977d287dbd34eb9c523d1944b90586cc65e298b2cc0d41fd93dd59af1ab27f",
+    "full_size": 2112099,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        829248,
+        20094
+      ]
+    ],
+    "sha256": "dc77860b7a23b7ce1f3af4d241ca611ded5225b9e5a45e2e4f3dd74fd59bfd97",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1808110/000121390024099916/ea022176801ex99-1_ddcenter.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.619211+00:00",
+    "file": "warning_trans_american_0001683168-25-005173_transamaqua_i10k-123124.htm",
+    "full_sha256": "f348aa4e67cada117ae0b39147df1deb86874931382c464f6d5bd314f7a26359",
+    "full_size": 1024282,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        420090,
+        41086
+      ]
+    ],
+    "sha256": "7d5bbf170ea03e5bfef343b5b95b122e26874a6d6d409d66ae77ed9f0513dea2",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316825005173/transamaqua_i10k-123124.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.620212+00:00",
+    "file": "warning_trans_american_0001683168-24-004606_transaqua_i10k-123123.htm",
+    "full_sha256": "a272713434d8d945607da912797c569023f04e0c570a697ad13739891611fba5",
+    "full_size": 961372,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        504563,
+        28538
+      ]
+    ],
+    "sha256": "ba4905fb9f52808d1534ef7c58c863d8d82b5dbdd011b5b213373c66888bd458",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1990446/000168316824004606/transaqua_i10k-123123.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.620212+00:00",
+    "file": "warning_lcaa_0001104659-23-040151_lcaau-20221231x10k.htm",
+    "full_sha256": "fe692a776479221c2283b269370b6927145714606b1174b7c9a24b1a7d4cf796",
+    "full_size": 1566385,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        149070,
+        20138
+      ],
+      [
+        359850,
+        21517
+      ],
+      [
+        637368,
+        35330
+      ],
+      [
+        882334,
+        21643
+      ],
+      [
+        1235322,
+        20644
+      ]
+    ],
+    "sha256": "7895056e1a1110b0e415467efcd1fb05fe09e98370448222b96c092603c7c384",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000110465923040151/lcaau-20221231x10k.htm"
+  },
+  {
+    "anchors": [
+      "going_concern"
+    ],
+    "fetched_at": "2026-12-14T04:11:55.621211+00:00",
+    "file": "warning_lcaa_0001104659-22-038845_lcaau-20211231x10k.htm",
+    "full_sha256": "bb9de864973a321869dd3c2523094b7ceae0ebe0026e1d9ec84c02a57825c042",
+    "full_size": 1193015,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "pieces": [
+      [
+        112670,
+        20232
+      ],
+      [
+        296930,
+        21444
+      ],
+      [
+        572315,
+        20367
+      ],
+      [
+        792085,
+        20116
+      ],
+      [
+        986019,
+        22382
+      ]
+    ],
+    "sha256": "33bde477241dfcbf5779e6dc4da840e3736cc2f2219dd9757c0c2ec489ee7a61",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1841024/000110465922038845/lcaau-20211231x10k.htm"
   }
 ]

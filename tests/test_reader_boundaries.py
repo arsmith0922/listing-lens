@@ -47,7 +47,7 @@ SEARCH = frozenset(  # the searches' phrases and forms (D84, D87), never the rea
     {*NOTICE_PHRASES, *AUDITOR_PHRASES, *GOING_CONCERN_PHRASES, "6-K", "EX-99", "EX-16"}
 )
 PASSAGE_WORDS = (*PACKAGE, "passage_words.py")
-PASSAGE_MODULE = (*PACKAGE, "passages.py")
+PASSAGE_MODULES = ((*PACKAGE, "passages.py"), (*PACKAGE, "passage_text.py"))
 
 
 def find_unapproved_imports(text: str) -> set[str]:
@@ -169,9 +169,9 @@ def byte_words(text: str) -> set[bytes]:
 def test_the_passage_anchors_sit_only_in_passage_words() -> None:
     files = dict(_sources(*PACKAGE))
     named = {rel for rel in files if PurePosixPath(rel).name.startswith("passage")}
-    assert named == {"/".join(PASSAGE_WORDS), "/".join(PASSAGE_MODULE)}
-    module = files["/".join(PASSAGE_MODULE)]
-    assert word_literals(module) == set() and byte_words(module) == set()
+    assert named == {"/".join(PASSAGE_WORDS), *("/".join(m) for m in PASSAGE_MODULES)}
+    for module in (files["/".join(m)] for m in PASSAGE_MODULES):
+        assert word_literals(module) == set() and byte_words(module) == set()
     held = {rel: byte_words(text) for rel, text in files.items() if byte_words(text)}
     assert set(held) == {"/".join(PASSAGE_WORDS)}
     assert held["/".join(PASSAGE_WORDS)] >= {b"substantial", b"doubt", b"presents?", b"fairly"}

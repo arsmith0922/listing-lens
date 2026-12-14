@@ -152,6 +152,46 @@ class TextLocator(BaseModel):
         return self
 
 
+class PassageLocator(BaseModel):
+    """Where a claim from a large document came from (D87): a verbatim span of the text of one
+    passage of it. byte_start and byte_end are the passage in the document's raw bytes, the bytes
+    the text rules are applied to; char_start and char_end count characters of that text."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    kind: Literal["passage"] = "passage"
+    cik: Cik
+    accession_no: AccessionNumber
+    document_name: str
+    section_label: str
+    anchor_text: str
+    byte_start: int
+    byte_end: int
+    char_start: int
+    char_end: int
+
+    @field_validator("document_name", "section_label", "anchor_text")
+    @classmethod
+    def _check_text(cls, value: str) -> str:
+        return require_text(value, "passage_text")
+
+    @model_validator(mode="after")
+    def _check_spans(self) -> PassageLocator:
+        if self.byte_start < 0 or self.byte_end <= self.byte_start:
+            raise InputValidationError(
+                field="byte_span", value=f"{self.byte_start}..{self.byte_end}"
+            )
+        if self.char_start < 0 or self.char_end <= self.char_start:
+            raise InputValidationError(
+                field="char_span", value=f"{self.char_start}..{self.char_end}"
+            )
+        if len(self.anchor_text) != self.char_end - self.char_start:  # D53's check
+            raise InputValidationError(
+                field="anchor_text", value=f"{len(self.anchor_text)} characters for the span"
+            )
+        return self
+
+
 class DirectoryLocator(BaseModel):
     """Where an exchange tier or status came from: one row of Nasdaq's symbol directory, as of
     the file's own creation stamp. The category and status are Nasdaq's raw codes, so a code this
@@ -204,4 +244,6 @@ class DirectoryLocator(BaseModel):
         return value
 
 
-Citation = Annotated[XbrlLocator | TextLocator | DirectoryLocator, Field(discriminator="kind")]
+Citation = Annotated[
+    XbrlLocator | TextLocator | PassageLocator | DirectoryLocator, Field(discriminator="kind")
+]

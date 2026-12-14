@@ -5,7 +5,16 @@ import pytest
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.citation import TextLocator
 from listinglens.domain.identifiers import AccessionNumber, Cik
-from listinglens.reader.quotes import MAX_QUOTE, Where, locate, quote_span, verify
+from listinglens.reader.quotes import (
+    MAX_QUOTE,
+    Where,
+    locate,
+    locate_passage,
+    passage_text,
+    quote_span,
+    verify,
+    verify_passage,
+)
 
 # A quote is the text at its span (D53, D81): at most 300 characters, with no whitespace at
 # either end.
@@ -93,3 +102,37 @@ def test_a_phrase_with_no_space_around_it_is_quoted_from_or_to_its_own_edge() ->
     text = "x" * 400 + "phrase" + "y" * 400
     assert quote_span(text, 0, 806, 400, 406) == (400, 406)
     assert quote_span(text, 390, 806, 400, 406) == (390, 406)
+
+
+PAGE = b"\xef\xbb\xbf<html><p>Head</p><p>These conditions raise substantial doubt.</p></html>"
+END = len(PAGE)  # 75
+
+
+def test_a_passage_quote_is_the_passage_text_at_its_span_with_the_passage_s_bytes() -> None:
+    """D87: the passage is the whole document's bytes, its byte order mark not text."""
+    text = passage_text(PAGE, 0, END)
+    assert text == "Head\nThese conditions raise substantial doubt."
+    quote = locate_passage(text, (5, 21), (0, END), WHERE, "Going concern")
+    assert quote is not None and quote.anchor_text == "These conditions"
+    assert (quote.byte_start, quote.byte_end, quote.char_start, quote.char_end) == (0, END, 5, 21)
+    assert verify_passage(PAGE, quote)
+    assert locate_passage(text, (4, 21), (0, END), WHERE, "Going concern") is None  # a line end
+
+
+def test_a_passage_quote_moved_off_its_bytes_or_past_the_body_does_not_verify() -> None:
+    text = passage_text(PAGE, 0, END)
+    assert text is not None
+    quote = locate_passage(text, (5, 21), (0, END), WHERE, "Going concern")
+    assert quote is not None
+    moved = quote.model_copy(update={"byte_start": 1})  # the byte order mark cut: not UTF-8
+    assert not verify_passage(PAGE, moved)
+    shifted = quote.model_copy(update={"byte_start": 3})  # the mark is text after the start
+    assert passage_text(PAGE, 3, END) == "Head\nThese conditions raise substantial doubt."
+    assert verify_passage(PAGE, shifted)
+    assert not verify_passage(b"<p>Head</p>" + PAGE, quote)
+    assert END == 75 and not verify_passage(PAGE[:-1], quote)  # the passage runs past the body
+
+
+def test_a_passage_that_is_not_utf8_has_no_text() -> None:
+    assert passage_text(b"<p>caf\xe9</p>", 0, 12) is None
+    assert passage_text(b"<p>caf\xc3\xa9</p>", 0, 13) == "caf\u00e9"

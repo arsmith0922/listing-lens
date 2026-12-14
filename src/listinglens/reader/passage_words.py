@@ -33,3 +33,9 @@ MAX_MATCH: Final = len(b"substantial") + len(b"doubt") + MAX_RUNS * (MAX_TAG + 2
 # up to these, and reads the same passages from a recording as from the whole document.
 RECORD_BEFORE: Final = 12_000
 RECORD_AFTER: Final = 8_000
+# The readers read at the record margins, all a recording holds (D87 commit 2). More passages
+# than MAX_PASSAGES in one document is too_many_passages, total and visible.
+MAX_PASSAGES: Final = 100
+# A heading never counts in either reader: a sentence with no lower-case word of six letters or
+# more, such as "Dismissal of Independent Registered Public Accounting Firm".
+HEADING_WORD: Final = re.compile(r"\b[a-z]{6,}\b")
