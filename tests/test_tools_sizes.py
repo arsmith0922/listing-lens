@@ -37,8 +37,9 @@ CEILINGS = {
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
     # D86: settled from the prospectuses, 1,262 (GE) to 12,141 (Luckin), Spotify and Amplitude too
     "classify_pathway": 15_000,
-    # D84: with the 6-K notices read, AGM Group is the busiest case; BUSIEST_CHARS bounds it.
-    "list_red_flags": 28 * KB,
+    # D87: with the 6-K notices, auditor changes and going-concern doubt read, AGM Group is the
+    # busiest case, about 36,850 bytes; the one exception to BUSIEST_CHARS, under the client's save.
+    "list_red_flags": 40_000,
 }
 
 

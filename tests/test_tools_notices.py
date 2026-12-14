@@ -16,6 +16,7 @@ import pytest
 from listinglens.tools.args import GetIssuerStructureArgs, ListRedFlagsArgs
 from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_removal import QuoteView
+from listinglens.tools.models_warnings import PassageQuoteView
 from tests.flags_rows import F
 from tests.notice_flags_oracles import AT_2026_11_25, WHOLE
 from tests.notice_oracles import AGM, NoticeOracle
@@ -32,6 +33,7 @@ from tests.notice_tool_oracles import (
 )
 from tests.test_tools_list_red_flags import deadline_view, shown
 from tests.tools_stack import NOW, recorded_service
+from tests.warning_tool_oracles import WARNING_CONTEXT, WARNING_FLAGS, warning_requests
 
 DAY = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 TOOLS = Path(__file__).resolve().parents[1] / "src" / "listinglens" / "tools"
@@ -52,10 +54,12 @@ def call(tmp_path: Path, stem: str, start: datetime) -> tuple[ListRedFlagsResult
     return result, list(routed.requested[len(asked) :])
 
 
-def quoted(quote: QuoteView | None, accession: str, document: str, section: str) -> bool:
-    """Whether the quote is commit 2's oracle for the document read."""
+def quoted(
+    quote: QuoteView | PassageQuoteView | None, accession: str, document: str, section: str
+) -> bool:
+    """Whether the quote is commit 2's oracle for the document read: a text quote (D84)."""
     oracle = ORACLES[(accession, document)]
-    return quote is not None and (
+    return isinstance(quote, QuoteView) and (
         quote.accession_no,
         quote.document_name,
         quote.section_label,
@@ -92,10 +96,14 @@ def six_part(stem: str, day: date) -> tuple[list[F], list[F], dict[str, int], di
 def test_each_notice_company_through_the_tool(tmp_path: Path, stem: str, start: datetime) -> None:
     day = start.date()
     result, requested = call(tmp_path, stem, start)
+    # D87's two searches come after the notice step; tests/test_tools_warnings.py checks them.
+    pages = [url for url in warning_requests(stem, day) if "search-index" in url]
+    before = requested[: requested.index(pages[0])] if pages else requested
+    assert requested == [*before, *warning_requests(stem, day, fetched=before)]
     if stem in WHOLE["2026-11-25"]:
-        assert requested == notice_requests(stem, day)
-    assert requested[-len(notice_requests(stem, day)) :] == notice_requests(stem, day)
-    assert len(requested) <= BOUND
+        assert before == notice_requests(stem, day)
+    assert before[-len(notice_requests(stem, day)) :] == notice_requests(stem, day)
+    assert len(before) <= BOUND
     docs = {d.accession: d for d in read_at(stem, day)}
     window, history, context_in, context_before = six_part(stem, day)
     assert [f for f in shown(result.flags) if f.kind in SIX_FLAGS] == window
@@ -103,7 +111,7 @@ def test_each_notice_company_through_the_tool(tmp_path: Path, stem: str, start: 
     context = [c for c in result.context if c.kind in SIX_CONTEXT]
     assert {c.kind: c.in_window for c in context if c.in_window} == context_in
     assert {c.kind: c.before_window for c in context if c.before_window} == context_before
-    for flag in (*result.flags, *result.history):
+    for flag in (f for f in (*result.flags, *result.history) if f.kind not in WARNING_FLAGS):
         filed = flag.filing.accession_no or ""
         wanted = flag.kind in SIX_FLAGS
         assert (flag.quote is not None) == wanted
@@ -141,10 +149,12 @@ def test_cnfinance_and_ddc_whole_through_the_tool(
 ) -> None:
     result, _ = call(tmp_path, stem, start)
     window, history, context_in, context_before, facts = WHOLE[start.date().isoformat()][stem]
-    assert shown(result.flags) == window
-    assert shown(result.history) == history
-    assert {c.kind: c.in_window for c in result.context if c.in_window} == context_in
-    assert {c.kind: c.before_window for c in result.context if c.before_window} == context_before
+    # D87's kinds are written in tests/warning_tool_oracles.py and checked there.
+    assert [f for f in shown(result.flags) if f.kind not in WARNING_FLAGS] == window
+    assert [f for f in shown(result.history) if f.kind not in WARNING_FLAGS] == history
+    context = [c for c in result.context if c.kind not in WARNING_CONTEXT]
+    assert {c.kind: c.in_window for c in context if c.in_window} == context_in
+    assert {c.kind: c.before_window for c in context if c.before_window} == context_before
     assert deadline_view(result) == facts
 
 

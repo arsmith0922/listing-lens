@@ -55,7 +55,16 @@ def test_every_kind_is_listed_once_in_its_fixed_order() -> None:
         "exchange_struck_class",
         "exchange_deficiency_notice",
         "exchange_delisting_step",
+        "going_concern_doubt",
     ]
+    assert [kind for kind in FLAG_KINDS if SEVERITY[kind] == "medium"] == [
+        "late_filing_notice",
+        "auditor_change",
+        "reported_auditor_change",
+        "obligation_triggered",
+    ]
+    assert (len(FLAG_KINDS), len(CONTEXT_KINDS)) == (12, 8)  # D87's two kinds and one context
+    assert CONTEXT_KINDS[-1] == "going_concern_alleviated"
     assert {
         "listing_notice",
         "non_reliance",

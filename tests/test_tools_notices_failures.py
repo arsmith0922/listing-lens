@@ -32,6 +32,7 @@ from tests.notice_tool_oracles import SIX_FLAGS
 from tests.test_tools_form25_lookups import with_rows
 from tests.test_tools_route_views import FAILURES
 from tests.tools_stack import recorded_service
+from tests.warning_tool_oracles import WARNING_FLAGS
 
 AGM = 1705402
 NEWEST = "0001185185-26-004716"  # AGM Group's deficiency notice of 2026-10-13, its press release
@@ -88,7 +89,10 @@ def test_a_search_that_fails_is_unavailable(
     search = result.notice_search
     assert (search.status, search.error, search.matched, search.read) == ("unavailable", kind, 0, 0)
     assert (search.notice_lookups, result.mentions, six_flags_in_window(result)) == ((), (), [])
-    assert {c.kind for c in result.flag_counts if not c.looked_for} == SIX_FLAGS
+    # Every search fails here, D87's two as well, so each one's kinds are not looked for.
+    assert {c.kind for c in result.flag_counts if not c.looked_for} == SIX_FLAGS | WARNING_FLAGS
+    for warning in (result.auditor_search, result.going_concern_search):
+        assert (warning.status, warning.error) == ("unavailable", kind)
     assert not any("/Archives/edgar/data/1705402/" in url for url in requested)
     assert len(result.flags) == 5  # D82's flags stand: two missed reports, three NT 20-Fs
 
@@ -258,8 +262,14 @@ def test_a_search_that_fills_its_window_is_truncated_capped_and_whole(tmp_path: 
     assert limit[:2] == ["2020-02-05", "2018-11-16"]
     outside = [lookup.accession_no for lookup in search.notice_lookups[10:]]
     assert outside == [f"0008888888-15-{n:06d}" for n in range(1, 11)]
-    pages = [url for url in requested if url.startswith("https://efts.sec.gov/")]
-    documents = [url for url in requested if "/Archives/edgar/data/1705402/" in url]
+    pages = [url for url in requested if url.startswith(search_url("agmh"))]
+    # The notice step's documents: those fetched before D87's first search page.
+    end = next(
+        at
+        for at, url in enumerate(requested)
+        if url.startswith("https://efts.sec.gov/") and not url.startswith(search_url("agmh"))
+    )
+    documents = [url for url in requested[:end] if "/Archives/edgar/data/1705402/" in url]
     assert (len(pages), len(documents)) == (3, 20)
     reversed_result, _ = call(tmp_path / "b", _filled(reverse=True))
     assert reversed_result.notice_search == search  # EFTS's order never decides what is shown

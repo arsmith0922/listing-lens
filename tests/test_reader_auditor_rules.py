@@ -65,12 +65,30 @@ def _on(days: int) -> str:
         (f"{_on(90)}, the Company dismissed its {FIRM}.", ("change", "dismissed")),
         (f"{_on(91)}, the Company dismissed its {FIRM}.", ("retelling", None)),
         ("The auditor's report is not attached.", ("no_change", None)),
+        (f"{_on(5)}, X LLP notified the Company of its decision not to stand for re-appointment "
+         f"as the Company's {FIRM}.", ("change", "resigned")),
+        (f"{_on(5)}, the Company announced that X LLP will not seek re-election as the Company's "
+         "auditor.", ("change", "resigned")),
+        (f"{_on(5)}, X LLP informed the Company that it decided not to seek reappointment as the "
+         "Company's auditor.", ("change", "resigned")),
+        (f"{_on(5)}, the Board resolved not to re-appoint X LLP as the Company's auditor and "
+         "appointed Y LLP.", ("change", "dismissed")),
+        (f"{_on(5)}, the shareholders resolved not to re-elect X LLP as the Company's auditor.",
+         ("change", "dismissed")),
+        (f"{_on(5)}, the Company announced that X LLP will not be re-appointed as the Company's "
+         "auditor.", ("change", "dismissed")),
+        (f"{_on(5)}, X LLP was not re-elected as the Company's auditor.", ("change", "dismissed")),
+        (f"{_on(5)}, the shareholders voted to re-appoint X LLP as the Company's auditor.",
+         ("ratification", None)),
     ],
     ids=[
         "ruling4_ratify_replace", "ruling4_with_dismissed", "dismissed", "resigned",
         "resignation", "decline_to_stand", "declined_to_stand", "succeeded", "succeeds",
         "replaced_independent_accountants", "both_groups", "re_appointment", "may",
         "if", "previously_disclosed", "90_days", "91_days", "no_change",
+        "r8_not_to_stand_for", "r8_not_seek_re_election", "r8_not_seek_re_appointment",
+        "r8_not_to_re_appoint", "r8_not_to_re_elect", "r8_not_be_re_appointed",
+        "r8_not_re_elected", "r8_voted_to_re_appoint",
     ],
 )  # fmt: skip
 def test_each_word_and_rule_reads_as_built(

@@ -23,6 +23,7 @@ from tests.conftest import EDGAR_FIXTURES_DIR, FakeClock, Route, RoutedTransport
 from tests.nasdaq_fixture import directory_bytes
 from tests.notice_stack import notice_routes
 from tests.settle_stack import settle_routes
+from tests.warning_stack import warning_routes
 
 # The real open_tool_service over a URL-routed mock and a fixed clock (D46): the whole stack runs
 # (transport, throttle, cache, repositories, engine) and nothing leaves the process. The routes
@@ -102,7 +103,10 @@ def recorded_routes() -> dict[str, Route]:
     coinbase = Cik.parse(ROUTE_CIKS["coinbase"])
     for name in COINBASE_OVERFLOW:
         routes[submissions_overflow_url(coinbase, name)] = _bytes(name)
-    return routes | header_routes() | form25_routes() | notice_routes() | settle_routes()
+    routes |= header_routes() | form25_routes() | notice_routes() | settle_routes()
+    # The auditor-change and going-concern recordings (D87) under the rest: two DDC press releases
+    # are recorded whole with the notices and in passages with the warnings, and are served whole.
+    return warning_routes() | routes
 
 
 def form25_url(stem: str, accession: str) -> str:

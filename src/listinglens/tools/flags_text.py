@@ -2,18 +2,21 @@ from __future__ import annotations
 
 from typing import Final
 
-# The scope note and the field texts of list_red_flags' result (D82, D84), as approved word for
-# word and compared with an independent copy in the tests. Plain ASCII. The IPO header and Form 25
-# lookups are classify_pathway's own views, with their own texts (D80, D81); the 6-K notice
-# search's are in notices_text.py.
+# The scope note and the field texts of list_red_flags' result (D82, D84, D87), as approved word
+# for word and compared with an independent copy in the tests. Plain ASCII. The IPO header and
+# Form 25 lookups are classify_pathway's own views, with their own texts (D80, D81); the 6-K
+# notice search's are in notices_text.py, and the auditor-change and going-concern searches' in
+# warnings_text.py.
 SCOPE_NOTE: Final = (
     "Flags and context are read from the SEC's submissions record (form types, dates, report "
     "periods and 8-K items), where needed one SEC filing header (CIKs and SIC codes only), up to "
-    "three Form 25s (the classes each removed and the rule box it marks), and, for a company that "
-    "files 6-Ks, one EDGAR full-text search of its 6-Ks and up to 20 of the documents it finds "
-    "(the sentence each is read from). None of it is verified by ListingLens. A flag is a cited "
-    "filing worth reading, not a finding of wrongdoing. This output is a risk signal, not "
-    "investment advice and not a recommendation to buy or sell any security."
+    "three Form 25s (the classes each removed and the rule box it marks), and up to three EDGAR "
+    "full-text searches with the documents they find: a company's 6-Ks for exchange notices (up "
+    "to 20 read) and auditor changes (up to 10), and its 6-Ks and annual reports for "
+    "going-concern doubt (up to 6 and 3), each read by fixed rules and quoted by the sentence it "
+    "rests on. None of it is verified by ListingLens. A flag is a cited filing worth reading, not "
+    "a finding of wrongdoing. This output is a risk signal, not investment advice and not a "
+    "recommendation to buy or sell any security."
 )
 
 # ListRedFlagsResult
@@ -24,13 +27,14 @@ CUTOFF: Final = (
 WINDOW: Final = "The three years the flags are counted over."
 FLAGS: Final = "Every red flag dated in the window, newest first. Never capped."
 FLAG_COUNTS: Final = (
-    "Each of the ten flag kinds, in a fixed order, with its count in the window and before it, "
+    "Each of the twelve flag kinds, in a fixed order, with its count in the window and before it, "
     "zeros included, and whether it was looked for. A zero means the kind was looked for and not "
-    "found, with two exceptions. A company filing as a foreign issuer files no 8-Ks, so the 8-K "
-    "kinds cannot appear for it. A company with no 6-K by the cutoff is never searched, so the 6-K "
-    "kinds cannot appear for it. The two 6-K kinds count only the 6-Ks read, and notice_search "
-    "shows any matched but not read. Where looked_for is false, the 6-K search failed, and those "
-    "zeros mean not looked for."
+    "found, with two exceptions. A company filing as a foreign issuer files no 8-Ks and one filing "
+    "as a domestic issuer no 6-Ks, so those kinds cannot appear for it. A company with no 6-K by "
+    "the cutoff is never searched for the 6-K kinds, nor one with no 6-K or annual report for "
+    "going_concern_doubt. A searched kind counts only the documents read, and its search shows any "
+    "matched but not read. Where looked_for is false, that search failed, and those zeros mean not "
+    "looked for."
 )
 HISTORY: Final = (
     "Flags dated before the window, newest first, at most ten; flag_counts counts every one. "
@@ -40,10 +44,10 @@ HISTORY_OMITTED: Final = (
     "How many flags before the window flag_counts counts but history does not cite."
 )
 CONTEXT: Final = (
-    "Each of the seven context kinds, in a fixed order: filings counted and cited but never "
+    "Each of the eight context kinds, in a fixed order: filings counted and cited but never "
     "flagged, because the record cannot tell a routine one from a warning, because a notice was "
-    "filed within ten days of a Form 25 it belongs to, or because a 6-K reports that the company "
-    "regained compliance."
+    "filed within ten days of a Form 25 it belongs to, or because a filing reports regained "
+    "compliance or an alleviated going-concern doubt."
 )
 DEADLINES: Final = (
     "How the annual-report deadlines were checked; each one missed is a missed_annual_report flag."
@@ -69,6 +73,20 @@ NOTICE_SEARCH: Final = (
     "The EDGAR full-text search of the company's 6-Ks for exchange notices, and what was done with "
     "each 6-K it matched."
 )
+AUDITOR_SEARCH: Final = (
+    "The EDGAR full-text search of the company's 6-Ks for an auditor change, and what was done "
+    "with each document it matched."
+)
+GOING_CONCERN_SEARCH: Final = (
+    "The EDGAR full-text search of the company's 6-Ks and annual reports for going-concern doubt, "
+    "and what was done with each document it matched."
+)
+AUDITOR_NOTE: Final = (
+    "Set when an auditor change is flagged (reported_auditor_change or auditor_change, in the "
+    "window or before it) and the record shows a business address in China or Hong Kong, or "
+    "foreign-issuer forms with the filer category Non-accelerated filer. Otherwise null. It "
+    "changes no severity, count or score."
+)
 
 # FlagWindowView
 FIRST_DAY: Final = "The first day counted: the day after the cutoff's date three years earlier."
@@ -89,14 +107,19 @@ FLAG_KIND: Final = (
     "announcing a step toward delisting: a staff determination to delist, a hearings panel "
     "decision unless it finds the company in compliance with no new condition, a suspension, or a "
     "Form 25 the exchange will file), late_filing_notice (NT 10-K, NT 10-Q or NT 20-F), "
-    "auditor_change (item 4.01: change in the certifying accountant) or obligation_triggered (item "
-    "2.04: an event that accelerates or increases a financial obligation)."
+    "auditor_change (item 4.01: change in the certifying accountant), obligation_triggered (item "
+    "2.04: an event that accelerates or increases a financial obligation), "
+    "reported_auditor_change (a 6-K reporting that the company's auditor was dismissed, "
+    "resigned, declined to stand or was replaced, the change Regulation S-K Item 304 and Form 20-F "
+    "Item 16F describe) or going_concern_doubt (a 6-K or annual report stating substantial doubt "
+    "about the company's ability to continue as a going concern, in an auditor's report under "
+    "PCAOB AS 2415 or in the company's own words under FASB ASC 205-40)."
 )
 SEVERITY: Final = (
     "high for listing_notice, non_reliance, bankruptcy, missed_annual_report, "
-    "exchange_struck_class, exchange_deficiency_notice and exchange_delisting_step. Medium for "
-    "late_filing_notice, auditor_change and obligation_triggered. Fixed by kind, and nothing is "
-    "scored."
+    "exchange_struck_class, exchange_deficiency_notice, exchange_delisting_step and "
+    "going_concern_doubt. Medium for late_filing_notice, auditor_change, reported_auditor_change "
+    "and obligation_triggered. Fixed by kind, and nothing is scored."
 )
 ON: Final = (
     "The date the flag is counted by: its filing's date, or for missed_annual_report the "
@@ -111,17 +134,31 @@ ITEM: Final = (
     "obligation_triggered, otherwise null. An 8-K with two of these items gives two flags."
 )
 PERIOD: Final = (
-    "For late_filing_notice, the period of the late report as the notice states it, or null; for "
-    "missed_annual_report, the end of the fiscal year missed; otherwise null."
+    "For late_filing_notice, the period of the late report as the notice states it, or null. For "
+    "missed_annual_report, the end of the fiscal year missed. For going_concern_doubt, the annual "
+    "report's period, or null for a 6-K. Otherwise null."
 )
 REPORT: Final = (
     "For missed_annual_report, the annual report for that fiscal year when it came after the "
     "deadline and by the cutoff, and null when it had not come; otherwise null."
 )
 FLAG_QUOTE: Final = (
-    "For exchange_deficiency_notice and exchange_delisting_step, the sentence of the 6-K that "
-    "decides the flag, or, when that sentence is longer than 300 characters, the part of it in "
-    "whole words, at most 300, that holds its decisive phrase. Null for every other kind."
+    "For exchange_deficiency_notice, exchange_delisting_step, reported_auditor_change and "
+    "going_concern_doubt, the sentence of the document read that decides the flag, or, when that "
+    "sentence is longer than 300 characters, the part of it in whole words, at most 300, that "
+    "holds its decisive phrase: a passage quote for the last two kinds and a text quote otherwise. "
+    "Null for every other kind."
+)
+DETAIL: Final = (
+    "For reported_auditor_change: dismissed (the company dismissed the auditor or did not "
+    "re-appoint it), resigned (the auditor resigned, declined to stand or chose not to stand "
+    "again), or not_stated (the sentence does not say who ended the engagement, or says both). For "
+    "going_concern_doubt: auditor_report (in an auditor's report) or company (in the company's own "
+    "words). Otherwise null."
+)
+AUDITOR_LETTER: Final = (
+    "For reported_auditor_change, the outgoing auditor's letter (an EX-16 exhibit) the auditor "
+    "search matched in the same filing, by document name, never read. Otherwise null."
 )
 
 # FlagCountView
@@ -130,9 +167,10 @@ COUNT_SEVERITY: Final = "Its fixed severity."
 IN_WINDOW: Final = "How many are dated in the window."
 BEFORE_WINDOW: Final = "How many are dated before it."
 LOOKED_FOR: Final = (
-    "False only for exchange_deficiency_notice and exchange_delisting_step, and only when "
-    "notice_search is unavailable, since the 6-K search failed and their zeros then mean not "
-    "looked for. True otherwise."
+    "False only when the search that reads the kind is unavailable: notice_search for "
+    "exchange_deficiency_notice and exchange_delisting_step, auditor_search for "
+    "reported_auditor_change, and going_concern_search for going_concern_doubt. Its zeros then "
+    "mean not looked for. True otherwise."
 )
 
 # ContextKindView
@@ -143,9 +181,12 @@ CONTEXT_KIND: Final = (
     "company's reply, form CORRESP), listing_notice_matched (an 8-K item 3.01 filed within ten "
     "days of an exchange transfer's Form 25, of a Form 25 read as a class removal marked "
     "12d2-2(a), or of the company's own delisting), exchange_notice_matched (a 6-K deficiency "
-    "notice or delisting step filed within ten days of one of the same Form 25s) or "
+    "notice or delisting step filed within ten days of one of the same Form 25s), "
     "regained_compliance (a 6-K announcing that the company regained compliance, which never "
-    "cancels an earlier flag)."
+    "cancels an earlier flag) or going_concern_alleviated (a 6-K or annual report stating that "
+    "substantial doubt about the company's ability to continue as a going concern was alleviated, "
+    "which never cancels a flag, and which, when the same document also states the doubt, quotes "
+    "the alleviation beside that flag)."
 )
 CITED: Final = "The latest in the window, newest first, at most five."
 OMITTED: Final = "How many in the window are counted but not cited."
@@ -161,9 +202,10 @@ MATCHED_BY: Final = (
     "(marked 12d2-2(a)) or own_delisting, and otherwise null."
 )
 ENTRY_QUOTE: Final = (
-    "For exchange_notice_matched and regained_compliance, the sentence of the 6-K that decides the "
-    "entry, or, when that sentence is longer than 300 characters, the part of it in whole words, "
-    "at most 300, that holds its decisive phrase. Null for every other kind."
+    "For exchange_notice_matched, regained_compliance and going_concern_alleviated, the sentence "
+    "of the document read that decides the entry, or, when that sentence is longer than 300 "
+    "characters, the part of it in whole words, at most 300, that holds its decisive phrase. Null "
+    "for every other kind."
 )
 
 # DeadlinesView

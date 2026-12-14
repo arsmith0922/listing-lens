@@ -4,7 +4,9 @@ code: no flag kind, three 5.02s in the window (from 2023-11-01) and two before i
 letter of 2008, no annual report in the trimmed record, and nothing to look up. Since D84 the
 counts list the two 6-K kinds and the context the two 6-K kinds, all zero for a domestic filer,
 which files no 6-K, so its record is never searched: every kind looked for, no quote, no mention,
-and the notice search not_needed."""
+and the notice search not_needed. Since D87 the counts list the auditor-change and going-concern
+kinds and the context the alleviated doubt, all zero: the trimmed record holds no 6-K and no annual
+report, so neither search runs, both are not_needed, and there is no auditor note."""
 
 from __future__ import annotations
 
@@ -13,6 +15,22 @@ from tests.flags_texts import FLAGS_SCOPE_NOTE
 CIK = "0000040545"
 ARCHIVES = "https://www.sec.gov/Archives/edgar/data/40545/"
 HIGH = ("listing_notice", "non_reliance", "bankruptcy", "missed_annual_report")
+UNSEARCHED: dict[str, object] = {
+    "error": None,
+    "truncated": False,
+    "matched": 0,
+    "read": 0,
+    "after_decision": 0,
+    "limit_reached": 0,
+    "not_in_record": 0,
+    "readings": 0,
+    "text_rules": None,
+    "reading_rules": None,
+    "mentions": [],
+    "mentions_omitted": 0,
+    "lookups": [],
+    "status": "not_needed",
+}
 
 
 def filing(accession: str, form: str, filed: str) -> dict[str, object]:
@@ -67,6 +85,7 @@ GE = {
                 "exchange_struck_class",
                 "exchange_deficiency_notice",
                 "exchange_delisting_step",
+                "going_concern_doubt",
             )
         ),
         *(
@@ -77,7 +96,12 @@ GE = {
                 "before_window": 0,
                 "looked_for": True,
             }
-            for name in ("late_filing_notice", "auditor_change", "obligation_triggered")
+            for name in (
+                "late_filing_notice",
+                "auditor_change",
+                "reported_auditor_change",
+                "obligation_triggered",
+            )
         ),
     ],
     "history": [],
@@ -97,6 +121,7 @@ GE = {
         kind("listing_notice_matched"),
         kind("exchange_notice_matched"),
         kind("regained_compliance"),
+        kind("going_concern_alleviated"),
     ],
     "deadlines": {
         "status": "no_annual_report",
@@ -124,4 +149,7 @@ GE = {
         "reading_rules": None,
         "notice_lookups": [],
     },
+    "auditor_search": UNSEARCHED,
+    "going_concern_search": {**UNSEARCHED, "alleviations_beside": 0},
+    "auditor_note": None,
 }

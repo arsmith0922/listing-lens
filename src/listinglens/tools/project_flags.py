@@ -1,19 +1,24 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Final
+from typing import Final, Literal, NamedTuple
 
+from listinglens.domain.identifiers import Cik
 from listinglens.flags.models import (
     CONTEXT_KINDS,
     FLAG_KINDS,
     SEVERITY,
+    AuditorNote,
     ContextEntry,
     ContextKind,
     Deadlines,
     Flag,
+    FlagKind,
+    NoteFact,
     RedFlags,
 )
+from listinglens.ingestion.endpoints import filing_directory_url
 from listinglens.tools.echo import CompanyEcho
 from listinglens.tools.models_flags import (
     QUOTED_FLAGS,
@@ -27,6 +32,8 @@ from listinglens.tools.models_flags import (
     StopView,
 )
 from listinglens.tools.models_removal import QuoteView
+from listinglens.tools.models_structure import SecRecordCitationView
+from listinglens.tools.models_warnings import AuditorNoteView, NoteFactView, PassageQuoteView
 from listinglens.tools.project_notices import (
     NoticeStep,
     mention_views,
@@ -40,21 +47,56 @@ from listinglens.tools.project_route import (
     form25_lookup_view,
     ipo_lookup_view,
 )
+from listinglens.tools.project_warnings import (
+    alleviation_quotes,
+    auditor_letters,
+    auditor_quotes,
+    auditor_search_view,
+    concern_quotes,
+    going_concern_search_view,
+)
+from listinglens.tools.warnings_step import AuditorStep, ConcernStep
 
 # The flags layer's answer as the tool shows it (D82): each value copied, never recomputed. The
 # window's flags are all shown; the history cites its latest ten and the context its latest five
 # per kind in the window, and every count stays whole. The filings arrive as the layer cited them
 # and are shown in D77's shape by the route projection's cite, since only it and the service may
 # import routes/. Since D84 each flag and context entry a 6-K reading gave carries that reading's
-# quote, joined by accession; flags/ itself reads no text.
+# quote, and since D87 each an auditor-change or going-concern reading gave carries its passage
+# quote and the auditor change its letter, each joined by its own search and accession, never
+# across searches; flags/ itself reads no text. The auditor note is shown once, with its facts
+# cited as get_issuer_structure cites them.
 HISTORY_CITED: Final = 10
 CONTEXT_CITED: Final = 5
+Quote = QuoteView | PassageQuoteView
 
 
-Quotes = dict[str, QuoteView]
+class Joined(NamedTuple):
+    """The quotes of each search, and the auditor letters, by the accession read from."""
+
+    notices: Mapping[str, Quote]
+    auditor: Mapping[str, Quote]
+    concern: Mapping[str, Quote]
+    alleviation: Mapping[str, Quote]
+    letters: Mapping[str, str]
+
+    def quote(self, kind: FlagKind | ContextKind, accession: str) -> Quote | None:
+        by_kind: dict[str, Mapping[str, Quote]] = {
+            "exchange_deficiency_notice": self.notices,
+            "exchange_delisting_step": self.notices,
+            "exchange_notice_matched": self.notices,
+            "regained_compliance": self.notices,
+            "reported_auditor_change": self.auditor,
+            "going_concern_doubt": self.concern,
+            "going_concern_alleviated": self.alleviation,
+        }
+        quotes = by_kind.get(kind)
+        return None if quotes is None else quotes.get(accession)
 
 
-def _flag(flag: Flag, quotes: Quotes) -> FlagView:
+def _flag(flag: Flag, joined: Joined) -> FlagView:
+    accession = flag.filing.accession_no.dashed
+    letter = joined.letters.get(accession) if flag.kind == "reported_auditor_change" else None
     return FlagView(
         kind=flag.kind,
         severity=flag.severity,
@@ -63,20 +105,56 @@ def _flag(flag: Flag, quotes: Quotes) -> FlagView:
         item=flag.item,
         period=flag.period,
         report=None if flag.report is None else cite(flag.report),
-        quote=quotes.get(flag.filing.accession_no.dashed),
+        detail=flag.detail,
+        auditor_letter=letter,
+        quote=joined.quote(flag.kind, accession),
     )
 
 
-def _entry(entry: ContextEntry, quotes: Quotes) -> ContextEntryView:
+def _entry(entry: ContextEntry, joined: Joined) -> ContextEntryView:
     return ContextEntryView(
         filing=cite(entry.filing),
         matched=None if entry.matched is None else cite(entry.matched),
         matched_by=entry.matched_by,
-        quote=quotes.get(entry.filing.accession_no.dashed),
+        quote=joined.quote(entry.kind, entry.filing.accession_no.dashed),
     )
 
 
-def _context(found: RedFlags, kind: ContextKind, quotes: Quotes) -> ContextKindView:
+def _fact(fact: NoteFact, cik: Cik) -> NoteFactView:
+    """A fact cited as get_issuer_structure cites it: the address and the category by their field
+    of the record, the forms by their deciding filing as of the cutoff."""
+    source = fact.filing
+    if source is None:
+        field: Literal["business_address", "filer_category"] = (
+            "business_address" if fact.fact == "business_address" else "filer_category"
+        )
+        where = SecRecordCitationView(
+            cik=cik.padded,
+            field=field,
+            accession_no=None,
+            form_type=None,
+            filed_date=None,
+            index_url=None,
+        )
+    else:
+        where = SecRecordCitationView(
+            cik=cik.padded,
+            field="filing",
+            accession_no=source.accession_no.dashed,
+            form_type=source.form_type,
+            filed_date=source.filed_date,
+            index_url=filing_directory_url(cik, source.accession_no),
+        )
+    return NoteFactView(fact=fact.fact, value=fact.value, cite=where)
+
+
+def _note(note: AuditorNote | None, cik: Cik) -> AuditorNoteView | None:
+    if note is None:
+        return None
+    return AuditorNoteView(covers=note.covers, facts=tuple(_fact(f, cik) for f in note.facts))
+
+
+def _context(found: RedFlags, kind: ContextKind, quotes: Joined) -> ContextKindView:
     ours = [entry for entry in found.context if entry.kind == kind]
     window = [entry for entry in ours if found.counted(entry.filing.filed_date)]
     return ContextKindView(
@@ -110,11 +188,21 @@ def flags_result(
     ipo: Lookup,
     form25: Sequence[Form25Lookup],
     notices: NoticeStep,
+    auditor: AuditorStep,
+    concern: ConcernStep,
 ) -> ListRedFlagsResult:
     window = [flag for flag in found.flags if found.counted(flag.on)]
     history = [flag for flag in found.flags if not found.counted(flag.on)]
-    quotes = quotes_of(notices)
-    failed = notices.status == "unavailable"
+    quotes = Joined(
+        notices=quotes_of(notices),
+        auditor=auditor_quotes(auditor),
+        concern=concern_quotes(concern),
+        alleviation=alleviation_quotes(concern),
+        letters=auditor_letters(auditor),
+    )
+    failed: dict[FlagKind, bool] = dict.fromkeys(QUOTED_FLAGS, notices.status == "unavailable")
+    failed["reported_auditor_change"] = auditor.status == "unavailable"
+    failed["going_concern_doubt"] = concern.status == "unavailable"
     return ListRedFlagsResult(
         company=company,
         evaluated_on=today,
@@ -127,7 +215,7 @@ def flags_result(
                 severity=SEVERITY[kind],
                 in_window=sum(flag.kind == kind for flag in window),
                 before_window=sum(flag.kind == kind for flag in history),
-                looked_for=not (failed and kind in QUOTED_FLAGS),
+                looked_for=not failed.get(kind, False),
             )
             for kind in FLAG_KINDS
         ),
@@ -139,4 +227,7 @@ def flags_result(
         form25_lookups=tuple(form25_lookup_view(lookup) for lookup in form25),
         mentions=mention_views(notices),
         notice_search=notice_search_view(notices),
+        auditor_search=auditor_search_view(auditor),
+        going_concern_search=going_concern_search_view(concern),
+        auditor_note=_note(found.auditor_note, found.cik),
     )

@@ -26,11 +26,11 @@ CEILINGS = {
     "check_standards (one tier)": 52_000,
     "check_standards (three tiers)": 64_000,  # D85: in brief
 }
-# list_red_flags' wire ceiling (D82, D84), kept out of CEILINGS as the tests keep it, and the size
-# of a text result past which Claude Code saves it to a file (D84). A live company can be larger
-# than AGM Group, the busiest recorded case, so an overrun is a finding, not a failure. Each is
-# pinned equal to the tests' own.
-FLAGS_WIRE_CEILING = 60_000
+# list_red_flags' wire ceiling (D82, D84, D87), kept out of CEILINGS as the tests keep it, and the
+# size of a text result past which Claude Code saves it to a file (D84). A live company can be
+# larger than AGM Group, the busiest recorded case, so an overrun is a finding, not a failure. Each
+# is pinned equal to the tests' own.
+FLAGS_WIRE_CEILING = 85_000
 CLIENT_SAVE_CHARS = 50_000
 # D49: a figure ending more than this many days before the end of the company's own latest
 # fiscal year is from an earlier year. The engine's number, kept here on purpose and pinned

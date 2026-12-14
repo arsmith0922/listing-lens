@@ -77,6 +77,8 @@ HELD = frozenset(
         "new independent registered public accounting firm", "declined to stand",
         "decline to stand", "we agree with the statements", "EX-16", "substantial doubt",
         "going concern",
+        # the auditor note's record facts (D87 commit 3)
+        "F4", "K3", "Non-accelerated filer",
     }
 )  # fmt: skip
 PACKAGE = ("src", "listinglens", "flags")
@@ -89,6 +91,7 @@ IMPORTERS = (
     ("src", "listinglens", "tools", "service.py"),
     ("src", "listinglens", "tools", "project_flags.py"),
     ("src", "listinglens", "tools", "notices_step.py"),
+    ("src", "listinglens", "tools", "warnings_step.py"),  # D87
 )
 
 
@@ -231,7 +234,7 @@ def test_the_literals_sit_only_in_flags_forms() -> None:
         assert not may_hold_forms(sibling), sibling
 
 
-def test_only_the_tool_service_the_flags_projection_and_the_notice_step_import_it() -> None:
+def test_only_the_tool_service_the_flags_projection_and_the_two_steps_import_it() -> None:
     outside = [
         (rel, text) for rel, text in _sources("src") if not rel.startswith("src/listinglens/flags/")
     ]
@@ -240,6 +243,7 @@ def test_only_the_tool_service_the_flags_projection_and_the_notice_step_import_i
         "src/listinglens/tools/service.py",
         "src/listinglens/tools/project_flags.py",
         "src/listinglens/tools/notices_step.py",
+        "src/listinglens/tools/warnings_step.py",
     }
     assert all(may_import_flags(rel) for rel in importers)
     for sibling in (
@@ -248,6 +252,10 @@ def test_only_the_tool_service_the_flags_projection_and_the_notice_step_import_i
         "src/listinglens/tools/notices_step2.py",
         "src/listinglens/tools/project_notices.py",
         "src/listinglens/tools/sub/notices_step.py",
+        "src/listinglens/tools/warnings_step2.py",
+        "src/listinglens/tools/sub/warnings_step.py",
+        "src/listinglens/tools/project_warnings.py",
+        "src/listinglens/tools/models_warnings.py",
         "src/listinglens/tools/project_route.py",
         "src/listinglens/memo/service.py",
         "src/listinglens/tools/sub/service.py",

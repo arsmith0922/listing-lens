@@ -18,10 +18,19 @@ AUDITOR: Final = re.compile(
     r"\bauditors?\b|\baccounting\s+firms?\b|\b(?:certifying|principal|independent)\s+accountants?\b",
     re.IGNORECASE,
 )
-# Who ended the engagement: the company dismissed it, or the auditor resigned or declined to stand.
-DISMISSED: Final = re.compile(r"\bdismiss(?:es|ed|al)?\b", re.IGNORECASE)
+# Who ended the engagement: the company dismissed it, or did not re-appoint or re-elect it, or the
+# auditor resigned, declined to stand, chose not to stand or did not seek re-appointment or
+# re-election (D87 commit 3, ruling 8: real 20-Fs' wordings). A sentence with one of these is a
+# change, never a ratification, though "re-appoint" is a ratification word too.
+DISMISSED: Final = re.compile(
+    r"\bdismiss(?:es|ed|al)?\b|\bnot\s+to\s+re-?appoint\b|\bnot\s+to\s+re-?elect\b"
+    r"|\bnot\s+(?:be\s+)?re-?appointed\b|\bnot\s+(?:be\s+)?re-?elected\b",
+    re.IGNORECASE,
+)
 RESIGNED: Final = re.compile(
-    r"\bresign(?:s|ed|ation)?\b|\bdeclin(?:ed|es?)\s+to\s+stand\b", re.IGNORECASE
+    r"\bresign(?:s|ed|ation)?\b|\bdeclin(?:ed|es?)\s+to\s+stand\b|\bnot\s+to\s+stand\s+for\b"
+    r"|\bnot\s+(?:to\s+)?seek\s+re-?election\b|\bnot\s+(?:to\s+)?seek\s+re-?appointment\b",
+    re.IGNORECASE,
 )
 # A replacement that does not say who ended it (not_stated).
 REPLACED: Final = re.compile(r"\bsucceed(?:s|ed)?\b|\breplac(?:e|es|ed|ing)\b", re.IGNORECASE)

@@ -34,6 +34,7 @@ IMPORTERS = (
     ("src", "listinglens", "tools", "service.py"),
     ("src", "listinglens", "tools", "notices_step.py"),
     ("src", "listinglens", "tools", "settle_step.py"),
+    ("src", "listinglens", "tools", "warnings_step.py"),  # D87
 )
 WORDS_FILE = (*PACKAGE, "notice_words.py")
 NOTICE_MODULES = ((*PACKAGE, "notices.py"), (*PACKAGE, "sentences.py"))
@@ -202,17 +203,18 @@ def test_reader_holds_no_settling_phrase() -> None:
     assert settling_phrases(sample) == {"firm commitment basis", "trust account"}
 
 
-def test_only_the_tool_service_and_the_two_steps_import_the_reader() -> None:
+def test_only_the_tool_service_and_the_three_steps_import_the_reader() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_reader(text)}
-    assert importers == {  # D81's importer, D84's and D86's
+    assert importers == {  # D81's importer, D84's, D86's and D87's
         "src/listinglens/tools/service.py",
         "src/listinglens/tools/notices_step.py",
         "src/listinglens/tools/settle_step.py",
+        "src/listinglens/tools/warnings_step.py",
     }
     assert all(may_import_reader(rel) for rel in importers)
     assert all(may_import_reader("/".join(parts)) for parts in IMPORTERS)
@@ -223,6 +225,9 @@ def test_only_the_tool_service_and_the_two_steps_import_the_reader() -> None:
         "src/listinglens/tools/project_settle.py",
         "src/listinglens/tools/project_notices.py",
         "src/listinglens/tools/sub/notices_step.py",
+        "src/listinglens/tools/warnings_step2.py",
+        "src/listinglens/tools/sub/warnings_step.py",
+        "src/listinglens/tools/project_warnings.py",
         "src/listinglens/tools/project_route.py",
         "src/listinglens/routes/classify.py",
         "src/listinglens/tools/sub/service.py",

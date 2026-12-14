@@ -30,5 +30,5 @@ def test_each_overrun_is_a_finding(checks: ModuleType) -> None:
     assert checks.flags_findings(CLIENT_SAVE_CHARS, FLAGS_WIRE_CEILING) == []
     found = checks.flags_findings(CLIENT_SAVE_CHARS + 1, FLAGS_WIRE_CEILING + 1)
     assert [fid for fid, _ in found] == ["save", "L4"]
-    assert "50,001 characters" in found[0][1] and "60,001 bytes" in found[1][1]
+    assert "50,001 characters" in found[0][1] and "85,001 bytes" in found[1][1]
     assert [fid for fid, _ in checks.flags_findings(10, FLAGS_WIRE_CEILING + 1)] == ["L4"]

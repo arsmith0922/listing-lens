@@ -33,11 +33,19 @@ from tests.notice_tool_oracles import SIX_CONTEXT, SIX_FLAGS, notice_requests
 from tests.test_tools_classify_pathway import LUCID, S1, header_requests
 from tests.test_tools_form25_lookups import NUMBERS, W, raw_url
 from tests.tools_stack import NOW, form25_url, recorded_service
+from tests.warning_tool_oracles import (
+    EXPECTED,
+    WARNING_CONTEXT,
+    WARNING_FLAGS,
+    at_earlier,
+    warning_requests,
+)
 
 DAY = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 SERVICE = Path(__file__).resolve().parents[1] / "src" / "listinglens" / "tools" / "service.py"
 # What each company asks for beyond get_issuer_structure's reads, in order: classify_pathway's,
-# without the counterparty (D82), then the notice step's (D84, in notice_requests).
+# without the counterparty (D82), then the notice step's (D84, in notice_requests), then the
+# auditor-change and going-concern searches' (D87, in warning_requests).
 EXTRA: dict[str, list[str]] = {
     "lucid": [*header_requests(LUCID, S1), form25_url("lucid", W)],
     **{s: [form25_url(s, NUMBERS[s])] for s in ("lcaa", "luckin", "puda", "credit_suisse")},
@@ -91,19 +99,27 @@ def test_each_company_through_the_tool(tmp_path: Path, stem: str, start: datetim
         service.get_issuer_structure(GetIssuerStructureArgs(cik=cik))
         asked = list(routed.requested)
     result, requested = call(tmp_path / "f", stem, start)
-    assert requested == [*asked, *EXTRA.get(stem, []), *notice_requests(stem, start.date())]
+    before = [*asked, *EXTRA.get(stem, []), *notice_requests(stem, start.date())]
+    assert requested == [*before, *warning_requests(stem, start.date(), fetched=before)]
     window, history, context_in, context_before, facts = AT_2026_11_25[stem]
     if start == NOW:
         context_in, context_before = AT_2026_10_31.get(stem, (context_in, context_before))
     six_before = len(SIX_AT_2026_11_25.get(stem, ([], [], {}, {}))[1])  # the same at both days
-    assert [f for f in shown(result.flags) if f.kind not in SIX_FLAGS] == window
-    assert [f for f in shown(result.history) if f.kind not in SIX_FLAGS] == history[:10]
-    assert result.history_omitted == max(len(history) + six_before - 10, 0)
+    # D87's kinds are written in tests/warning_tool_oracles.py and checked in
+    # tests/test_tools_warnings.py; here they only count toward the history's ten.
+    found = EXPECTED[stem] if start == DAY else at_earlier(stem)
+    first = result.window.first_day
+    warning_before = sum(s.on < first for s in (*found.changes, *found.doubts))
+    skip = SIX_FLAGS | WARNING_FLAGS
+    assert [f for f in shown(result.flags) if f.kind not in skip] == window
+    older = [f for f in shown(result.history) if f.kind not in skip]
+    assert older == history[: len(older)]  # the newest of D82's, whatever else is newer
+    assert result.history_omitted == max(len(history) + six_before + warning_before - 10, 0)
     counts = {c.kind: (c.in_window, c.before_window) for c in result.flag_counts}
-    counts = {k: n for k, n in counts.items() if k not in SIX_FLAGS}
+    counts = {k: n for k, n in counts.items() if k not in skip}
     assert {k: n for k, (n, _) in counts.items() if n} == _by_kind(window)
     assert {k: n for k, (_, n) in counts.items() if n} == _by_kind(history)
-    context = [c for c in result.context if c.kind not in SIX_CONTEXT]
+    context = [c for c in result.context if c.kind not in SIX_CONTEXT | WARNING_CONTEXT]
     assert {c.kind: c.in_window for c in context if c.in_window} == context_in
     assert {c.kind: c.before_window for c in context if c.before_window} == context_before
     assert all(len(c.cited) == min(c.in_window, 5) for c in result.context)

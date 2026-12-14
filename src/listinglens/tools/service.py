@@ -61,6 +61,7 @@ from listinglens.tools.project_route import (
 from listinglens.tools.project_settle import settlement_view
 from listinglens.tools.project_structure import structure_result
 from listinglens.tools.settle_step import settle_step
+from listinglens.tools.warnings_step import auditor_step, going_concern_step
 
 FORM25_LIMIT: Final = 3  # Form 25 documents read in one call (D81)
 
@@ -188,16 +189,22 @@ class ToolService:
 
     def list_red_flags(self, args: ListRedFlagsArgs) -> ListRedFlagsResult:
         """The red flags in the company's own filings as of today (D82), from the record, its
-        issuer facts, the Form 25 readings of the shared step and then the 6-K notice readings
-        (D84). The counterparty is never asked for: it never changes which Form 25 is read."""
+        issuer facts, the Form 25 readings of the shared step, then the 6-K notice readings (D84)
+        and the auditor-change and going-concern readings (D87). The counterparty is never asked
+        for: it never changes which Form 25 is read."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
         found = self._removals(company, record, facts, today)
         notices = notice_step(self._ingestion, company, record, today)
-        flags = red_flags(record, facts, today, found.readings, notices.readings())
-        return flags_result(echo_of(company), today, flags, found.ipo, found.form25, notices)
+        auditor = auditor_step(self._ingestion, company, record, today)
+        concern = going_concern_step(self._ingestion, company, record, today)
+        readings = (found.readings, notices.readings(), auditor.readings(), concern.readings())
+        flags = red_flags(record, facts, today, *readings)
+        return flags_result(
+            echo_of(company), today, flags, found.ipo, found.form25, notices, auditor, concern
+        )
 
     def _removals(
         self, company: ResolvedCompany, record: IssuerRecord, facts: IssuerStructure, today: date

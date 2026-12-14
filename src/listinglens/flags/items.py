@@ -8,7 +8,15 @@ from listinglens.domain.filing import FilingRef
 from listinglens.domain.identifiers import AccessionNumber
 from listinglens.domain.removal import Provision
 from listinglens.flags import forms as ff
-from listinglens.flags.models import SEVERITY, ContextEntry, ContextKind, Flag, FlagKind, MatchedBy
+from listinglens.flags.models import (
+    SEVERITY,
+    ContextEntry,
+    ContextKind,
+    Detail,
+    Flag,
+    FlagKind,
+    MatchedBy,
+)
 from listinglens.routes import events as ev
 from listinglens.routes import forms
 
@@ -54,16 +62,22 @@ def ends_of(
     )
 
 
-def flag(kind: FlagKind, ref: FilingRef, item: str | None = None) -> tuple[Key, Flag]:
-    """A flag dated by its own filing."""
+def flag(
+    kind: FlagKind, ref: FilingRef, item: str | None = None, detail: Detail | None = None
+) -> tuple[Key, Flag]:
+    """A flag dated by its own filing. A late-filing notice's period, and an annual report's
+    going-concern doubt's (D87), is the record's report date; a 6-K's doubt has none."""
+    dated = kind == "late_filing_notice"
+    dated = dated or (kind == "going_concern_doubt" and ref.form_type in ff.ANNUAL)
     found = Flag(
         kind=kind,
         severity=SEVERITY[kind],
         on=ref.filed_date,
         filing=ev.cite(ref),
         item=item,
-        period=ref.report_date if kind == "late_filing_notice" else None,
+        period=ref.report_date if dated else None,
         report=None,
+        detail=detail,
     )
     return (ref.filed_date, ev.order(ref)), found
 

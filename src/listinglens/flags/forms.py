@@ -70,6 +70,11 @@ AUDITOR_LETTER: Final = "EX-16"  # the outgoing auditor's letter, EX-16 or EX-16
 # The going-concern search (D87): both phrases, each quoted and joined by a space, which EFTS reads
 # as AND, over the company's 6-Ks and annual reports (ANNUAL above; an amendment is never read).
 GOING_CONCERN_PHRASES: Final = ("substantial doubt", "going concern")
+# The auditor note's record facts (D87 commit 3, ruling 7): the SEC's place codes for China and
+# Hong Kong, in either of the record's two place fields, and the filer category part that, with
+# foreign-issuer forms, marks an issuer too.
+CHINA_CODES: Final = frozenset({"F4", "K3"})
+NON_ACCELERATED: Final = "Non-accelerated filer"
 # The company's own filings, whose absence after a missed deadline is the record falling silent:
 # its periodic, annual and transition reports, its 8-Ks and 6-Ks, and its late-filing notices.
 # Filings about it by others (a Schedule 13D or 13G, a Form 144, Forms 3 to 5, a 25-NSE) are not.

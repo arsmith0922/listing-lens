@@ -55,9 +55,10 @@ STRUCTURE_WIRE_CEILING = 14_000
 # recorded companies and Spotify and Amplitude, settled from the prospectuses (D86), Luckin is the
 # largest.
 ROUTE_WIRE_CEILING = 32_000
-# list_red_flags' own ceiling (D82, D84), for the same reason. Over the twelve recorded companies
-# and CNFinance and DDC, with the 6-K notices read, AGM Group is the largest.
-FLAGS_WIRE_CEILING = 60_000
+# list_red_flags' own ceiling (D82, D84, D87), for the same reason. Over the twelve recorded
+# companies and CNFinance and DDC, with the 6-K notices, auditor changes and going-concern doubt
+# read, AGM Group is the largest.
+FLAGS_WIRE_CEILING = 85_000
 LIMITS = {
     **CEILINGS,
     "get_issuer_structure": STRUCTURE_WIRE_CEILING,
