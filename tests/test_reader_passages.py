@@ -67,6 +67,22 @@ def test_the_opinion_and_auditor_anchors() -> None:
     assert anchor_hits(b"accounting policies; present value", (*w.AUDITOR_ANCHORS, w.OPINION)) == ()
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        b"presents fairly",  # L Catterton's 2021 10-K
+        b"Presents</span>" + TAG + b"fairly",
+        b"presents&#160;fairly",
+        b"PRESENTS\xc2\xa0FAIRLY",
+        b"present fairly",  # still read
+        b"present&nbsp;fairly",
+    ],
+)
+def test_the_opinion_anchor_reads_present_or_presents_fairly(text: bytes) -> None:
+    assert anchor_hits(b"<p>x " + text + b"</p>", (w.OPINION,)) == (5,)
+    assert anchor_hits(b"<p>x presentsfairly presented fairly</p>", (w.OPINION,)) == ()
+
+
 def test_a_long_run_of_spaces_is_read_in_linear_time() -> None:
     body = (b"substantial" + b" " * 50_000 + b"x") * 20
     started = time.perf_counter()

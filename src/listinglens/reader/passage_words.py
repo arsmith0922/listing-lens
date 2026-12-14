@@ -19,12 +19,15 @@ _GAP: Final = rb"(?>\s{1,%d}|&(?:nbsp|#160|#xa0);|\xc2\xa0|<[^<>]{0,%d}>){1,%d}"
     MAX_RUNS,
 )
 DOUBT: Final = re.compile(rb"substantial" + _GAP + rb"doubt", re.IGNORECASE)
-OPINION: Final = re.compile(rb"present" + _GAP + rb"fairly", re.IGNORECASE)
+# "present fairly", or "presents fairly" as L Catterton's 2021 10-K writes its opinion.
+OPINION: Final = re.compile(rb"presents?" + _GAP + rb"fairly", re.IGNORECASE)
 AUDITOR: Final = re.compile(rb"auditor|accountant|accounting" + _GAP + rb"firm", re.IGNORECASE)
 GOING_CONCERN_ANCHORS: Final = (DOUBT, OPINION)
 AUDITOR_ANCHORS: Final = (AUDITOR,)
-# The longest a match can be: the longest pair of words (substantial and doubt), and MAX_RUNS runs
-# of the longest kind, a tag with its two angle brackets.
+# Each anchor's name, the one place it is written, for the recorder's line.
+ANCHOR_NAMES: Final = {DOUBT: "doubt", OPINION: "opinion", AUDITOR: "auditor"}
+# The longest a match can be: the longest pair of words (substantial and doubt, longer than
+# presents and fairly), and MAX_RUNS runs of the longest kind, a tag with its two angle brackets.
 MAX_MATCH: Final = len(b"substantial") + len(b"doubt") + MAX_RUNS * (MAX_TAG + 2)
 # The margins a recording keeps around each hit (ruling 6 of D87). A reader may use any margins
 # up to these, and reads the same passages from a recording as from the whole document.

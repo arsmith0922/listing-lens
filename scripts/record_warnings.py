@@ -209,9 +209,8 @@ def _documents(plan: WarningPlan, hits: Sequence[FullTextHit]) -> list[tuple[str
     return found
 
 
-def keep(stem: str, body: bytes, tags: frozenset[str]) -> tuple[bytes, Fields, int]:
-    """The passages a recording keeps of a body, its manifest fields and its anchor hits, once the
-    rebuilt body is seen to hold the same hits and passages at the record margins."""
+def keep(stem: str, body: bytes, tags: frozenset[str]) -> tuple[bytes, Fields, str]:
+    """What is kept of a body, its fields and hits by anchor, once its rebuild reads the same."""
     anchors = tuple(anchor for tag in sorted(tags) for anchor in ANCHORS[tag])
     spans = pieces(body, anchors)
     kept = sparse(body, spans)
@@ -226,7 +225,8 @@ def keep(stem: str, body: bytes, tags: frozenset[str]) -> tuple[bytes, Fields, i
         "pieces": [[start, end - start] for start, end in spans],
         "anchors": [tag for tag in sorted(tags)],
     }
-    return kept, fields, len(hits)
+    named = (f"{pw.ANCHOR_NAMES[anchor]} {len(anchor_hits(body, (anchor,)))}" for anchor in anchors)
+    return kept, fields, ", ".join(named)
 
 
 def fetch(
@@ -250,7 +250,7 @@ def fetch(
         body, fields, hits = keep(company.stem, raw.content, doc.tags)
         name = f"warning_{company.stem}_{doc.accession.dashed}_{raw.document_name}"
         files.append((name, raw.url, body, fields))
-        lines.append(f"{what}: {len(raw.content):,} bytes, {hits} anchor hits, {len(body):,} kept")
+        lines.append(f"{what}: {len(raw.content):,} bytes, {hits}, {len(body):,} kept")
     return files, lines
 
 

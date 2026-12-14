@@ -122,8 +122,9 @@ def concern_page(stem: str) -> bytes:
 def body(doc: Doc) -> bytes:
     filler = b"<p style='margin:0'>" + doc.name.encode() * 3 + b"</p>\r\n"
     side = filler * (15_000 // len(filler))
-    middle = (
-        b"<p>Substantial&#160;doubt</span> <span>about its ability; the auditor; present fairly"
+    middle = (  # two doubt hits and one opinion hit, so a count given to the other anchor shows
+        b"<p>Substantial&#160;doubt</span> <span>about its ability; the auditor; presents fairly"
+        b"; substantial doubt</p>"
     )
     return b"<html><body>\r\n" + side + middle + b"</p>\r\n" + side + b"</body></html>\r\n"
 
@@ -138,10 +139,10 @@ def kept(doc: Doc) -> bytes:
 
 
 def line(stem: str, doc: Doc) -> str:
-    """The run's line for a document: its full size, its anchor hits and what is kept (F2)."""
+    """The run's line for a document: its full size, each anchor's hits by name, what is kept."""
     full, held = body(doc), kept(doc)
-    hits = len(anchor_hits(full, anchors(doc)))
-    sizes = f"{len(full):,} bytes, {hits} anchor hits, {len(held):,} kept"
+    hits = ", ".join(f"{pw.ANCHOR_NAMES[a]} {len(anchor_hits(full, (a,)))}" for a in anchors(doc))
+    sizes = f"{len(full):,} bytes, {hits}, {len(held):,} kept"
     return f"{stem}: {doc.accession.dashed} {doc.name}: {sizes}"
 
 

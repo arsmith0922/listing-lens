@@ -174,7 +174,7 @@ def test_the_passage_anchors_sit_only_in_passage_words() -> None:
     assert word_literals(module) == set() and byte_words(module) == set()
     held = {rel: byte_words(text) for rel, text in files.items() if byte_words(text)}
     assert set(held) == {"/".join(PASSAGE_WORDS)}
-    assert held["/".join(PASSAGE_WORDS)] >= {b"substantial", b"doubt", b"present", b"fairly"}
+    assert held["/".join(PASSAGE_WORDS)] >= {b"substantial", b"doubt", b"presents?", b"fairly"}
     assert byte_words('X = (b"auditor", b">", b" ")\n') == {b"auditor"}
 
 

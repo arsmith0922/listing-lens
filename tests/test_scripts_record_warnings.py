@@ -266,18 +266,30 @@ def test_every_matched_document_of_a_chosen_filing_is_recorded_but_the_letter(ru
     assert not any(served_by.LETTER in url for url in harness.asked())
 
 
-def test_a_document_no_anchor_finds_shows_zero_hits_and_keeps_nothing(
-    run: Build, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("plain", "hits", "kept_all"),
+    [
+        (b"<html><body><p>Nothing to read here.</p></body></html>", "doubt 0, opinion 0", False),
+        (
+            b"<html><body><p>There is substantial doubt.</p></body></html>",
+            "doubt 1, opinion 0",
+            True,
+        ),
+    ],
+)
+def test_the_line_gives_each_anchor_s_hits_so_a_missing_one_shows_as_0(
+    run: Build, capsys: pytest.CaptureFixture[str], plain: bytes, hits: str, kept_all: bool
 ) -> None:
-    """F2: the line names the anchor hits, so a matched document they miss shows as 0."""
+    """F2 and the opinion fold-in: a matched document with no hit, or doubt hits and no opinion
+    hit, shows each anchor's count by name, so a missing auditor's report is seen."""
     served = served_by.served()
     doc = documents("lucid")[0]
-    plain = b"<html><body><p>Nothing to read here.</p></body></html>"
     served[filing_document_url(doc.cik, doc.accession, doc.name)] = plain
     harness = run(served)
     harness.module.main(["warnings"])
     out, _ = capsys.readouterr()
-    said = f"lucid: {doc.accession.dashed} {doc.name}: {len(plain):,} bytes, 0 anchor hits, 0 kept"
-    assert said in out.splitlines()
-    assert (harness.edgar / file_of("lucid", doc)).read_bytes() == b""
-    assert served_by.manifest(harness)[file_of("lucid", doc)]["pieces"] == []
+    held = (harness.edgar / file_of("lucid", doc)).read_bytes()
+    said = (
+        f"lucid: {doc.accession.dashed} {doc.name}: {len(plain):,} bytes, {hits}, {len(held)} kept"
+    )
+    assert said in out.splitlines() and held == (plain if kept_all else b"")
