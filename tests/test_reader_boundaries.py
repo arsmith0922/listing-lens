@@ -5,7 +5,9 @@ none of the route layer's form literals, and none of the flags layer's forms or 
 search's phrases (D84), which reach the notice reader as an argument. The notice reading's words
 sit in reader/notice_words.py alone: its two other modules hold no word literal. The settling
 reading's words (D86) sit in reader/settling_words.py alone, and no module holds a settling phrase,
-which reaches the settling reader as an argument too. Outside reader/ only the tool service (D81),
+which reaches the settling reader as an argument too. The passage anchors and margins (D87) sit in
+reader/passage_words.py alone, and reader/ holds none of the D87 searches' phrases. Outside reader/
+only the tool service (D81),
 the 6-K notice step (D84) and the settle step (D86) import it, each matched on its exact path parts
 with sibling self-tests."""
 
@@ -16,7 +18,7 @@ import re
 import sys
 from pathlib import PurePosixPath
 
-from listinglens.flags.forms import NOTICE_PHRASES
+from listinglens.flags.forms import AUDITOR_PHRASES, GOING_CONCERN_PHRASES, NOTICE_PHRASES
 from listinglens.routes.phrases import PHRASES
 from tests.settling_oracles import DROPPED, TABLE
 from tests.test_issuer_boundaries import _imported, _sources
@@ -41,7 +43,11 @@ SETTLING = {phrase.phrase for phrase in (*TABLE, *DROPPED)} | {  # tried for D86
     phrase.phrase for phrases in PHRASES.values() for phrase in phrases
 }
 NAME = re.compile(r"[a-z0-9_-]+")  # an outcome, a reason or a codec: never a word of the reading
-SEARCH = frozenset({*NOTICE_PHRASES, "6-K", "EX-99"})  # the notice search's, never the reader's
+SEARCH = frozenset(  # the searches' phrases and forms (D84, D87), never the reader's
+    {*NOTICE_PHRASES, *AUDITOR_PHRASES, *GOING_CONCERN_PHRASES, "6-K", "EX-99", "EX-16"}
+)
+PASSAGE_WORDS = (*PACKAGE, "passage_words.py")
+PASSAGE_MODULE = (*PACKAGE, "passages.py")
 
 
 def find_unapproved_imports(text: str) -> set[str]:
@@ -147,7 +153,29 @@ def test_reader_holds_no_search_phrase_and_neither_form_the_search_reads() -> No
     assert {rel: literals for rel, literals in found.items() if literals} == {}
     sample = 'X = ("6-K", "minimum bid price", "EX-99", "deficiency", "Hearings Panel")\n'
     assert search_literals(sample) == {"6-K", "minimum bid price", "EX-99", "Hearings Panel"}
-    assert len(SEARCH) == 18
+    assert search_literals('Y = ("going concern", "EX-16", "doubt")\n') == {
+        "going concern",
+        "EX-16",
+    }
+    assert len(SEARCH) == 36
+
+
+def byte_words(text: str) -> set[bytes]:
+    """Every bytes constant with a letter in it: an anchor the passage reading would search by."""
+    found = {n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant)}
+    return {v for v in found if isinstance(v, bytes) and any(chr(c).isalpha() for c in v)}
+
+
+def test_the_passage_anchors_sit_only_in_passage_words() -> None:
+    files = dict(_sources(*PACKAGE))
+    named = {rel for rel in files if PurePosixPath(rel).name.startswith("passage")}
+    assert named == {"/".join(PASSAGE_WORDS), "/".join(PASSAGE_MODULE)}
+    module = files["/".join(PASSAGE_MODULE)]
+    assert word_literals(module) == set() and byte_words(module) == set()
+    held = {rel: byte_words(text) for rel, text in files.items() if byte_words(text)}
+    assert set(held) == {"/".join(PASSAGE_WORDS)}
+    assert held["/".join(PASSAGE_WORDS)] >= {b"substantial", b"doubt", b"present", b"fairly"}
+    assert byte_words('X = (b"auditor", b">", b" ")\n') == {b"auditor"}
 
 
 def settling_phrases(text: str) -> set[str]:

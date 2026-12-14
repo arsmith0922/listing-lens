@@ -46,6 +46,30 @@ NOTICE_PHRASES: Final = (
     "Section 1007",
     "Section 1009",
 )
+# The phrases of the 6-K auditor-change search (D87), each quoted and joined by OR: Item 304's own
+# wording, the change itself in its usual words, a declined re-appointment, and the outgoing
+# auditor's letter (an EX-16 exhibit, matched so it can be shown, never read).
+AUDITOR_PHRASES: Final = (
+    "accounting principles or practices",
+    "reportable event",
+    "reportable events",
+    "change of auditor",
+    "change of auditors",
+    "change in auditor",
+    "change in auditors",
+    "change in certifying accountant",
+    "certifying accountant",
+    "change of independent registered public accounting firm",
+    "change in independent registered public accounting firm",
+    "new independent registered public accounting firm",
+    "declined to stand",
+    "decline to stand",
+    "we agree with the statements",
+)
+AUDITOR_LETTER: Final = "EX-16"  # the outgoing auditor's letter, EX-16 or EX-16.n
+# The going-concern search (D87): both phrases, each quoted and joined by a space, which EFTS reads
+# as AND, over the company's 6-Ks and annual reports (ANNUAL above; an amendment is never read).
+GOING_CONCERN_PHRASES: Final = ("substantial doubt", "going concern")
 # The company's own filings, whose absence after a missed deadline is the record falling silent:
 # its periodic, annual and transition reports, its 8-Ks and 6-Ks, and its late-filing notices.
 # Filings about it by others (a Schedule 13D or 13G, a Form 144, Forms 3 to 5, a 25-NSE) are not.

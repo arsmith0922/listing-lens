@@ -4,10 +4,11 @@ route layer (events, forms, models and removals) and itself, reads no clock, ran
 environment, and prints nothing. It reads no text: it never imports reader/ or ingestion/, and of
 a Form 25 reading it reads only the accession, the effect and the box, never a quote or a class,
 and of a 6-K notice reading (D84) only the company, the accession and the outcome;
-the one exception is the notice search's tie-break (D84), which reads a search hit's document name
-in flags/notice_search.py alone, matched on its exact path parts.
-Its form, item and box literals, and the 6-K notice search's phrases (D84), sit in
-flags/forms.py alone, matched on the exact path parts, and
+the one exception is the searches' tie-break (D84, D87), which reads a search hit's document name
+in flags/notice_search.py and flags/warning_search.py alone, matched on their exact path parts.
+Its form, item and box literals, and the phrases of the 6-K notice search (D84) and of the
+auditor-change and going-concern searches (D87), sit in flags/forms.py alone, matched on the exact
+path parts, and
 no other module of it holds one of the route layer's. Outside flags/ only the tool service and
 the flags projection (D82) and the 6-K notice step (D84) import it, each matched on its exact path
 parts with sibling self-tests."""
@@ -67,11 +68,23 @@ HELD = frozenset(
         "continued listing requirement", "continued listing standard",
         "continued listing standards", "regained compliance", "Section 802.01B",
         "Section 802.01C", "Section 802.01E", "Section 1003", "Section 1007", "Section 1009",
+        # the auditor-change and going-concern searches' phrases and the letter's type (D87)
+        "accounting principles or practices", "reportable event", "reportable events",
+        "change of auditor", "change of auditors", "change in auditor", "change in auditors",
+        "change in certifying accountant", "certifying accountant",
+        "change of independent registered public accounting firm",
+        "change in independent registered public accounting firm",
+        "new independent registered public accounting firm", "declined to stand",
+        "decline to stand", "we agree with the statements", "EX-16", "substantial doubt",
+        "going concern",
     }
 )  # fmt: skip
 PACKAGE = ("src", "listinglens", "flags")
 FORMS_FILE = (*PACKAGE, "forms.py")
-NAME_FILE = (*PACKAGE, "notice_search.py")  # the tie-break reads a hit's document name (D84)
+NAME_FILES = (  # the tie-breaks read a hit's document name (D84, D87)
+    (*PACKAGE, "notice_search.py"),
+    (*PACKAGE, "warning_search.py"),
+)
 IMPORTERS = (
     ("src", "listinglens", "tools", "service.py"),
     ("src", "listinglens", "tools", "project_flags.py"),
@@ -123,7 +136,7 @@ def held(text: str) -> set[str]:
 
 
 def may_read_names(rel: str) -> bool:
-    return PurePosixPath(rel).parts == NAME_FILE
+    return PurePosixPath(rel).parts in NAME_FILES
 
 
 def may_hold_forms(rel: str) -> bool:
@@ -181,11 +194,16 @@ def test_flags_reads_no_clock_no_randomness_no_environment_and_prints_nothing() 
 
 def test_flags_reads_no_text() -> None:
     reads = {rel: text_reads(t) for rel, t in _sources(*PACKAGE) if text_reads(t)}
-    assert reads == {"src/listinglens/flags/notice_search.py": {"document_name"}}
+    assert reads == {
+        "src/listinglens/flags/notice_search.py": {"document_name"},
+        "src/listinglens/flags/warning_search.py": {"document_name"},
+    }
     assert all(may_read_names(rel) for rel in reads)
     for sibling in (
         "src/listinglens/flags/build.py",
         "src/listinglens/flags/notice_search2.py",
+        "src/listinglens/flags/warning_search2.py",
+        "src/listinglens/flags/sub/warning_search.py",
         "src/listinglens/flag/notice_search.py",
         "src/listinglens/flags/sub/notice_search.py",
     ):

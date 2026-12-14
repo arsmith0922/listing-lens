@@ -14,6 +14,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py form25       the six Form 25s (D81): each index and raw primary document
     record_fixtures.py notices      the 6-K notices (D84): searches, documents, two new records
     record_fixtures.py settling     the settling documents (D86): main documents' starts, headers
+    record_fixtures.py warnings     auditor and going-concern documents (D87), kept as passages
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -35,6 +36,7 @@ import record_notices as notices
 import record_pairs as pairs
 import record_routes as routes
 import record_settling as settling
+import record_warnings as warning_docs
 from pydantic import JsonValue
 from record_trim import has_null_fy_fact, has_uncommon_unit, trim_concept, trim_filing_index_page
 
@@ -65,8 +67,8 @@ MAX_UNCOMMON_UNIT_CONCEPTS = 40
 MAX_NULL_FY_CONCEPTS = 25
 
 # The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and the routes,
-# headers, lucid, form25, notices and settling recorders in their own modules.
-RECORDERS = ("routes", "headers", "lucid", "form25", "notices", "settling")
+# headers, lucid, form25, notices, settling and warnings recorders in their own modules.
+RECORDERS = ("routes", "headers", "lucid", "form25", "notices", "settling", "warnings")
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS)
 
 MANIFEST: list[dict[str, JsonValue]] = []
@@ -172,13 +174,11 @@ def record_chunk6(transport: EdgarTransport) -> None:
     write_fixture("submissions_trans_american.json", transport.get(url).json(), url, trimmed=False)
     url = f"{submissions_base}/CIK{LUCKIN_CIK}.json"
     write_fixture("submissions_luckin.json", transport.get(url).json(), url, trimmed=False)
-
     # GE main submissions doc: trim filings.recent, keep filings.files intact.
     url = f"{submissions_base}/CIK{GE_CIK}.json"
     ge_doc = transport.get(url).json()
     ge_doc["filings"]["recent"] = trim_filing_index_page(ge_doc["filings"]["recent"])
     write_fixture("submissions_ge.json", ge_doc, url, trimmed=True)
-
     # GE's two overflow files, each trimmed the same deterministic way.
     overflow_names = (
         "CIK0000040545-submissions-001.json",
@@ -189,7 +189,6 @@ def record_chunk6(transport: EdgarTransport) -> None:
         page = transport.get(url).json()
         trimmed_page = trim_filing_index_page(page)
         write_fixture(overflow_name, trimmed_page, url, trimmed=True)
-
     # Ticker map, trimmed to a deterministic prefix (800KB+ full, no test needs more).
     url = "https://www.sec.gov/files/company_tickers.json"
     tickers = transport.get(url).json()
@@ -204,7 +203,6 @@ def record_chunk6(transport: EdgarTransport) -> None:
     # EFTS pagination boundary pair, both full (already small).
     url = "https://efts.sec.gov/LATEST/search-index?q=%22the%22&forms=10-K&from=9900"
     write_fixture("efts_search_normal.json", transport.get(url).json(), url, trimmed=False)
-
     url = "https://efts.sec.gov/LATEST/search-index?q=%22the%22&forms=10-K&from=9901"
     write_fixture("efts_search_boundary_error.json", transport.get(url).json(), url, trimmed=False)
 
@@ -288,6 +286,8 @@ def main(argv: Sequence[str] = ()) -> None:
         written = notices.record_notices(transport, write_raw_fixture, _committed)
     elif selector == "settling":
         written = settling.record_settling(transport, write_raw_fixture, _committed)
+    elif selector == "warnings":
+        written = warning_docs.record_warnings(transport, write_raw_fixture, _committed)
     else:
         record_chunk6(transport)
     write_manifest()
