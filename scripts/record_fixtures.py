@@ -15,6 +15,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py notices      the 6-K notices (D84): searches, documents, two new records
     record_fixtures.py settling     the settling documents (D86): main documents' starts, headers
     record_fixtures.py warnings     auditor and going-concern documents (D87), kept as passages
+    record_fixtures.py companyfacts_routes  Coinbase's and Lotus's companyfacts (D88), exact bytes
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -29,6 +30,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+import record_companyfacts_routes as route_facts
 import record_form25 as form25
 import record_headers as headers
 import record_lucid as lucid
@@ -64,9 +66,18 @@ KEEP_FIRST_CONCEPTS = 5
 MAX_UNCOMMON_UNIT_CONCEPTS = 40
 MAX_NULL_FY_CONCEPTS = 25
 
-# The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and the routes,
-# headers, lucid, form25, notices, settling and warnings recorders in their own modules.
-RECORDERS = ("routes", "headers", "lucid", "form25", "notices", "settling", "warnings")
+# The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and each recorder
+# below, like record_companyfacts, in its own module.
+RECORDERS = (
+    "routes",
+    "headers",
+    "lucid",
+    "form25",
+    "notices",
+    "settling",
+    "warnings",
+    "companyfacts_routes",
+)
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS)
 
 MANIFEST: list[dict[str, JsonValue]] = []
@@ -271,6 +282,8 @@ def main(argv: Sequence[str] = ()) -> None:
         written = settling.record_settling(transport, write_raw_fixture, _committed)
     elif selector == "warnings":
         written = warning_docs.record_warnings(transport, write_raw_fixture, _committed)
+    elif selector == "companyfacts_routes":
+        written = route_facts.record_companyfacts_routes(transport, write_raw_fixture, _committed)
     else:
         record_chunk6(transport)
     write_manifest()
