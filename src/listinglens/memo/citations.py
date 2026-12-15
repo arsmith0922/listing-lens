@@ -38,6 +38,9 @@ SUBMISSIONS_FIELDS: Final = (
     "exchanges",
     "filing",
     "filings",
+    "state_of_incorporation",
+    "business_address",
+    "filer_category",
 )
 COMPANYFACTS_FIELDS: Final = ("concept_coverage", "fiscal_year_end")
 

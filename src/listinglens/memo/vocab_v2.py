@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import Final, Literal
+
+# The closed vocabularies of the v2 facts (D88): copies of the Literals of the three tools that
+# answer the memo's two new questions (get_issuer_structure, classify_pathway, list_red_flags),
+# each pinned equal to its tool's own by a test (D45's precedent), so a new tool member fails that
+# test until it is decided here. The memo reads the tools' results and never their layers.
+FilesAs = Literal["foreign_issuer_forms", "domestic_forms", "no_deciding_filing"]
+AsOf = Literal["record_as_served", "cutoff"]
+Route = Literal["traditional_ipo", "spac_ipo", "de_spac", "reverse_merger", "direct_listing"]
+Outcome = Literal["route", "candidates", "not_established"]
+Reason = Literal["offering_forms_alike", "blank_check_before_listing", "merger_partner_unknown"]
+Stage = Literal[
+    "in_registration",
+    "effective",
+    "final_prospectus",
+    "listed",
+    "merger_pending",
+    "merger_completed",
+    "withdrawn",
+    "delisted",
+    "deregistered",
+]
+SettleStatus = Literal["not_needed", "no_calibrated_phrase", "withheld", "read"]
+LookupFailure = Literal[
+    "filing_not_found",
+    "company_not_found",
+    "malformed_payload",
+    "upstream_error",
+    "rate_limited",
+    "response_too_large",
+    "too_many_redirects",
+]
+SearchStatus = Literal["not_needed", "read", "unavailable"]
+FlagKind = Literal[
+    "listing_notice",
+    "non_reliance",
+    "bankruptcy",
+    "missed_annual_report",
+    "exchange_struck_class",
+    "exchange_deficiency_notice",
+    "exchange_delisting_step",
+    "going_concern_doubt",
+    "late_filing_notice",
+    "auditor_change",
+    "reported_auditor_change",
+    "obligation_triggered",
+]
+Severity = Literal["high", "medium"]
+ContextKind = Literal[
+    "officer_change",
+    "amended_periodic_report",
+    "comment_letter",
+    "comment_response",
+    "listing_notice_matched",
+    "exchange_notice_matched",
+    "regained_compliance",
+    "going_concern_alleviated",
+]
+DeadlineStatus = Literal["computed", "no_annual_report", "forty_f_filer", "no_deciding_filing"]
+Side = Literal["domestic_forms", "foreign_issuer_forms"]
+StopKind = Literal["form_15", "record_silent"]
+Detail = Literal["dismissed", "resigned", "not_stated", "auditor_report", "company"]
+QuoteKind = Literal["text", "passage"]
+# The calibrated phrases of the route layer (D86), in its order: the only phrases that settle a
+# route, so the only ones a route fact may name. Ours, never a quote.
+Phrase = Literal[
+    "not being underwritten by any investment bank",
+    "this is an initial public offering",
+    "less the underwriting discount",
+    "less the underwriting discounts and commissions",
+    "firm commitment basis",
+]
+# Memo-owned vocabularies: no tool Literal to pin them to.
+Relation = Literal["same", "differ", "among_candidates", "not_among_candidates", "not_established"]
+SettledBy = Literal["forms", "phrase"]
+WindowMark = Literal["in", "before"]
+SearchName = Literal["notice", "auditor", "going_concern"]
+LookupTool = Literal["classify_pathway", "list_red_flags"]
+LookupName = Literal["ipo_header", "counterparty", "form25", "settlement_document"]
+# The flag kinds each search reads, so the kinds it did not look for when it failed (D84, D87).
+SEARCH_KINDS: Final = MappingProxyType(
+    {
+        "notice": ("exchange_deficiency_notice", "exchange_delisting_step"),
+        "auditor": ("reported_auditor_change",),
+        "going_concern": ("going_concern_doubt",),
+    }
+)

@@ -13,7 +13,7 @@ from typing import Literal, get_args, get_origin
 
 from pydantic import BaseModel, create_model
 
-from listinglens.memo import citations, facts, values, vocab
+from listinglens.memo import citations, facts, values, values_v2, vocab
 from listinglens.tools.models_financials import PeriodView
 from listinglens.tools.models_rule import WindowView
 from listinglens.tools.models_source import DirectoryCitationView
@@ -24,7 +24,7 @@ FIELD_SETS: dict[str, tuple[str, ...]] = {
         "type", "level", "tier", "standard_id", "standard_name", "requirement", "branch",
         "value", "thin", "reported_financials",
     ),
-    "CountValue": ("type", "name", "count", "form_type"),
+    "CountValue": ("type", "name", "count", "form_type", "flag"),
     "DataStatusValue": ("type", "status"),
     "DirectoryCitationView": (
         "kind", "url", "file_created", "file_sha256", "symbol", "security_name",
@@ -37,7 +37,7 @@ FIELD_SETS: dict[str, tuple[str, ...]] = {
     "FactSet": ("format", "facts", "citations"),
     "FigureValue": (
         "type", "concept", "amount", "unit", "period", "translation", "twins", "basis",
-        "disagreements",
+        "disagreements", "older",
     ),
     "FilingValue": ("type", "form_type", "filed", "report_date"),
     "FinancialCaveatValue": (
@@ -77,6 +77,28 @@ FIELD_SETS: dict[str, tuple[str, ...]] = {
         "cik", "taxonomy", "concept", "unit", "period", "accession_no", "form_type",
         "fiscal_year", "fiscal_period", "source", "kind",
     ),
+    # The twelve v2 values (D88).
+    "AuditorNoteValue": ("type", "covers", "business_address", "filer_category", "filer_forms"),
+    "BusinessAddressValue": ("type", "city", "code", "place", "as_of"),
+    "DeadlinesValue": ("type", "status", "side", "years_checked", "stopped_by"),
+    "FilerCategoryValue": ("type", "category", "as_of"),
+    "FilerFormsValue": ("type", "files_as", "form_type", "filed", "as_of"),
+    "FlagValue": (
+        "type", "flag", "severity", "window", "on", "form_type", "filed", "period",
+        "report_filed", "detail", "item", "letter",
+    ),
+    "FlagWindowValue": ("type", "first_day", "last_day"),
+    "IncorporationValue": ("type", "code", "place", "as_of"),
+    "LookupValue": ("type", "tool", "lookup", "error"),
+    "RouteQuestionValue": ("type", "asked", "relation"),
+    "RouteValue": (
+        "type", "outcome", "route", "candidates", "reason", "settlement", "settled_by", "phrase",
+        "stage", "stage_on", "counterparty_cik",
+    ),
+    "SearchValue": (
+        "type", "search", "status", "matched", "read", "after_decision", "limit_reached",
+        "not_in_record", "truncated", "unavailable", "mentions", "kinds_not_looked_for",
+    ),
 }  # fmt: skip
 
 # Whole tokens of a name, split at underscores, hyphens, dots and capitals. Token-exact, so
@@ -111,7 +133,7 @@ def memo_models() -> dict[str, type[BaseModel]]:
     found: dict[str, type[BaseModel]] = {
         cls.__name__: cls for cls in (PeriodView, WindowView, DirectoryCitationView)
     }
-    for module in (values, citations, facts):
+    for module in (values, values_v2, citations, facts):
         for name, member in inspect.getmembers(module, inspect.isclass):
             if (
                 issubclass(member, BaseModel)

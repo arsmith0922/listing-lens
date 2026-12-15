@@ -84,6 +84,9 @@ def test_the_memo_owned_vocabularies_are_pinned_as_literals() -> None:
         "filings",
         "concept_coverage",
         "fiscal_year_end",
+        "state_of_incorporation",
+        "business_address",
+        "filer_category",
     )
     assert members(vocab.FactKind) == (
         "company",
@@ -101,7 +104,20 @@ def test_the_memo_owned_vocabularies_are_pinned_as_literals() -> None:
         "verdict",
         "verdict_caveat",
         "count",
+        "incorporation",
+        "business_address",
+        "filer_forms",
+        "filer_category",
+        "route",
+        "route_question",
+        "lookup",
+        "flag_window",
+        "flag",
+        "deadlines",
+        "search",
+        "auditor_note",
     )
+    assert members(vocab.FactKind)[vocab.V1_KINDS - 1] == "count"  # v1's fifteen come first
 
 
 def test_the_citation_kinds_are_the_tags_of_the_four_citation_models() -> None:

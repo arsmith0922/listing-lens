@@ -91,7 +91,21 @@ FactKind = Literal[
     "verdict",
     "verdict_caveat",
     "count",
+    # The v2 kinds (D88): the company, its route and its red flags. memo-facts-v1 holds none.
+    "incorporation",
+    "business_address",
+    "filer_forms",
+    "filer_category",
+    "route",
+    "route_question",
+    "lookup",
+    "flag_window",
+    "flag",
+    "deadlines",
+    "search",
+    "auditor_note",
 ]
+V1_KINDS: Final = 15  # the first fifteen kinds are memo-facts-v1's
 Lead = Literal["primary", "secondary", "context"]
 SecRecord = Literal["submissions", "companyfacts"]
 SecField = Literal[
@@ -104,5 +118,8 @@ SecField = Literal[
     "filings",
     "concept_coverage",
     "fiscal_year_end",
+    "state_of_incorporation",
+    "business_address",
+    "filer_category",
 ]
 CitationKind = Literal["xbrl", "directory", "sec_record", "rule"]

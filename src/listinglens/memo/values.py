@@ -15,7 +15,7 @@ from pydantic import (
 )
 
 from listinglens.core.errors import FactInvalid, IdentityRefused
-from listinglens.memo import vocab
+from listinglens.memo import vocab, vocab_v2
 from listinglens.tools.echo import TOOL_CONFIG
 from listinglens.tools.models_financials import PeriodView
 from listinglens.tools.models_rule import WindowView
@@ -50,6 +50,12 @@ DirectoryCode = Annotated[str, StringConstraints(pattern=r"^[A-Z]?$")]
 
 class _Value(BaseModel):
     model_config = TOOL_CONFIG
+
+
+def _without_absent(data: dict[str, object], *keys: str) -> dict[str, object]:
+    """The dump without the optional fields that are absent, so a value that does not use them
+    is byte for byte what it was before they existed (D69)."""
+    return {key: item for key, item in data.items() if key not in keys or item is not None}
 
 
 class CompanyValue(_Value):
@@ -91,6 +97,16 @@ class FigureValue(_Value):
     twins: tuple[TwinValue, ...]
     basis: vocab.Basis
     disagreements: tuple[vocab.Disagreement, ...]
+    # Set only by the v2 builder, on a figure from an earlier fiscal year than the latest (D49's
+    # test), so the memo never gives its amount without its year (D88). View data, never a
+    # placeholder field, and left out of every serialized form when absent.
+    older: Literal[True] | None = None
+
+    @model_serializer(mode="wrap")
+    def _leave_out_an_absent_mark(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, object]:
+        return _without_absent(handler(self), "older")
 
 
 class GapValue(_Value):
@@ -226,17 +242,20 @@ class VerdictCaveatValue(_Value):
 
 
 FORM_COUNT_PREFIX = "filings.form."
+FLAG_COUNT_PREFIX = "flags.window.kind."
 
 
 class CountValue(_Value):
     """A number the memo states. A count of one form of filing also holds the form's exact name,
-    which the writer may place by its field (D69); no other count has it, and it is left out of
-    every serialized form when absent, so a count of anything else is byte for byte what it was."""
+    which the writer may place by its field (D69), and a count of one kind of flag in the window
+    holds the kind (D88). No other count has either, and each is left out of every serialized
+    form when absent, so a count of anything else is byte for byte what it was."""
 
     type: Literal["count"] = "count"
     name: Slug
     count: Annotated[int, Field(ge=0)]
     form_type: Identity | None = None
+    flag: vocab_v2.FlagKind | None = None
 
     @model_validator(mode="after")
     def _form_type_goes_with_a_form_count(self) -> CountValue:
@@ -244,13 +263,14 @@ class CountValue(_Value):
             raise FactInvalid(
                 f"count.{self.name}", "form_type is set exactly on a count of one form"
             )
+        if self.name.startswith(FLAG_COUNT_PREFIX) != (self.flag is not None):
+            raise FactInvalid(f"count.{self.name}", "flag is set exactly on a count of one kind")
+        if self.flag is not None and self.name.removeprefix(FLAG_COUNT_PREFIX) != self.flag:
+            raise FactInvalid(f"count.{self.name}", "a kind count's flag is not the kind it names")
         return self
 
     @model_serializer(mode="wrap")
     def _leave_out_an_absent_form_type(
         self, handler: SerializerFunctionWrapHandler
     ) -> dict[str, object]:
-        data: dict[str, object] = handler(self)
-        if data.get("form_type") is None:
-            data.pop("form_type", None)
-        return data
+        return _without_absent(handler(self), "form_type", "flag")

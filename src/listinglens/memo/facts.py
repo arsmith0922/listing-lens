@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -13,11 +13,12 @@ from listinglens.memo.values import (
     ConditionValue,
     CountValue,
     FactId,
+    FigureValue,
     FilingValue,
     FindingValue,
     NotMeasuredValue,
 )
-from listinglens.memo.vocab import FactKind, Lead
+from listinglens.memo.vocab import V1_KINDS, FactKind, Lead
 from listinglens.tools.echo import TOOL_CONFIG
 
 # A fact and a fact set (D64). A fact is one statement of the memo with a stable id, a closed kind,
@@ -69,6 +70,8 @@ class FactSet(BaseModel):
 
     @model_validator(mode="after")
     def _the_set_holds_together(self) -> FactSet:
+        if self.format == "memo-facts-v1":
+            self._check_v1_shape()
         ids = [fact.id for fact in self.facts]
         if ids != sorted(set(ids)):
             raise FactInvalid(ids[0], "fact ids are not unique and sorted")
@@ -87,6 +90,19 @@ class FactSet(BaseModel):
         if unused:
             raise FactInvalid(unused[0], "a table citation that no fact cites")
         return self
+
+    def _check_v1_shape(self) -> None:
+        """A memo-facts-v1 set holds v1's fifteen kinds only, no older mark and no count of one
+        kind of flag (D88), so what it stores is v1's shape, byte for byte."""
+        v1_kinds = get_args(FactKind)[:V1_KINDS]
+        for fact in self.facts:
+            value = fact.value
+            if (
+                fact.kind not in v1_kinds
+                or (isinstance(value, FigureValue) and value.older is not None)
+                or (isinstance(value, CountValue) and value.flag is not None)
+            ):
+                raise FactInvalid(fact.id, "memo-facts-v1 holds no v2 kind and no v2 field")
 
     def _check_tiers_of_rule_facts(self) -> None:
         standards = [
