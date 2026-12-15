@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from listinglens.core.errors import MarginConfigError
 from listinglens.domain.citation import InstantPeriod
+from listinglens.domain.earlier_year import from_earlier_fiscal_year
 from listinglens.domain.financials import FinancialValue, TargetConcept
 from listinglens.domain.fiscal_year import FiscalYearAnchor
-from listinglens.extraction.aliases import COVER_PAGE_CONCEPTS, PeriodKind
+from listinglens.extraction.aliases import PeriodKind
 from listinglens.standards.metrics import (
     AggregateOverFiscalYears,
     Instant,
@@ -18,11 +19,6 @@ from listinglens.standards.metrics import (
 # mismatch, which the caller reports as not evaluable. It is never a breach.
 
 FISCAL_YEAR_LABEL = "FY"  # the filer's fiscal-period label on a fiscal-year-end fact
-# A figure that ends more than this many days before the end of the company's latest fiscal year
-# is from an earlier fiscal year (D49). A year is about 365 days, a half year about 182, so a
-# figure from the previous year is at least about 350 days behind and a fresh one is never behind
-# at all; 183 sits between with room for 52 and 53 week years and for odd year ends.
-STALE_AFTER_DAYS = 183
 
 
 def periods_required(window: Window) -> int:
@@ -71,13 +67,13 @@ def stale_problem(
     single-period window is guarded (a multi-year one reads a series, not this figure), and the
     two cover-page concepts are exempt. No anchor, no guard: nothing is guessed. A figure that
     ends on or after the anchor, or within the tolerance before it, is current."""
-    if fiscal_year is None or figure is None or concept in COVER_PAGE_CONCEPTS:
+    if fiscal_year is None or figure is None:
         return None
     if periods_required(window) > 1:
         return None
     period = figure.period
     ends = period.instant if isinstance(period, InstantPeriod) else period.end
-    if (fiscal_year.end - ends).days <= STALE_AFTER_DAYS:
+    if not from_earlier_fiscal_year(concept, ends, fiscal_year.end):
         return None
     return (
         f"the figure on hand is for the period ending {ends} "

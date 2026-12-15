@@ -12,14 +12,15 @@ from decimal import Decimal
 import pytest
 
 from listinglens.core.errors import InputValidationError
+from listinglens.domain.earlier_year import COVER_PAGE_CONCEPTS, STALE_AFTER_DAYS
 from listinglens.domain.financials import TargetConcept
-from listinglens.extraction.aliases import ALIASES, COVER_PAGE_CONCEPTS, PeriodKind
+from listinglens.extraction.aliases import ALIASES, PeriodKind
 from listinglens.margin.inputs import Inputs
 from listinglens.margin.models import MAX_DETAIL, MeasuredResult, NotEvaluableResult
 from listinglens.margin.resolve import measure_rule
 from listinglens.margin.states import REASON_ORDER, NotEvaluableKind
 from listinglens.margin.tier import Caveat
-from listinglens.margin.windows import STALE_AFTER_DAYS, stale_problem
+from listinglens.margin.windows import stale_problem
 from listinglens.standards.loader import load_ruleset
 from listinglens.standards.metrics import Instant, LatestFiscalYear, NOfLastMFiscalYears
 from listinglens.standards.quantities import InputKind

@@ -7,9 +7,9 @@ from types import ModuleType
 
 import pytest
 
+from listinglens.domain.earlier_year import STALE_AFTER_DAYS
 from listinglens.domain.identifiers import Cik
 from listinglens.ingestion.endpoints import company_facts_url, submissions_url
-from listinglens.margin.windows import STALE_AFTER_DAYS
 from listinglens.tools.args import CheckStandardsArgs, ExtractFinancialsArgs
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult, PeriodView

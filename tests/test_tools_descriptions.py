@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from listinglens.margin.windows import STALE_AFTER_DAYS
+from listinglens.domain.earlier_year import STALE_AFTER_DAYS
 from listinglens.tools import field_text
 from listinglens.tools.models_rule import FindingView, NotMeasuredView
 from listinglens.tools.models_source import TierSourceReport
