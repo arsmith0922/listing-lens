@@ -17,9 +17,9 @@ from listinglens.memo.citations import (
     citation_id,
 )
 from listinglens.memo.counts import count_citations, counted_by_facts, population_of
+from listinglens.memo.fact_value import FactValue
 from listinglens.memo.facts import Fact, FactSet
 from listinglens.memo.ids import IdRegistry, expected_id, slug
-from listinglens.memo.values import FactValue
 
 __all__ = [
     "CitationTable",

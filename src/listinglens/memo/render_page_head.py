@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from listinglens.core.errors import RenderRefused
 from listinglens.memo import vocab
-from listinglens.memo.checker import RULE_ORDER
+from listinglens.memo.checker_rules import RULE_ORDER
 from listinglens.memo.context import ListingType, Pathway, RunContext, TierHow
 from listinglens.memo.facts import FactSet
 from listinglens.memo.render_fmt import format_date, group_count

@@ -38,6 +38,7 @@ import record_routes as routes
 import record_settling as settling
 import record_warnings as warning_docs
 from pydantic import JsonValue
+from record_companyfacts import GE_CIK, LUCKIN_CIK, TRANS_AMERICAN_CIK, record_companyfacts
 from record_trim import has_null_fy_fact, has_uncommon_unit, trim_concept, trim_filing_index_page
 
 from listinglens.core.config import Settings
@@ -53,9 +54,6 @@ NASDAQ_DIR = FIXTURES_DIR.parent / "nasdaq"
 NASDAQ_MANIFEST_PATH = NASDAQ_DIR / "manifest.json"
 
 # Verified live during chunk 6 planning: real S-1/F-1/overflow/EFTS-boundary cases.
-TRANS_AMERICAN_CIK = "0001990446"
-LUCKIN_CIK = "0001767582"
-GE_CIK = "0000040545"
 APPLE_CIK = "0000320193"
 AIXI_CIK = "0001935172"  # Xiao-I, a Nasdaq-listed US-GAAP 20-F filer
 APPLE_ACCESSION_BARE = "000032019323000106"
@@ -207,21 +205,6 @@ def record_chunk6(transport: EdgarTransport) -> None:
     write_fixture("efts_search_boundary_error.json", transport.get(url).json(), url, trimmed=False)
 
 
-def record_companyfacts(transport: EdgarTransport) -> None:
-    # Clean domestic issuer and a China FPI: full, exact response bytes.
-    url = company_facts_url(Cik.parse(TRANS_AMERICAN_CIK))
-    write_raw_fixture("companyfacts_trans_american.json", transport.get(url).content, url)
-    url = company_facts_url(Cik.parse(LUCKIN_CIK))
-    write_raw_fixture("companyfacts_luckin.json", transport.get(url).content, url)
-
-    # GE: null fy/fp facts, extra taxonomies, odd units. Trimmed deterministically, compact.
-    url = company_facts_url(Cik.parse(GE_CIK))
-    ge_doc: dict[str, JsonValue] = transport.get(url).json()
-    write_fixture(
-        "companyfacts_ge_edge.json", trim_companyfacts(ge_doc), url, trimmed=True, compact=True
-    )
-
-
 def record_nasdaq(transport: EdgarTransport) -> None:
     """One run, one day, exact bytes; the transport picks the contact-free agent for Nasdaq."""
     cik = Cik.parse(AIXI_CIK)
@@ -263,7 +246,7 @@ def main(argv: Sequence[str] = ()) -> None:
     transport = EdgarTransport(settings.sec_edgar_contact, clock=RealClock())
     written: tuple[int, int] | None = None
     if selector == "companyfacts":
-        record_companyfacts(transport)
+        record_companyfacts(transport, write_raw_fixture, write_fixture, trim_companyfacts)
     elif selector == "nasdaq":
         record_nasdaq(transport)
     elif selector in pairs.UNTRIMMED_PAIRS:

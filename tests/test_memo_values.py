@@ -9,12 +9,12 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from listinglens.core.errors import FactInvalid, IdentityRefused, InputValidationError
+from listinglens.memo.fact_value import FactValue
 from listinglens.memo.values import (
     CompanyValue,
     ConditionValue,
     CountValue,
     DirectoryStatusValue,
-    FactValue,
     FigureValue,
     FilingValue,
     FindingValue,

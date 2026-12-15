@@ -4,9 +4,10 @@ from collections.abc import Sequence
 
 from listinglens.memo import counts, rules
 from listinglens.memo.citations import CitationTable, FactCitation
+from listinglens.memo.fact_value import FactValue
 from listinglens.memo.facts import Fact, FactSet
 from listinglens.memo.ids import IdRegistry, expected_id
-from listinglens.memo.values import CountValue, FactValue
+from listinglens.memo.values import CountValue
 
 # The builders' shared hand (D65): it claims ids, files citations once, works out the citation
 # list of a derived fact from the facts it rests on, and gives every fact its place in the

@@ -10,7 +10,8 @@ from collections.abc import Mapping
 import pytest
 from pydantic import ValidationError
 
-from listinglens.memo.checker import MESSAGES, CheckFinding, findings_from_validation
+from listinglens.memo.checker import CheckFinding, findings_from_validation
+from listinglens.memo.checker_rules import MESSAGES
 from listinglens.memo.narrative import Narrative
 from tests.memo_drafts import passing_draft
 

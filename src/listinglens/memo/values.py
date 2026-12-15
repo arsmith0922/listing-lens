@@ -254,23 +254,3 @@ class CountValue(_Value):
         if data.get("form_type") is None:
             data.pop("form_type", None)
         return data
-
-
-FactValue = Annotated[
-    CompanyValue
-    | FilingValue
-    | DataStatusValue
-    | FiscalYearValue
-    | FigureValue
-    | GapValue
-    | DirectoryStatusValue
-    | FindingValue
-    | NotMeasuredValue
-    | ConditionValue
-    | SignalValue
-    | FinancialCaveatValue
-    | VerdictValue
-    | VerdictCaveatValue
-    | CountValue,
-    Field(discriminator="type"),
-]

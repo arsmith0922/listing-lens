@@ -7,12 +7,12 @@ from pydantic import BaseModel, Field, model_validator
 from listinglens.core.errors import FactInvalid
 from listinglens.memo import counts, rules
 from listinglens.memo.citations import CitationId, FactCitation, citation_id
+from listinglens.memo.fact_value import FactValue
 from listinglens.memo.ids import expected_id, slug
 from listinglens.memo.values import (
     ConditionValue,
     CountValue,
     FactId,
-    FactValue,
     FilingValue,
     FindingValue,
     NotMeasuredValue,

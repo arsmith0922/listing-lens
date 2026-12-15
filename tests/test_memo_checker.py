@@ -8,10 +8,8 @@ from collections.abc import Callable
 
 import pytest
 
-from listinglens.memo.checker import (
-    CheckRule,
-    check_narrative,
-)
+from listinglens.memo.checker import check_narrative
+from listinglens.memo.checker_rules import CheckRule
 from listinglens.memo.narrative import Claim, Narrative
 from tests.memo_drafts import (
     BREACHED,

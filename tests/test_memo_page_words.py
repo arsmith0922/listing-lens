@@ -11,7 +11,8 @@ from typing import get_args
 import pytest
 
 from listinglens.core.errors import RenderRefused
-from listinglens.memo import checker, render_page_head, vocab
+from listinglens.memo import checker_rules as checker
+from listinglens.memo import render_page_head, vocab
 from listinglens.memo import render_page_words as words
 from listinglens.memo.build import build_fact_set
 from listinglens.memo.context import Pathway, TierHow

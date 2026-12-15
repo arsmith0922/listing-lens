@@ -3,13 +3,13 @@ from __future__ import annotations
 import re
 
 from listinglens.core.errors import IdCollision, IdentityRefused
+from listinglens.memo.fact_value import FactValue
 from listinglens.memo.values import (
     CompanyValue,
     ConditionValue,
     CountValue,
     DataStatusValue,
     DirectoryStatusValue,
-    FactValue,
     FigureValue,
     FinancialCaveatValue,
     FindingValue,

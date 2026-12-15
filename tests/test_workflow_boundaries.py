@@ -193,6 +193,7 @@ def test_the_exceptions_hold_only_on_their_exact_paths() -> None:
         "listinglens.tools.args", "listinglens.tools.service"
     }  # fmt: skip
     for sibling in (
+        "src/listinglens/workflow/command_steps.py",
         "src/listinglens/workflow/command_text.py",
         "src/listinglens/workflows/command.py",
         "src/listinglens/workflow/sub/command.py",

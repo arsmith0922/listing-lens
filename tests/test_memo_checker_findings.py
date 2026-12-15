@@ -7,13 +7,8 @@ from typing import get_args
 
 import pytest
 
-from listinglens.memo.checker import (
-    MESSAGES,
-    RULE_ORDER,
-    CheckFinding,
-    CheckRule,
-    check_narrative,
-)
+from listinglens.memo.checker import CheckFinding, check_narrative
+from listinglens.memo.checker_rules import MESSAGES, RULE_ORDER, CheckRule
 from tests.memo_drafts import (
     EQUITY,
     aixi_view,

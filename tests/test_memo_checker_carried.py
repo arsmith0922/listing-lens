@@ -9,7 +9,8 @@ import json
 from typing import get_args
 
 from listinglens.memo.build import build_fact_set
-from listinglens.memo.checker import MESSAGES, RULE_ORDER, CheckFinding, CheckRule, check_narrative
+from listinglens.memo.checker import CheckFinding, check_narrative
+from listinglens.memo.checker_rules import MESSAGES, RULE_ORDER, CheckRule
 from listinglens.memo.narrative import Narrative
 from listinglens.memo.view import NOT_MEASURED_SHOWN, WriterView, build_writer_view
 from tests.memo_drafts import EQUITY, aixi_view, fact, with_claim

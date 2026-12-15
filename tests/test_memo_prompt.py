@@ -12,7 +12,8 @@ import pytest
 from listinglens.memo import narrative as n
 from listinglens.memo import rules_text as rt
 from listinglens.memo.build import build_fact_set
-from listinglens.memo.checker import MESSAGES, CheckFinding, CheckRule, check_narrative
+from listinglens.memo.checker import CheckFinding, check_narrative
+from listinglens.memo.checker_rules import MESSAGES, CheckRule
 from listinglens.memo.placeholders import FIELDS
 from listinglens.memo.prompt import RETRY_HEAD, SYSTEM_PROMPT, retry_turn, user_turn
 from listinglens.memo.view import WriterView

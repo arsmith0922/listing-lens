@@ -6,10 +6,10 @@ from typing import Final
 from listinglens.core.errors import FactInvalid
 from listinglens.memo import vocab
 from listinglens.memo.citations import FactCitation, SecRecordCite, XbrlCite
+from listinglens.memo.fact_value import FactValue
 from listinglens.memo.values import (
     CompanyValue,
     CountValue,
-    FactValue,
     FigureValue,
     FilingValue,
     FindingValue,

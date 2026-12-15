@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
 import secrets
 import sys
 import tempfile
@@ -15,23 +14,15 @@ from typing import Final, NoReturn
 from pydantic import ValidationError
 
 from listinglens.core.errors import (
-    BudgetExceeded,
-    MemoError,
     MemoFolderRefused,
     MissingUserAgent,
-    ModelError,
     ModelNotConfigured,
-    NarrativeRejected,
     ToolArgumentError,
-    ToolCallFailed,
-    ToolResultRejected,
-    WriterFailed,
 )
 from listinglens.llm.budget import Budget, Meter
 from listinglens.llm.client import ModelClient
 from listinglens.llm.factory import open_model_client
 from listinglens.llm.prices import load_price_table
-from listinglens.memo.build import Built, build_fact_set
 from listinglens.tools.args import (
     CheckStandardsArgs,
     ListFilingsArgs,
@@ -43,6 +34,7 @@ from listinglens.tracing.config import TracingSettings, open_tracer
 from listinglens.tracing.tracer import Tracer
 from listinglens.workflow import command_text as text
 from listinglens.workflow import run, save
+from listinglens.workflow.command_steps import _collect, _draft, _Stop, cost_line
 from listinglens.workflow.mcp_client import server_parameters, stdio_tools
 from listinglens.workflow.observe import NanoClock, SeenModel, seen_tools
 from listinglens.workflow.trace import Ids, RunTrace, TraceLine, send_trace
@@ -62,13 +54,6 @@ COMPANY_OPTIONS: Final = ("cik", "ticker", "name")
 ClientSource = Callable[[ToolSettings], ModelClient]
 Clock = Callable[[], datetime]
 TracerSource = Callable[[TracingSettings], Tracer]
-
-
-class _Stop(Exception):
-    def __init__(self, code: int, line: str) -> None:
-        self.code = code
-        self.line = line
-        super().__init__(line)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -133,50 +118,6 @@ def _settings() -> ToolSettings:
     except OSError:
         raise _Stop(text.EXIT_CONFIG, text.BAD_CACHE) from None
     return settings
-
-
-def _collect(opener: run.OpenTools, calls: run.ToolCalls) -> Built:
-    try:
-        results = asyncio.run(run.collect(opener, calls))
-    except ToolCallFailed as exc:
-        server = exc.tool == "server"
-        raise _Stop(
-            text.EXIT_TOOLS,
-            text.SERVER_STOPPED if server else text.TOOL_ERROR.format(tool=exc.tool),
-        ) from None
-    except ToolResultRejected as exc:
-        line = text.TOOL_REFUSED.format(tool=exc.tool, field=exc.field, detail=exc.detail)
-        raise _Stop(text.EXIT_TOOLS, line) from None
-    except Exception:
-        raise _Stop(text.EXIT_TOOLS, text.SERVER_STOPPED) from None
-    try:
-        return build_fact_set(results)
-    except MemoError as exc:
-        raise _Stop(text.EXIT_TOOLS, text.NO_FACTS.format(name=type(exc).__name__)) from None
-
-
-def _draft(built: Built, meter: Meter) -> run.Drafted:
-    try:
-        return run.draft(built, meter)
-    except BudgetExceeded as exc:
-        line = text.BUDGET_STOP.format(cap=text.CAP_WORDS[exc.cap])
-    except WriterFailed as exc:
-        line = text.WRITER_FAILED.format(words=text.WRITER_WORDS[exc.reason])
-    except NarrativeRejected as exc:
-        line = text.REJECTED.format(rules=", ".join(sorted({f.rule for f in exc.findings})))
-    except ModelError as exc:
-        line = text.MODEL_FAILED.format(name=type(exc).__name__)
-    raise _Stop(text.EXIT_MODEL, line)
-
-
-def cost_line(meter: Meter) -> str:
-    totals = meter.totals()
-    return text.COST.format(
-        dollars=format(totals.dollars, "f"),
-        tokens=f"{totals.tokens:,}",
-        version=totals.price_table_version,
-        attempts=totals.attempts,
-    )
 
 
 def _now() -> datetime:

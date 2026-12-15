@@ -18,7 +18,8 @@ from listinglens.memo import narrative as nar
 from listinglens.memo import rules_text as rt
 from listinglens.memo.build import build_fact_set
 from listinglens.memo.canonical import dumps
-from listinglens.memo.checker import MESSAGES, RULE_ORDER, CheckFinding
+from listinglens.memo.checker import CheckFinding
+from listinglens.memo.checker_rules import MESSAGES, RULE_ORDER
 from listinglens.memo.context import DirectoryContext, RunContext
 from listinglens.memo.placeholders import FIELDS, PLACEHOLDER
 from listinglens.memo.view import WriterView, build_writer_view
