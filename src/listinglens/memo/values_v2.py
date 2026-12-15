@@ -137,7 +137,9 @@ class FlagValue(_Value):
     letter: bool
 
     @model_validator(mode="after")
-    def _a_letter_goes_with_a_reported_change(self) -> FlagValue:
+    def _the_flag_fits_its_kind(self) -> FlagValue:
+        if self.severity != v.SEVERITY[self.flag]:
+            raise _refuse(self.type, "the severity is not its kind's fixed severity")
         if self.letter and self.flag != "reported_auditor_change":
             raise _refuse(self.type, "a letter beside a flag of another kind")
         return self

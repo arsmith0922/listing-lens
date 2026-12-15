@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final, Literal
 
@@ -86,5 +87,34 @@ SEARCH_KINDS: Final = MappingProxyType(
         "notice": ("exchange_deficiency_notice", "exchange_delisting_step"),
         "auditor": ("reported_auditor_change",),
         "going_concern": ("going_concern_doubt",),
+    }
+)
+# The flag layer's fixed severity of each kind (flags/models.py SEVERITY), copied because the memo
+# never imports flags/, and held equal to it by a test. It decides a flag's severity and which
+# kind counts are medium.
+SEVERITY: Final[Mapping[FlagKind, Severity]] = MappingProxyType(
+    {
+        "listing_notice": "high",
+        "non_reliance": "high",
+        "bankruptcy": "high",
+        "missed_annual_report": "high",
+        "exchange_struck_class": "high",
+        "exchange_deficiency_notice": "high",
+        "exchange_delisting_step": "high",
+        "going_concern_doubt": "high",
+        "late_filing_notice": "medium",
+        "auditor_change": "medium",
+        "reported_auditor_change": "medium",
+        "obligation_triggered": "medium",
+    }
+)
+# The quote each quoted flag kind carries (tools/models_flags.py FLAG_QUOTES), copied and held
+# equal by a test. No other kind of flag has a quote.
+FLAG_QUOTES: Final[Mapping[FlagKind, QuoteKind]] = MappingProxyType(
+    {
+        "exchange_deficiency_notice": "text",
+        "exchange_delisting_step": "text",
+        "going_concern_doubt": "passage",
+        "reported_auditor_change": "passage",
     }
 )

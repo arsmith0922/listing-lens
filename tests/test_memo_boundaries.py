@@ -29,8 +29,11 @@ ALLOWED_LISTINGLENS = (
     "listinglens.tools.models_basic",
     "listinglens.tools.models_check",
     "listinglens.tools.models_financials",
+    "listinglens.tools.models_flags",
+    "listinglens.tools.models_route",
     "listinglens.tools.models_rule",
     "listinglens.tools.models_source",
+    "listinglens.tools.models_structure",
     "listinglens.tools.models_tier",
 )
 CLOCK_MODULES = ("time", "random", "secrets", "uuid", "zoneinfo")

@@ -1,6 +1,7 @@
 """The v2 vocabularies of the fact schema (D88) are copies of the three new tools' Literals, and a
 test pins each copy equal to its tool's own, in order, so a new tool member fails here until it is
-decided (D45's precedent). The calibrated phrases are pinned to the route layer's own table."""
+decided (D45's precedent). The calibrated phrases are pinned to the route layer's own table, the
+severity of each flag kind to the flag layer's, and the quoted kinds to the tool's."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from typing import get_args
 import pytest
 
 from listinglens.domain.pathway import Pathway
+from listinglens.flags.models import SEVERITY
 from listinglens.memo import vocab_v2
 from listinglens.routes.phrases import PHRASES
 from listinglens.tools import models_flags, models_route, models_settle
@@ -84,3 +86,25 @@ def test_the_memo_owned_v2_vocabularies_are_pinned_as_literals() -> None:
         "form25",
         "settlement_document",
     )
+
+
+def test_the_severity_of_each_kind_is_the_flag_layers_own_in_order() -> None:
+    assert dict(vocab_v2.SEVERITY) == SEVERITY
+    assert tuple(vocab_v2.SEVERITY) == get_args(vocab_v2.FlagKind)
+    medium = [kind for kind, severity in vocab_v2.SEVERITY.items() if severity == "medium"]
+    assert medium == [
+        "late_filing_notice",
+        "auditor_change",
+        "reported_auditor_change",
+        "obligation_triggered",
+    ]
+
+
+def test_the_quoted_kinds_and_their_quotes_are_the_tools_own() -> None:
+    assert dict(vocab_v2.FLAG_QUOTES) == models_flags.FLAG_QUOTES
+    assert dict(vocab_v2.FLAG_QUOTES) == {
+        "exchange_deficiency_notice": "text",
+        "exchange_delisting_step": "text",
+        "going_concern_doubt": "passage",
+        "reported_auditor_change": "passage",
+    }

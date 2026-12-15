@@ -207,3 +207,18 @@ def test_a_search_whose_parts_do_not_fit_it_is_refused(change: dict[str, object]
     SearchValue.model_validate(failed)
     with pytest.raises(FactInvalid):
         SearchValue.model_validate({**SEARCH, **change})
+
+
+@pytest.mark.parametrize(
+    ("flag", "severity"),
+    [
+        ("reported_auditor_change", "high"),
+        ("late_filing_notice", "high"),
+        ("going_concern_doubt", "medium"),
+        ("missed_annual_report", "medium"),
+    ],
+)
+def test_a_flag_whose_severity_is_not_its_kinds_is_refused(flag: str, severity: str) -> None:
+    changed = {**FLAG, "flag": flag, "severity": severity, "detail": None, "letter": False}
+    with pytest.raises(FactInvalid, match="severity"):
+        FlagValue.model_validate(changed)

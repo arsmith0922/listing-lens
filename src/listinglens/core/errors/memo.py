@@ -50,6 +50,15 @@ class ToolResultRejected(MemoError):
         super().__init__(f"The {tool} result was rejected (field {field!r}): {detail}")
 
 
+class DaysDiffer(MemoError):
+    """The tool results of one run were not all made on one day (D88): the run crossed midnight
+    UTC, so the seven results cannot describe one day's record. Fixed words only: it never holds
+    a date, a tool's result or anything else of the input."""
+
+    def __init__(self) -> None:
+        super().__init__("The tool results were made on two different days")
+
+
 class _Finding(Protocol):
     @property
     def rule(self) -> str: ...

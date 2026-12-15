@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from typing import Final
 
 from listinglens.core.errors import FactInvalid
-from listinglens.memo import vocab
+from listinglens.memo import rules_v2, vocab
 from listinglens.memo.citations import FactCitation, SecRecordCite, XbrlCite
 from listinglens.memo.fact_value import FactValue
 from listinglens.memo.values import (
@@ -58,9 +58,12 @@ CONCEPT_FIELD: Final[Mapping[str, str]] = {
 
 
 def expected_lead(kind: str, value: FactValue) -> vocab.Lead:
+    if kind in rules_v2.KINDS:
+        return rules_v2.lead(value)
     if isinstance(value, CountValue) and value.name.endswith(BREACHED_SUFFIX):
         return "primary"
-    return LEAD.get(kind, "context")
+    counted = rules_v2.count_lead(value) if isinstance(value, CountValue) else None
+    return counted or LEAD.get(kind, "context")
 
 
 def _records(cites: Sequence[FactCitation]) -> list[SecRecordCite]:
@@ -84,6 +87,9 @@ def check_citations(
 ) -> None:
     """The citation kinds a fact carries, and for the kinds whose value a citation can echo, that
     the citation agrees with it."""
+    if kind in rules_v2.KINDS:
+        rules_v2.check_citations(fact_id, value, cites)
+        return
     if kind not in CITES:
         return
     required, allowed = CITES[kind]

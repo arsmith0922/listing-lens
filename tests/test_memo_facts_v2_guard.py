@@ -1,7 +1,7 @@
 """The memo-facts-v1 guard (D88): a v1 fact set holds v1's fifteen kinds only, no older mark on a
-figure and no flag on a count. Each name the v1 pin leaves out (test_memo_facts_format.V2_ONLY) is
-put into the golden Xiao-I set here, and each is refused, so v1's stored shape really is what the
-pin says it is."""
+figure, no count of flags and no quote. Each name the v1 pin leaves out
+(test_memo_facts_format.V2_ONLY) is put into the golden Xiao-I set here, and each is refused, so
+v1's stored shape really is what the pin says it is."""
 
 from __future__ import annotations
 
@@ -127,6 +127,24 @@ V2_FACTS: dict[str, tuple[str, FactValue]] = {
 }
 
 
+QUOTE: dict[str, object] = {
+    "kind": "text",
+    "cik": "0001935172",
+    "accession_no": "0001213900-26-049353",
+    "document_name": "ea0201234-6k.htm",
+    "section_label": "Exchange notice",
+    "anchor_text": "received a letter from the Listing Qualifications Department",
+    "char_start": 10,
+    "char_end": 70,
+}
+PASSAGE: dict[str, object] = QUOTE | {
+    "kind": "passage",
+    "section_label": "Going concern",
+    "byte_start": 12,
+    "byte_end": 72,
+}
+
+
 @cache
 def golden_json() -> str:
     return build_fact_set(results_for("aixi", "check_dir")).facts.model_dump_json()
@@ -167,9 +185,20 @@ def with_older_figure() -> str:
     return json.dumps(data)
 
 
+def with_quote(quote: dict[str, object]) -> str:
+    """The golden set with a quote table, keyed to one of its facts."""
+    data: dict[str, object] = dict(golden())
+    data["quotes"] = {"company.cik": quote}
+    return json.dumps(data)
+
+
 def case(name: str) -> str:
     if name == "FigureValue.older":
         return with_older_figure()
+    if name in ("FactSet.quotes", "TextQuote"):
+        return with_quote(QUOTE)
+    if name == "PassageQuote":
+        return with_quote(PASSAGE)
     if name == "CountValue.flag":
         count = CountValue(
             name="flags.window.kind.late_filing_notice", count=1, flag="late_filing_notice"
@@ -194,4 +223,14 @@ def test_a_v1_set_holding_a_v2_only_name_is_refused(name: str) -> None:
 
 
 def test_the_cases_are_exactly_the_names_the_v1_pin_leaves_out() -> None:
-    assert {*V2_FACTS, "FigureValue.older", "CountValue.flag"} == set(V2_ONLY)
+    quotes = {"FactSet.quotes", "TextQuote", "PassageQuote"}
+    assert {*V2_FACTS, "FigureValue.older", "CountValue.flag", *quotes} == set(V2_ONLY)
+
+
+@pytest.mark.parametrize(
+    "name", ["flags.window.all", "flags.before.all", "context.window.officer_change"]
+)
+def test_a_v1_set_holding_a_count_of_flags_is_refused(name: str) -> None:
+    count = CountValue(name=name, count=0)
+    with pytest.raises(FactInvalid, match=REFUSED):
+        FactSet.model_validate_json(with_fact(f"count.{name}", count))

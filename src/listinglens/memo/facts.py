@@ -1,14 +1,22 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Final, Literal, get_args
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from listinglens.core.errors import FactInvalid
 from listinglens.memo import counts, rules
 from listinglens.memo.citations import CitationId, FactCitation, citation_id
 from listinglens.memo.fact_value import FactValue
+from listinglens.memo.facts_v2 import check_v2
 from listinglens.memo.ids import expected_id, slug
+from listinglens.memo.quotes import FlagQuote
 from listinglens.memo.values import (
     ConditionValue,
     CountValue,
@@ -26,7 +34,11 @@ from listinglens.tools.echo import TOOL_CONFIG
 # set holds every citation once under the hash of its canonical form and checks everything a
 # builder could get wrong. Nothing here depends on the day, the clock or the run: only citation
 # ids hash run-dependent content (a directory stamp), and no fact's id, kind, lead, order or value
-# does.
+# does. A memo-facts-v2 set (D88) also holds the company, its route and its red flags, and the
+# quote table of its flags, which no fact holds and the writer never sees.
+RESTING: Final = frozenset({"count", "route_question"})
+V1_REFUSED: Final = "memo-facts-v1 holds no v2 kind and no v2 field"
+FLAG_COUNTS: Final = ("flags.", "context.")  # the counts of a v2 set's red flags
 
 
 class Fact(BaseModel):
@@ -53,8 +65,8 @@ class Fact(BaseModel):
         derived = self.kind in rules.RULE_DERIVED
         if derived and not self.rests_on:
             raise FactInvalid(self.id, "a derived fact rests on nothing")
-        if not derived and self.kind != "count" and self.rests_on:
-            raise FactInvalid(self.id, "only a derived fact or a count rests on other facts")
+        if not derived and self.kind not in RESTING and self.rests_on:
+            raise FactInvalid(self.id, "only a derived fact, a count or a question rests on facts")
         expected = expected_id(self.value)
         if expected is not None and expected != self.id:
             raise FactInvalid(self.id, "the id is not built from the value")
@@ -64,9 +76,19 @@ class Fact(BaseModel):
 class FactSet(BaseModel):
     model_config = TOOL_CONFIG
 
-    format: Literal["memo-facts-v1"] = "memo-facts-v1"
+    format: Literal["memo-facts-v1", "memo-facts-v2"] = "memo-facts-v1"
     facts: Annotated[tuple[Fact, ...], Field(min_length=1)]
     citations: dict[CitationId, FactCitation]
+    quotes: dict[FactId, FlagQuote] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def _leave_out_an_empty_quote_table(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, object]:
+        """No quotes, no quote table, so a set with none is byte for byte what it was before
+        the table existed (D69's precedent)."""
+        data: dict[str, object] = handler(self)
+        return {key: item for key, item in data.items() if key != "quotes" or self.quotes}
 
     @model_validator(mode="after")
     def _the_set_holds_together(self) -> FactSet:
@@ -89,20 +111,24 @@ class FactSet(BaseModel):
         unused = sorted(set(self.citations) - {c for f in self.facts for c in f.citations})
         if unused:
             raise FactInvalid(unused[0], "a table citation that no fact cites")
+        if self.format == "memo-facts-v2":
+            check_v2(self.facts, self.quotes, self.citations)
         return self
 
     def _check_v1_shape(self) -> None:
-        """A memo-facts-v1 set holds v1's fifteen kinds only, no older mark and no count of one
-        kind of flag (D88), so what it stores is v1's shape, byte for byte."""
+        """A memo-facts-v1 set holds v1's fifteen kinds only, no older mark, no count of flags
+        and no quote (D88), so what it stores is v1's shape, byte for byte."""
+        if self.quotes:
+            raise FactInvalid(next(iter(self.quotes)), V1_REFUSED)
         v1_kinds = get_args(FactKind)[:V1_KINDS]
         for fact in self.facts:
             value = fact.value
             if (
                 fact.kind not in v1_kinds
                 or (isinstance(value, FigureValue) and value.older is not None)
-                or (isinstance(value, CountValue) and value.flag is not None)
+                or (isinstance(value, CountValue) and value.name.startswith(FLAG_COUNTS))
             ):
-                raise FactInvalid(fact.id, "memo-facts-v1 holds no v2 kind and no v2 field")
+                raise FactInvalid(fact.id, V1_REFUSED)
 
     def _check_tiers_of_rule_facts(self) -> None:
         standards = [

@@ -21,6 +21,8 @@ def test_the_table_of_populations_is_pinned() -> None:
         ("gaps", "coverage_record"),
         ("fiscal_years.with_figures", "coverage_record"),
         ("tier.*", "tier_rules"),
+        ("flags.*", "filing_list_record"),
+        ("context.*", "filing_list_record"),
     )
     assert {
         "filings.total_matching",

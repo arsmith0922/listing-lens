@@ -22,7 +22,7 @@ PINNED_FORMAT = "memo-facts-v1"
 PINNED_DIGEST = "bb43a098c9bcf03450040ce681f12ebc93db66bf9c87f490ec4efacd6a9b49ba"
 GOLDEN_BYTES = 57_364
 FAILURE = "a stored fact's shape changed: a decision must bump the format first"
-# The fields of v1's values and the models that only memo-facts-v2 may hold (D88).
+# The fields of v1's models and the models that only memo-facts-v2 may hold (D88).
 V2_ONLY: Final = (
     "FigureValue.older",
     "CountValue.flag",
@@ -38,6 +38,9 @@ V2_ONLY: Final = (
     "DeadlinesValue",
     "SearchValue",
     "AuditorNoteValue",
+    "FactSet.quotes",
+    "TextQuote",
+    "PassageQuote",
 )
 
 
@@ -81,7 +84,7 @@ def test_each_v2_only_name_is_a_model_or_a_field_the_policy_test_holds() -> None
     for name in V2_ONLY:
         model, _, field = name.partition(".")
         assert model in FIELD_SETS and (not field or field in FIELD_SETS[model]), name
-    assert len(set(V2_ONLY)) == len(V2_ONLY) == 14
+    assert len(set(V2_ONLY)) == len(V2_ONLY) == 17
 
 
 def test_each_input_of_the_pin_changes_the_digest_when_it_changes() -> None:

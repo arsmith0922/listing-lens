@@ -13,7 +13,7 @@ from typing import Literal, get_args, get_origin
 
 from pydantic import BaseModel, create_model
 
-from listinglens.memo import citations, facts, values, values_v2, vocab
+from listinglens.memo import citations, facts, quotes, values, values_v2, vocab
 from listinglens.tools.models_financials import PeriodView
 from listinglens.tools.models_rule import WindowView
 from listinglens.tools.models_source import DirectoryCitationView
@@ -34,7 +34,7 @@ FIELD_SETS: dict[str, tuple[str, ...]] = {
         "type", "symbol", "market_category", "tier", "financial_status", "status", "etf",
     ),
     "Fact": ("id", "kind", "lead", "order", "value", "citations", "rests_on"),
-    "FactSet": ("format", "facts", "citations"),
+    "FactSet": ("format", "facts", "citations", "quotes"),
     "FigureValue": (
         "type", "concept", "amount", "unit", "period", "translation", "twins", "basis",
         "disagreements", "older",
@@ -99,6 +99,15 @@ FIELD_SETS: dict[str, tuple[str, ...]] = {
         "type", "search", "status", "matched", "read", "after_decision", "limit_reached",
         "not_in_record", "truncated", "unavailable", "mentions", "kinds_not_looked_for",
     ),
+    # The quote table's two models (D88, ruling 1).
+    "PassageQuote": (
+        "kind", "cik", "accession_no", "document_name", "section_label", "anchor_text",
+        "byte_start", "byte_end", "char_start", "char_end",
+    ),
+    "TextQuote": (
+        "kind", "cik", "accession_no", "document_name", "section_label", "anchor_text",
+        "char_start", "char_end",
+    ),
 }  # fmt: skip
 
 # Whole tokens of a name, split at underscores, hyphens, dots and capitals. Token-exact, so
@@ -133,7 +142,7 @@ def memo_models() -> dict[str, type[BaseModel]]:
     found: dict[str, type[BaseModel]] = {
         cls.__name__: cls for cls in (PeriodView, WindowView, DirectoryCitationView)
     }
-    for module in (values, values_v2, citations, facts):
+    for module in (values, values_v2, citations, facts, quotes):
         for name, member in inspect.getmembers(module, inspect.isclass):
             if (
                 issubclass(member, BaseModel)

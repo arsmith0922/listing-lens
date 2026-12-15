@@ -4,10 +4,11 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Final, Literal, get_args
 
 from listinglens.core.errors import FactInvalid
-from listinglens.memo import vocab
+from listinglens.memo import vocab, vocab_v2
 from listinglens.memo.citations import FactCitation, SecRecordCite
 from listinglens.memo.ids import slug
 from listinglens.memo.values import ConditionValue, FilingValue, FindingValue, NotMeasuredValue
+from listinglens.memo.values_v2 import FlagValue
 
 if TYPE_CHECKING:
     from listinglens.memo.facts import Fact
@@ -17,7 +18,10 @@ if TYPE_CHECKING:
 # without a citation. "filings" are the filing facts of the window, "filing_list_record" is the
 # submissions record's list of filings, "coverage_record" is the companyfacts record, and
 # "tier_rules" are the finding and not_measured facts of the tier (always present when a tier has
-# rules in force). Counts of the tier take the tier's rule citations whatever they count.
+# rules in force). Counts of the tier take the tier's rule citations whatever they count. The
+# counts of flags (D88) count the flag facts of the window. The tool's own numbers (the flags
+# before the window, those it omitted, and the context entries) count no fact, and they and every
+# zero count of flags cite the submissions record's list of filings, the record the tool read.
 Population = Literal["filings", "filing_list_record", "coverage_record", "tier_rules"]
 COUNT_POPULATIONS: Final[tuple[tuple[str, Population], ...]] = (
     ("filings.returned", "filings"),
@@ -28,10 +32,22 @@ COUNT_POPULATIONS: Final[tuple[tuple[str, Population], ...]] = (
     ("gaps", "coverage_record"),
     ("fiscal_years.with_figures", "coverage_record"),
     ("tier.*", "tier_rules"),
+    ("flags.*", "filing_list_record"),
+    ("context.*", "filing_list_record"),
 )
 # Counts that restate a number the tool gave or a label, so they count no fact.
 NOT_COUNTED_BY_FACTS: Final = frozenset(
     {"filings.total_matching", "filings.omitted", "fiscal_years.with_figures"}
+)
+# The numbers list_red_flags gives that the memo restates (D88): the flags before the window by
+# severity and those it omitted, and the context entries in and before the window by kind.
+TOOL_NUMBERS: Final = frozenset(
+    {f"flags.before.{part}" for part in ("all", "high", "medium", "omitted")}
+    | {
+        f"context.{when}.{kind}"
+        for when in ("window", "before")
+        for kind in get_args(vocab_v2.ContextKind)
+    }
 )
 
 
@@ -45,7 +61,10 @@ def population_of(name: str) -> Population:
 def counted_by_facts(name: str) -> bool:
     """True when the count is the number of facts it rests on, false when it rests on none."""
     population_of(name)
-    return name not in NOT_COUNTED_BY_FACTS
+    tools_own = name.startswith(("flags.", "context.")) and not name.startswith("flags.window.")
+    if tools_own and name not in TOOL_NUMBERS:
+        raise FactInvalid(f"count.{name}", "a count the flags tool does not give")
+    return name not in NOT_COUNTED_BY_FACTS and name not in TOOL_NUMBERS
 
 
 def count_citations(
@@ -86,6 +105,24 @@ def _tier_member(name: str, rest: str) -> Callable[[Fact], bool]:
     raise FactInvalid(f"count.{name}", "a tier count that counts nothing defined")
 
 
+def _window_member(name: str) -> Callable[[Fact], bool]:
+    """flags.window.all, .high, .medium or .kind.<kind>: the flag facts of the window, all of
+    them, of one severity or of one kind."""
+    rest = name.removeprefix("flags.window.")
+    kind = rest.removeprefix("kind.")
+    if rest == "all":
+        return lambda f: isinstance(f.value, FlagValue) and f.value.window == "in"
+    if rest in get_args(vocab_v2.Severity):
+        return lambda f: (
+            isinstance(f.value, FlagValue) and f.value.window == "in" and f.value.severity == rest
+        )
+    if rest.startswith("kind.") and kind in get_args(vocab_v2.FlagKind):
+        return lambda f: (
+            isinstance(f.value, FlagValue) and f.value.window == "in" and f.value.flag == kind
+        )
+    raise FactInvalid(f"count.{name}", "a flag count that counts nothing defined")
+
+
 def members_of(name: str) -> Callable[[Fact], bool]:
     """Whether a fact may be counted by this count: it must belong to the count's population. A
     tier count counts the rule facts of its tier, or, for the standards, the standard-level
@@ -102,6 +139,8 @@ def members_of(name: str) -> Callable[[Fact], bool]:
         return lambda f: isinstance(f.value, FilingValue) and slug(f.value.form_type) == form
     if population == "tier_rules":
         return _tier_member(name, name.split(".", 2)[2])
+    if name.startswith("flags.window."):
+        return _window_member(name)
     return lambda f: False  # a count of a tool's number or a label counts no fact
 
 

@@ -47,6 +47,7 @@ from listinglens.core.errors.llm import (
 )
 from listinglens.core.errors.margin import MarginConfigError, MarginError
 from listinglens.core.errors.memo import (
+    DaysDiffer,
     FactInvalid,
     IdCollision,
     IdentityRefused,
@@ -74,6 +75,7 @@ __all__ = [
     "CompanyFactsNotFound",
     "CompanyNotFound",
     "ConceptNotFound",
+    "DaysDiffer",
     "ExtractionError",
     "FactInvalid",
     "FilingNotFound",
