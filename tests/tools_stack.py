@@ -44,8 +44,9 @@ GE_OVERFLOW = ("CIK0000040545-submissions-001.json", "CIK0000040545-submissions-
 # Credit Suisse AG lists 22 overflow pages, each recorded trimmed to 40 rows (D50): list_filings
 # reads every one of them on every call.
 CS_OVERFLOW = tuple(f"CIK0001053092-submissions-{n:03d}.json" for n in range(1, 23))
-# The four route examples (D77): submissions only (no companyfacts), so they stay out of CIKS and
-# every test parametrized over the seven is untouched. Coinbase lists one overflow page.
+# The route examples (D77): they stay out of CIKS, so every test parametrized over the seven is
+# untouched. Coinbase lists one overflow page. Coinbase and Lotus also serve their companyfacts
+# (D88), recorded whole, so extract_financials and check_standards work for them.
 ROUTE_CIKS = {
     "lcaa": 1841024,
     "lotus": 1962746,
@@ -54,6 +55,7 @@ ROUTE_CIKS = {
     "lucid": 1811210,  # D79: a SPAC that survived its merger; one page, no overflow
 }
 COINBASE_OVERFLOW = ("CIK0001679788-submissions-001.json",)
+ROUTE_FACTS = ("coinbase", "lotus")
 # The three filings whose index and SEC header Austin recorded (D78, D79): Lotus's first 425
 # and its F-4, and Lucid's IPO S-1, each under the CIK of the record that lists it. They are
 # recorded routes like the rest, so classify_pathway's lookups (D80) find them.
@@ -100,6 +102,8 @@ def recorded_routes() -> dict[str, Route]:
         routes[submissions_overflow_url(cs, name)] = _bytes(name)
     for stem, number in ROUTE_CIKS.items():
         routes[submissions_url(Cik.parse(number))] = _bytes(f"submissions_{stem}.json")
+    for stem in ROUTE_FACTS:
+        routes[company_facts_url(Cik.parse(ROUTE_CIKS[stem]))] = _bytes(f"companyfacts_{stem}.json")
     coinbase = Cik.parse(ROUTE_CIKS["coinbase"])
     for name in COINBASE_OVERFLOW:
         routes[submissions_overflow_url(coinbase, name)] = _bytes(name)

@@ -2947,5 +2947,17 @@
     "sha256": "33bde477241dfcbf5779e6dc4da840e3736cc2f2219dd9757c0c2ec489ee7a61",
     "trimmed": true,
     "url": "https://www.sec.gov/Archives/edgar/data/1841024/000110465922038845/lcaau-20211231x10k.htm"
+  },
+  {
+    "fetched_at": "2026-12-15T04:51:42.075913+00:00",
+    "file": "companyfacts_coinbase.json",
+    "sha256": "0206e8a8e19418d06a025c32266b284709920daf85bfece27f6e83734856a182",
+    "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001679788.json"
+  },
+  {
+    "fetched_at": "2026-12-15T04:51:42.077914+00:00",
+    "file": "companyfacts_lotus.json",
+    "sha256": "56f8883e5d151115787d4b73e17b7de5bb3febe71dada2192fd748745f474a1a",
+    "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001962746.json"
   }
 ]
