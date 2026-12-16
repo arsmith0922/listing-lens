@@ -10,7 +10,7 @@ from typing import get_args
 
 from listinglens.memo.build import build_fact_set
 from listinglens.memo.checker import CheckFinding, check_narrative
-from listinglens.memo.checker_rules import MESSAGES, RULE_ORDER, CheckRule
+from listinglens.memo.checker_rules import MESSAGES, RULE_ORDER, AnyRule, CheckRule
 from listinglens.memo.narrative import Narrative
 from listinglens.memo.view import NOT_MEASURED_SHOWN, WriterView, build_writer_view
 from tests.memo_drafts import EQUITY, aixi_view, fact, with_claim
@@ -34,7 +34,7 @@ STANDARD = next(
 FORM_COUNT = "count.filings.form.6-k"
 
 
-def rules_of(section: str, text: str, *refs: str) -> list[CheckRule]:
+def rules_of(section: str, text: str, *refs: str) -> list[AnyRule]:
     draft: Narrative = with_claim(section, fact(text, *refs))
     return [finding.rule for finding in check_narrative(draft, VIEW)]
 

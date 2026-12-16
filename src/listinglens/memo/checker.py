@@ -5,16 +5,11 @@ from typing import Final
 from pydantic import BaseModel, ValidationError
 
 from listinglens.memo import rules_text
-from listinglens.memo.checker_rules import MESSAGES, RULE_ORDER, CheckRule
-from listinglens.memo.narrative import (
-    SECTION_KINDS,
-    SECTIONS,
-    Claim,
-    Narrative,
-    primary_section,
-    sections_of_count,
-)
-from listinglens.memo.placeholders import FIELDS, parse_text
+from listinglens.memo.checker_rules import AnyRule, CheckRule, message_of
+from listinglens.memo.layouts import Layout, layout_of
+from listinglens.memo.narrative import Claim, Narrative
+from listinglens.memo.narrative_v2 import NarrativeV2
+from listinglens.memo.placeholders import ParsedText, parse_text
 from listinglens.memo.view import WriterView
 from listinglens.tools.echo import TOOL_CONFIG
 
@@ -23,20 +18,22 @@ from listinglens.tools.echo import TOOL_CONFIG
 # names a rule, a section and a claim and carries one fixed message per rule; no finding, message
 # or line ever contains any of the draft, so a rejected draft can go back to the writer, and into
 # a log, without carrying its text. The one id a finding may carry is a primary fact's, which
-# comes from the view and not from the draft.
+# comes from the view and not from the draft. The rules, the sections and the fields are those of
+# the draft's own layout (D88): a v1 draft is checked by v1's 24 rules exactly as before, and a v2
+# draft by 26, the older-figure rule and the accusation rule beyond v1's.
 
 
 class CheckFinding(BaseModel):
     model_config = TOOL_CONFIG
 
-    rule: CheckRule
+    rule: AnyRule
     section: str | None
     claim_index: int | None
     fact_id: str | None = None  # only for primary_fact_unreferenced, and from the view
 
     @property
     def message(self) -> str:
-        return MESSAGES[self.rule]
+        return message_of(self.rule)
 
     def line(self) -> str:
         """The finding as one fixed line for the writer: where it is, and what is wrong."""
@@ -57,14 +54,27 @@ def _is_plain(text: str) -> bool:
     )
 
 
-def _belongs(section: str, fact_id: str, kind: str) -> bool:
+def _belongs(section: str, fact_id: str, kind: str, layout: Layout) -> bool:
     if kind == "count":
-        return section in sections_of_count(fact_id.removeprefix("count."))
-    return kind in SECTION_KINDS[section]
+        return section in layout.sections_of_count(fact_id.removeprefix("count."))
+    return kind in layout.section_kinds[section]
 
 
-def _claim_rules(claim: Claim, section: str, view: WriterView) -> set[CheckRule]:
-    fired: set[CheckRule] = set()
+def _older_without_period(parsed: ParsedText, view: WriterView) -> bool:
+    """A claim places the amount of a figure the writer was shown as older, and not that same
+    figure's period."""
+    placed = {(placeholder.fact_id, placeholder.field) for placeholder in parsed.placeholders}
+    return any(
+        field == "amount"
+        and view.kinds.get(fact_id) == "figure"
+        and "older" in view.carried.get(fact_id, ())
+        and (fact_id, "period") not in placed
+        for fact_id, field in placed
+    )
+
+
+def _claim_rules(claim: Claim, section: str, view: WriterView, layout: Layout) -> set[AnyRule]:
+    fired: set[AnyRule] = set()
     parsed = parse_text(claim.text)
     known = view.kinds
     if any(ref not in known for ref in (*claim.refs, *claim.basis)):
@@ -76,10 +86,12 @@ def _claim_rules(claim: Claim, section: str, view: WriterView) -> set[CheckRule]
             continue
         if placeholder.fact_id not in claim.refs:
             fired.add("placeholder_not_in_refs")
-        if placeholder.field not in FIELDS.get(kind, ()):
+        if placeholder.field not in layout.fields.get(kind, ()):
             fired.add("field_not_allowed")
         elif placeholder.field not in view.carried.get(placeholder.fact_id, ()):
             fired.add("field_not_carried")
+    if _older_without_period(parsed, view):
+        fired.add("older_figure_without_period")
     if parsed.malformed:
         fired.add("malformed_placeholder")
     if rules_text.has_number(parsed.prose):
@@ -96,34 +108,38 @@ def _claim_rules(claim: Claim, section: str, view: WriterView) -> set[CheckRule]
         fired.add("recommendation_phrase")
     if rules_text.prediction_in(parsed.prose):
         fired.add("prediction_phrase")
+    if layout.accusations and rules_text.phrases_in(parsed.prose, layout.accusations):
+        fired.add("accusation_phrase")
     if not _is_plain(claim.text):
         fired.add("text_not_plain")
-    if any(ref in known and not _belongs(section, ref, known[ref]) for ref in claim.refs):
+    if any(ref in known and not _belongs(section, ref, known[ref], layout) for ref in claim.refs):
         fired.add("ref_not_for_section")
     return fired
 
 
-def check_narrative(narrative: Narrative, view: WriterView) -> tuple[CheckFinding, ...]:
-    """Every finding for a draft, claim by claim in reading order and the rules of a claim in the
-    fixed order, then the facts no claim references. Empty means the draft passes."""
+def check_narrative(
+    narrative: Narrative | NarrativeV2, view: WriterView
+) -> tuple[CheckFinding, ...]:
+    """Every finding for a draft under its own layout, claim by claim in reading order and the
+    rules of a claim in the layout's order, then the facts no claim references. Empty means the
+    draft passes."""
+    layout = layout_of(narrative)
     findings: list[CheckFinding] = []
     referenced: set[str] = set()
     for section, index, claim in narrative.claims():
         referenced.update(claim.refs)
-        fired = _claim_rules(claim, section, view)
+        fired = _claim_rules(claim, section, view, layout)
         findings += [
             CheckFinding(rule=rule, section=section, claim_index=index)
-            for rule in RULE_ORDER
+            for rule in layout.rules
             if rule in fired
         ]
     for fact_id in view.primary:
         if fact_id not in referenced:
-            kind = view.kinds[fact_id]
-            name = fact_id.removeprefix("count.") if kind == "count" else None
             findings.append(
                 CheckFinding(
                     rule="primary_fact_unreferenced",
-                    section=primary_section(kind, name),
+                    section=layout.primary_section(view.kinds[fact_id], fact_id),
                     claim_index=None,
                     fact_id=fact_id,
                 )
@@ -156,18 +172,19 @@ def _rule_of(error_type: str, field: str, message: str) -> CheckRule:
     return _BY_TYPE.get((error_type, field), "shape")
 
 
-def findings_from_validation(error: ValidationError) -> tuple[CheckFinding, ...]:
+def findings_from_validation(error: ValidationError, *, layout: Layout) -> tuple[CheckFinding, ...]:
     """The limits and the shape of the model, as findings: where a draft that would not even
-    build as a Narrative went wrong, by the section and claim of each error and a fixed rule.
+    build as its layout's narrative went wrong, by the section and claim of each error and a fixed
+    rule. The layout is the caller's, with no default, since a failed draft has no model (D88).
     Nothing of the input (a value, a message of the error) is kept."""
     found: dict[tuple[CheckRule, str | None, int | None], None] = {}
     for item in error.errors():
         loc = item["loc"]
-        section = str(loc[0]) if loc and loc[0] in SECTIONS else None
+        section = str(loc[0]) if loc and loc[0] in layout.sections else None
         index = loc[2] if len(loc) > 2 and loc[1] == "claims" and isinstance(loc[2], int) else None
         names = [part for part in loc if isinstance(part, str)]
         message = str(item.get("ctx", {}).get("error", ""))
         rule = _rule_of(item["type"], names[-1] if names else "", message)
         found[(rule, section, index)] = None
-    ordered = sorted(found, key=lambda key: RULE_ORDER.index(key[0]))
+    ordered = sorted(found, key=lambda key: layout.rules.index(key[0]))
     return tuple(CheckFinding(rule=r, section=s, claim_index=i) for r, s, i in ordered)

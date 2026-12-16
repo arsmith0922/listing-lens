@@ -1,7 +1,7 @@
 """The quote table of a memo-facts-v2 set (D88, ruling 1, commit 3c): each entry is its flag's tool
 quote copied by model_dump, byte for byte, curly quotation marks, tabs and edge spaces included,
-and no quote of any of the seven results reaches the writer's view or a fact's value (the leak
-test, D53 and D66)."""
+and no quote of any of the seven results reaches the writer's view, its v2 user turn or a fact's
+value (the leak test, D53 and D66, rerun on the v2 user turn in commit 4)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import pytest
 from listinglens.memo.build import build_fact_set_v2
 from listinglens.memo.facts import FactSet
 from listinglens.memo.ids import flag_id
+from listinglens.memo.prompt_v2 import user_turn_v2
 from listinglens.memo.results import parse_tool_result
 from listinglens.memo.values_v2 import FlagValue
 from listinglens.memo.view import build_writer_view
@@ -81,13 +82,16 @@ def test_no_quote_of_the_seven_results_reaches_the_writer_or_a_fact(label: str) 
     found = [text for text in texts_v2()[label].values() for text in anchors(json.loads(text))]
     fact_set = built(label)
     view = build_writer_view(fact_set).text
+    turn = user_turn_v2(build_writer_view(fact_set))
     plain = "\n".join(json.dumps(json.loads(row), ensure_ascii=False) for row in view.splitlines())
     values = [
         json.dumps(fact.value.model_dump(mode="json"), ensure_ascii=False)
         for fact in fact_set.facts
     ]
     hits = [
-        text for text in found if text in view or text in plain or any(text in v for v in values)
+        text
+        for text in found
+        if text in view or text in turn or text in plain or any(text in v for v in values)
     ]
     assert hits == []
 

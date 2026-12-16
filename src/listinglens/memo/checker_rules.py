@@ -83,3 +83,52 @@ MESSAGES: Final[dict[CheckRule, str]] = {
     "draft_too_long": "The draft is too long.",
     "shape": "The draft does not have the required shape.",
 }
+
+# The two rules of a v2 draft (D88), apart from v1's so that v1's table, order and messages stay
+# exactly as they are: the older-figure rule reads with the placeholder rules (ruling 1 of commit
+# 4), and the accusation rule follows the prediction rule (ruling 9). A v1 layout never has either.
+CheckRuleV2 = Literal["older_figure_without_period", "accusation_phrase"]
+AnyRule = CheckRule | CheckRuleV2
+RULE_ORDER_V2: Final[tuple[AnyRule, ...]] = (
+    "unresolved_reference",
+    "unresolved_placeholder",
+    "placeholder_not_in_refs",
+    "field_not_allowed",
+    "field_not_carried",
+    "older_figure_without_period",
+    "malformed_placeholder",
+    "digit_in_text",
+    "quantity_word",
+    "claim_without_reference",
+    "inference_without_basis",
+    "fact_with_basis",
+    "recommendation_phrase",
+    "prediction_phrase",
+    "accusation_phrase",
+    "text_not_plain",
+    "ref_not_for_section",
+    "primary_fact_unreferenced",
+    "text_too_long",
+    "text_empty",
+    "too_many_placeholders",
+    "too_many_refs",
+    "too_many_basis",
+    "too_many_claims",
+    "draft_too_long",
+    "shape",
+)
+MESSAGES_V2: Final[dict[CheckRuleV2, str]] = {
+    "older_figure_without_period": (
+        "A claim places an older figure's amount without its period. Place its period too."
+    ),
+    "accusation_phrase": (
+        "The text accuses someone of wrongdoing. Describe what the filings report."
+    ),
+}
+
+
+def message_of(rule: AnyRule) -> str:
+    """The one fixed message of a rule of either table."""
+    if rule == "older_figure_without_period" or rule == "accusation_phrase":
+        return MESSAGES_V2[rule]
+    return MESSAGES[rule]

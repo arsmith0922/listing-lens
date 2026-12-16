@@ -17,6 +17,7 @@ from listinglens.llm.models import (
 )
 from listinglens.llm.projector import project_model
 from listinglens.memo.checker import CheckFinding, check_narrative, findings_from_validation
+from listinglens.memo.layouts import V1
 from listinglens.memo.narrative import Narrative
 from listinglens.memo.prompt import SYSTEM_PROMPT, retry_turn, user_turn
 from listinglens.memo.view import WriterView
@@ -100,7 +101,7 @@ def parse_draft(text: str, view: WriterView) -> tuple[Narrative | None, tuple[Ch
     try:
         narrative = Narrative.model_validate_json(text)
     except ValidationError as error:
-        return None, findings_from_validation(error)
+        return None, findings_from_validation(error, layout=V1)
     return narrative, check_narrative(narrative, view)
 
 

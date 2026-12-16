@@ -17,7 +17,8 @@ LOCALE = ("locale", "calendar")
 
 def render_files() -> list[tuple[str, str]]:
     root = _repo_root()
-    names = ["statements"] + [p.stem for p in (root / "src/listinglens/memo").glob("render_*.py")]
+    statements = ["statements", "statements_v2"]
+    names = statements + [p.stem for p in (root / "src/listinglens/memo").glob("render_*.py")]
     found = [
         (
             _rel(root / "src/listinglens/memo" / f"{name}.py", root),
@@ -25,7 +26,7 @@ def render_files() -> list[tuple[str, str]]:
         )
         for name in sorted(names)
     ]
-    assert len(found) == 11, [n for n, _ in found]
+    assert len(found) == 12, [n for n, _ in found]
     return found
 
 

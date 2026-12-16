@@ -25,6 +25,67 @@ FIELDS: Final[dict[str, tuple[str, ...]]] = {
     "verdict": ("verdict",),
     "count": ("count", "form_type"),
 }
+# The fields of a v2 draft (D88, ruling 16), in the order the v2 prompt lists them: v1's, the flag
+# of a count of one kind of flag, and the twelve v2 kinds. A field the writer reads only to choose
+# its words (a flag's window and letter, the deadlines' side, a search's after_decision and
+# truncated, as_of, the route's settlement, the auditor note's facts) is never a placeholder field.
+FIELDS_V2: Final[dict[str, tuple[str, ...]]] = {
+    "company": ("text",),
+    "incorporation": ("place", "code"),
+    "business_address": ("city", "place", "code"),
+    "filer_forms": ("files_as", "form_type", "filed"),
+    "filer_category": ("category",),
+    "route": (
+        "outcome",
+        "route",
+        "candidates",
+        "reason",
+        "settled_by",
+        "phrase",
+        "stage",
+        "stage_on",
+        "counterparty_cik",
+    ),
+    "route_question": ("asked", "relation"),
+    "lookup": ("lookup", "error"),
+    "flag_window": ("first_day", "last_day"),
+    "flag": (
+        "flag",
+        "severity",
+        "on",
+        "form_type",
+        "filed",
+        "period",
+        "report_filed",
+        "detail",
+        "item",
+    ),
+    "deadlines": ("status", "years_checked", "stopped_by"),
+    "search": (
+        "search",
+        "status",
+        "matched",
+        "read",
+        "limit_reached",
+        "not_in_record",
+        "unavailable",
+        "mentions",
+        "kinds_not_looked_for",
+    ),
+    "auditor_note": ("covers",),
+    "filing": ("form_type", "filed", "report_date"),
+    "fiscal_year": ("end",),
+    "data_status": ("status",),
+    "figure": ("amount", "unit", "period"),
+    "gap": ("concept", "reason"),
+    "nasdaq_status": ("symbol", "market_category", "financial_status", "status", "tier"),
+    "finding": ("measured", "threshold", "headroom", "state", "rule_section", "unit"),
+    "not_measured": ("rule_section", "primary"),
+    "condition_status": ("standard_name", "value"),
+    "reported_financials": ("signal",),
+    "verdict": ("verdict",),
+    "count": ("count", "form_type", "flag"),
+}
 
 
 class Placeholder(NamedTuple):

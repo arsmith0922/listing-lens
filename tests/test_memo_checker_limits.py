@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from listinglens.memo.checker import CheckFinding, findings_from_validation
 from listinglens.memo.checker_rules import MESSAGES
+from listinglens.memo.layouts import V1
 from listinglens.memo.narrative import Narrative
 from tests.memo_drafts import passing_draft
 
@@ -33,7 +34,7 @@ def broken(
 
 
 def got(error: ValidationError) -> list[tuple[str, str | None, int | None]]:
-    return [(f.rule, f.section, f.claim_index) for f in findings_from_validation(error)]
+    return [(f.rule, f.section, f.claim_index) for f in findings_from_validation(error, layout=V1)]
 
 
 def test_the_base_draft_is_valid() -> None:
@@ -123,7 +124,7 @@ def test_several_errors_are_each_reported_once_in_the_fixed_rule_order() -> None
 def test_nothing_of_the_input_is_in_a_finding_from_a_validation_error() -> None:
     canary = "canaryxq"
     error = broken({"text": canary + " " + "x" * 401, "refs": (canary + " bad",)})
-    findings = findings_from_validation(error)
+    findings = findings_from_validation(error, layout=V1)
     assert findings
     shown = repr(findings) + " ".join(f.line() + f.message + f.model_dump_json() for f in findings)
     assert canary not in shown
@@ -148,6 +149,6 @@ def test_a_value_error_with_words_the_checker_does_not_know_is_shape_and_never_e
             }
         ],
     )
-    findings = findings_from_validation(error)
+    findings = findings_from_validation(error, layout=V1)
     assert [(f.rule, f.section, f.claim_index) for f in findings] == [("shape", "findings", 0)]
     assert "canaryxq" not in repr(findings)

@@ -133,6 +133,7 @@ def duplicated_call(record: MemoRecord) -> MemoRecord:
 # Each scenario: the check that must refuse it and how to make the misuse from a good record.
 ONE: dict[str, tuple[str, Change]] = {
     "another format": ("format", lambda r: r.model_copy(update={"format": "memo-record-v2"})),
+    "an unknown format": ("format", lambda r: r.model_copy(update={"format": "memo-record-v3"})),
     "an empty format": ("format", lambda r: r.model_copy(update={"format": ""})),
     "a naive time": (
         "created_at",

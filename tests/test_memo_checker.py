@@ -9,7 +9,7 @@ from collections.abc import Callable
 import pytest
 
 from listinglens.memo.checker import check_narrative
-from listinglens.memo.checker_rules import CheckRule
+from listinglens.memo.checker_rules import AnyRule, CheckRule
 from listinglens.memo.narrative import Claim, Narrative
 from tests.memo_drafts import (
     BREACHED,
@@ -29,7 +29,7 @@ VIEW = aixi_view()
 ARABIC_INDIC = chr(0x0661) + chr(0x0662)
 
 
-def rules_of(draft: Narrative) -> list[CheckRule]:
+def rules_of(draft: Narrative) -> list[AnyRule]:
     return [finding.rule for finding in check_narrative(draft, VIEW)]
 
 
