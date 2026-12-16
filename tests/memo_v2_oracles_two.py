@@ -1,0 +1,197 @@
+"""The hand oracles of the memo-facts-v2 sets (D88, commit 3c) of Trans American, Credit Suisse
+and Luckin at 2026-10-31, in the shape memo_v2_oracles_one.py gives: literal values read from
+the seven recorded results by hand rules, never recomputed by the code under test."""
+
+from __future__ import annotations
+
+from tests.memo_v2_oracles_one import Oracle
+
+TRANS_AMERICAN = Oracle(
+    company={
+        "issuer.incorporation": ("CO", "CO", "record_as_served"),
+        "issuer.business_address": ("DALLAS", "TX", "TX", "record_as_served"),
+        "issuer.filer_forms": ("domestic_forms", "8-K", "2026-07-17", "cutoff"),
+        "issuer.filer_category.emerging-growth-company": (
+            "Emerging growth company",
+            "record_as_served",
+        ),
+    },
+    route=(
+        "candidates",
+        None,
+        ("traditional_ipo", "direct_listing"),
+        "offering_forms_alike",
+        "read",
+        None,
+        None,
+        "effective",
+        "2024-02-14",
+        None,
+    ),
+    question=("traditional_ipo", "among_candidates"),
+    route_cites=("0001683168-24-000829", "9999999995-24-000452"),
+    flags=(
+        ("flag.non_reliance.2026-07-17.0001683168-26-005614", "in", "high"),
+        ("flag.missed_annual_report.2026-04-29.0001683168-25-005173", "in", "high"),
+        ("flag.going_concern_doubt.2025-07-17.0001683168-25-005173", "in", "high"),
+        ("flag.missed_annual_report.2025-04-29.0001683168-24-004606", "in", "high"),
+        ("flag.going_concern_doubt.2024-07-02.0001683168-24-004606", "in", "high"),
+        ("flag.late_filing_notice.2026-05-15.0001683168-26-004028", "in", "medium"),
+        ("flag.late_filing_notice.2026-03-31.0001683168-26-002509", "in", "medium"),
+        ("flag.late_filing_notice.2025-11-14.0001683168-25-008417", "in", "medium"),
+        ("flag.late_filing_notice.2025-08-14.0001683168-25-006133", "in", "medium"),
+        ("flag.auditor_change.2025-07-02.0001683168-25-004880", "in", "medium"),
+        ("flag.late_filing_notice.2025-05-15.0001683168-25-003653", "in", "medium"),
+        ("flag.late_filing_notice.2025-03-31.0001683168-25-002074", "in", "medium"),
+        ("flag.late_filing_notice.2024-11-14.0001683168-24-008048", "in", "medium"),
+        ("flag.obligation_triggered.2024-10-11.0001683168-24-007110", "in", "medium"),
+        ("flag.late_filing_notice.2024-08-14.0001683168-24-005642", "in", "medium"),
+        ("flag.late_filing_notice.2024-04-01.0001683168-24-001987", "in", "medium"),
+    ),
+    quotes=(
+        "flag.going_concern_doubt.2024-07-02.0001683168-24-004606",
+        "flag.going_concern_doubt.2025-07-17.0001683168-25-005173",
+    ),
+    counts={
+        "flags.window.all": 16,
+        "flags.window.high": 5,
+        "flags.window.medium": 11,
+        "flags.window.kind.non_reliance": 1,
+        "flags.window.kind.missed_annual_report": 2,
+        "flags.window.kind.going_concern_doubt": 2,
+        "flags.window.kind.late_filing_notice": 9,
+        "flags.window.kind.auditor_change": 1,
+        "flags.window.kind.obligation_triggered": 1,
+        "flags.before.all": 0,
+        "flags.before.high": 0,
+        "flags.before.medium": 0,
+        "flags.before.omitted": 0,
+    },
+    context=(2, 2, 3, 4, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0),
+    deadlines=("computed", "domestic_forms", 2, None),
+    stop=None,
+    searches={
+        "notice": ("not_needed", 0, 0, None, 0, 0, False, 0, 0, ()),
+        "auditor": ("not_needed", 0, 0, 0, 0, 0, False, 0, 0, ()),
+        "going_concern": ("read", 2, 2, 0, 0, 0, False, 0, 0, ()),
+    },
+    note=False,
+    primary=(4, 2, 9),
+)
+
+
+CREDIT_SUISSE = Oracle(
+    company={
+        "issuer.incorporation": ("V8", "Switzerland", "record_as_served"),
+        "issuer.business_address": ("ZURICH", "V8", "Switzerland", "record_as_served"),
+        "issuer.filer_forms": ("foreign_issuer_forms", "6-K", "2024-05-30", "cutoff"),
+        "issuer.filer_category.non-accelerated-filer": (
+            "Non-accelerated filer",
+            "record_as_served",
+        ),
+    },
+    route=(
+        "not_established",
+        None,
+        (),
+        None,
+        "not_needed",
+        None,
+        None,
+        "listed",
+        "2013-11-29",
+        None,
+    ),
+    question=("traditional_ipo", "not_established"),
+    route_cites=("0000950103-13-006942", "9999999997-13-017297"),
+    flags=(
+        ("flag.missed_annual_report.2025-05-29.0001370368-24-000013", "in", "high"),
+        ("flag.missed_annual_report.2022-05-29.0001370368-16-000114", "before", "high"),
+        ("flag.missed_annual_report.2021-05-29.0001370368-16-000114", "before", "high"),
+        ("flag.missed_annual_report.2020-07-13.0001370368-16-000114", "before", "high"),
+        ("flag.missed_annual_report.2019-05-29.0001370368-16-000114", "before", "high"),
+        ("flag.missed_annual_report.2018-05-29.0001370368-16-000114", "before", "high"),
+        ("flag.missed_annual_report.2017-05-29.0001370368-16-000114", "before", "high"),
+    ),
+    quotes=(),
+    counts={
+        "flags.window.all": 1,
+        "flags.window.high": 1,
+        "flags.window.medium": 0,
+        "flags.window.kind.missed_annual_report": 1,
+        "flags.before.all": 6,
+        "flags.before.high": 6,
+        "flags.before.medium": 0,
+        "flags.before.omitted": 0,
+    },
+    context=(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 6, 0, 0, 0, 0),
+    deadlines=("computed", "foreign_issuer_forms", 9, "record_silent"),
+    stop="0001610520-24-000119",
+    searches={
+        "notice": ("read", 0, 0, None, 0, 0, False, 0, 0, ()),
+        "auditor": ("read", 0, 0, 0, 0, 0, False, 0, 0, ()),
+        "going_concern": ("read", 2, 2, 0, 0, 10, False, 0, 2, ()),
+    },
+    note=False,
+    primary=(4, 1, 3),
+)
+
+
+LUCKIN = Oracle(
+    company={
+        "issuer.incorporation": ("E9", "Cayman Islands", "record_as_served"),
+        "issuer.business_address": ("XIAMEN, FUJIAN", "F4", "China", "record_as_served"),
+        "issuer.filer_forms": ("foreign_issuer_forms", "6-K", "2026-09-01", "cutoff"),
+        "issuer.filer_category.large-accelerated-filer": (
+            "Large accelerated filer",
+            "record_as_served",
+        ),
+    },
+    route=(
+        "route",
+        "traditional_ipo",
+        ("traditional_ipo", "direct_listing"),
+        "offering_forms_alike",
+        "read",
+        "phrase",
+        "this is an initial public offering",
+        "delisted",
+        "2020-07-01",
+        None,
+    ),
+    question=("traditional_ipo", "same"),
+    route_cites=("0001047469-19-002872", "0001047469-19-003174", "0001354457-20-000301"),
+    flags=(
+        ("flag.reported_auditor_change.2022-04-14.0001104659-22-045703", "before", "medium"),
+        ("flag.missed_annual_report.2021-05-29.0001104659-21-087180", "before", "high"),
+        ("flag.reported_auditor_change.2021-04-15.0001104659-21-050506", "before", "medium"),
+        ("flag.reported_auditor_change.2020-09-18.0001104659-20-106335", "before", "medium"),
+        ("flag.late_filing_notice.2020-06-15.0001104659-20-073381", "before", "medium"),
+        ("flag.exchange_delisting_step.2020-05-19.0001104659-20-063497", "before", "high"),
+    ),
+    quotes=(
+        "flag.exchange_delisting_step.2020-05-19.0001104659-20-063497",
+        "flag.reported_auditor_change.2020-09-18.0001104659-20-106335",
+        "flag.reported_auditor_change.2021-04-15.0001104659-21-050506",
+        "flag.reported_auditor_change.2022-04-14.0001104659-22-045703",
+    ),
+    counts={
+        "flags.window.all": 0,
+        "flags.window.high": 0,
+        "flags.window.medium": 0,
+        "flags.before.all": 6,
+        "flags.before.high": 2,
+        "flags.before.medium": 4,
+        "flags.before.omitted": 0,
+    },
+    context=(0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 8, 10, 0, 2, 0, 0),
+    deadlines=("computed", "foreign_issuer_forms", 6, None),
+    stop=None,
+    searches={
+        "notice": ("read", 3, 3, None, 0, 0, False, 0, 0, ()),
+        "auditor": ("read", 4, 3, 1, 0, 0, False, 0, 0, ()),
+        "going_concern": ("read", 2, 2, 0, 0, 0, False, 0, 2, ()),
+    },
+    note=True,
+    primary=(4, 1, 2),
+)

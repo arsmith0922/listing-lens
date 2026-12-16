@@ -9,6 +9,9 @@ from listinglens.tools.echo import SCOPE_NOTE, TOOL_CONFIG, ResultBase
 from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
+from listinglens.tools.models_flags import ListRedFlagsResult
+from listinglens.tools.models_route import ClassifyPathwayResult
+from listinglens.tools.models_structure import GetIssuerStructureResult
 from listinglens.tools.models_tier import TierView
 
 # The input of the memo (D65): the tool result's text content, the server's own model_dump_json
@@ -16,8 +19,17 @@ from listinglens.tools.models_tier import TierView
 # validate (dates, tuples and enums need JSON mode) and there is no lax route. A refusal names the
 # tool, a field of the tool's model, and fixed words; it never carries any of the input. The memo
 # reads every tier in full (D85): it asks for full_detail when the brief form would apply, and a
-# brief tier is refused here, so a fact can never be built from one.
-ToolName = Literal["resolve_company", "list_filings", "extract_financials", "check_standards"]
+# brief tier is refused here, so a fact can never be built from one. Since D88 the memo also reads
+# the three tools that answer its two new questions.
+ToolName = Literal[
+    "resolve_company",
+    "list_filings",
+    "extract_financials",
+    "check_standards",
+    "get_issuer_structure",
+    "classify_pathway",
+    "list_red_flags",
+]
 
 
 class FullCheckResult(CheckStandardsResult):
@@ -26,12 +38,23 @@ class FullCheckResult(CheckStandardsResult):
     tiers: tuple[TierView, ...] = Field(description="One view per tier assessed, in full.")
 
 
-ToolResult = ResolveCompanyResult | ListFilingsResult | ExtractFinancialsResult | FullCheckResult
+ToolResult = (
+    ResolveCompanyResult
+    | ListFilingsResult
+    | ExtractFinancialsResult
+    | FullCheckResult
+    | GetIssuerStructureResult
+    | ClassifyPathwayResult
+    | ListRedFlagsResult
+)
 MODELS: Final[dict[str, type[BaseModel]]] = {
     "resolve_company": ResolveCompanyResult,
     "list_filings": ListFilingsResult,
     "extract_financials": ExtractFinancialsResult,
     "check_standards": FullCheckResult,
+    "get_issuer_structure": GetIssuerStructureResult,
+    "classify_pathway": ClassifyPathwayResult,
+    "list_red_flags": ListRedFlagsResult,
 }
 MAX_RESULT_BYTES: Final = 1_000_000  # the largest recorded result is under 80 KB
 _DETAILS: Final = {
@@ -63,12 +86,20 @@ def parse_tool_result(
 @overload
 def parse_tool_result(tool: Literal["check_standards"], text: str) -> FullCheckResult: ...
 @overload
+def parse_tool_result(
+    tool: Literal["get_issuer_structure"], text: str
+) -> GetIssuerStructureResult: ...
+@overload
+def parse_tool_result(tool: Literal["classify_pathway"], text: str) -> ClassifyPathwayResult: ...
+@overload
+def parse_tool_result(tool: Literal["list_red_flags"], text: str) -> ListRedFlagsResult: ...
+@overload
 def parse_tool_result(tool: ToolName, text: str) -> ToolResult: ...
 def parse_tool_result(tool: ToolName, text: str) -> ToolResult:
     """The tool's result from its text content, or ToolResultRejected."""
     model = MODELS.get(tool)
     if model is None:
-        raise ToolResultRejected(str(tool)[:40], "<tool>", "it is not one of the four tools")
+        raise ToolResultRejected(str(tool)[:40], "<tool>", "it is not one of the seven tools")
     if len(text.encode("utf-8", errors="replace")) > MAX_RESULT_BYTES:
         raise ToolResultRejected(tool, "<payload>", "it is larger than any result can be")
     try:
@@ -82,7 +113,13 @@ def parse_tool_result(tool: ToolName, text: str) -> ToolResult:
         raise ToolResultRejected(tool, "<payload>", _DETAILS["recursion_loop"]) from None
     if not isinstance(
         parsed,
-        ResolveCompanyResult | ListFilingsResult | ExtractFinancialsResult | FullCheckResult,
+        ResolveCompanyResult
+        | ListFilingsResult
+        | ExtractFinancialsResult
+        | FullCheckResult
+        | GetIssuerStructureResult
+        | ClassifyPathwayResult
+        | ListRedFlagsResult,
     ):
         raise ToolResultRejected(tool, "<payload>", _DETAILS["model_type"])
     return parsed

@@ -3,11 +3,13 @@ as the server's text content: the real service over the recorded stack (a routed
 a fixed clock), run once per day and kept for the whole test run. Nothing leaves the process. Lotus
 and Coinbase are here beside the seven of memo-facts-v1 now that their companyfacts are served.
 The four memo-facts-v1 calls are as memo_results.py makes them, with check_standards for a
-continued listing by the traditional route and no tier named."""
+continued listing by the traditional route and no tier named. A built case runs the seven calls
+for one company with some routes overridden (D88, commit 3c)."""
 
 from __future__ import annotations
 
 import tempfile
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -23,10 +25,8 @@ from listinglens.tools.args import (
     ListRedFlagsArgs,
     ResolveCompanyArgs,
 )
-from listinglens.tools.models_flags import ListRedFlagsResult
-from listinglens.tools.models_route import ClassifyPathwayResult
-from listinglens.tools.models_structure import GetIssuerStructureResult
 from listinglens.tools.service import ToolService
+from tests.conftest import Route
 from tests.tools_stack import CIKS, ROUTE_CIKS, recorded_service
 
 DAY = datetime(2026, 10, 31, 12, 0, tzinfo=UTC)
@@ -69,11 +69,20 @@ def assemble_v2(recorded: dict[str, str]) -> ToolResultsV2:
         filings=parse_tool_result("list_filings", recorded["filings"]),
         financials=parse_tool_result("extract_financials", recorded["financials"]),
         check=parse_tool_result("check_standards", recorded["check"]),
-        structure=GetIssuerStructureResult.model_validate_json(recorded["structure"]),
-        route=ClassifyPathwayResult.model_validate_json(recorded["route"]),
-        flags=ListRedFlagsResult.model_validate_json(recorded["flags"]),
+        structure=parse_tool_result("get_issuer_structure", recorded["structure"]),
+        route=parse_tool_result("classify_pathway", recorded["route"]),
+        flags=parse_tool_result("list_red_flags", recorded["flags"]),
     )
 
 
 def results_v2(label: str) -> ToolResultsV2:
     return assemble_v2(texts_v2()[label])
+
+
+def texts_with(cik: int, overrides: Mapping[str, Route]) -> dict[str, str]:
+    """The seven results of one company on DAY with these routes overridden."""
+    with (
+        tempfile.TemporaryDirectory() as folder,
+        recorded_service(Path(folder), overrides=dict(overrides), start=DAY) as (service, _, _),
+    ):
+        return _calls(service, str(cik))

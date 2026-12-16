@@ -47,11 +47,14 @@ def test_the_run_context_vocabularies_equal_the_engines() -> None:
     assert get_args(context.TierHow) == get_args(TierHow)
 
 
-def test_the_four_tool_names_are_the_four_tools_of_the_server() -> None:
+def test_the_seven_tool_names_are_the_seven_tools_the_memo_reads() -> None:
     assert get_args(results.ToolName) == (
         "resolve_company",
         "list_filings",
         "extract_financials",
         "check_standards",
+        "get_issuer_structure",
+        "classify_pathway",
+        "list_red_flags",
     )
     assert set(results.MODELS) == set(get_args(results.ToolName))

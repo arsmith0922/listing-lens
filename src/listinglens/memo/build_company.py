@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from listinglens.domain.earlier_year import from_earlier_fiscal_year
 from listinglens.memo import vocab
 from listinglens.memo.cite_views import record_cite, xbrl_cite
 from listinglens.memo.collect import Collector
@@ -57,9 +58,13 @@ def add_filing_facts(c: Collector, results: ToolResults) -> list[str]:
     return ids
 
 
-def add_financial_facts(c: Collector, results: ToolResults) -> dict[str, str]:
+def add_financial_facts(
+    c: Collector, results: ToolResults, *, mark_older: bool = False
+) -> dict[str, str]:
     """The data status, the fiscal-year anchor, the figures and the gaps. Returns each figure's
-    citation id mapped to its fact id, which is how a finding finds the figure it measured."""
+    citation id mapped to its fact id, which is how a finding finds the figure it measured. With
+    mark_older (memo-facts-v2 only, D88), a figure from an earlier fiscal year than the anchor's
+    is marked older by D49's own test, and with no anchor no figure is marked."""
     cik = results.resolve.company.cik
     financials = results.financials
     coverage = record_cite(cik, "companyfacts", "concept_coverage")
@@ -77,6 +82,14 @@ def add_financial_facts(c: Collector, results: ToolResults) -> dict[str, str]:
     figure_ids: dict[str, str] = {}
     for figure in financials.figures:
         cite = xbrl_cite(figure.citation)
+        period = figure.period
+        ends = period.instant if period.kind == "instant" else period.end
+        older = (
+            mark_older
+            and anchor is not None
+            and ends is not None
+            and from_earlier_fiscal_year(figure.concept, ends, anchor.end)
+        )
         value = FigureValue(
             concept=figure.concept.value,
             amount=figure.value,
@@ -89,6 +102,7 @@ def add_financial_facts(c: Collector, results: ToolResults) -> dict[str, str]:
             ),
             basis="net_income_by_identity" if figure.corroborated_by else "reported",
             disagreements=tuple(sorted(d.kind for d in figure.diagnostics)),
+            older=True if older else None,
         )
         fact_id = c.add(value, FIGURE, cites=[cite])
         figure_ids[c.cite(cite)] = fact_id
