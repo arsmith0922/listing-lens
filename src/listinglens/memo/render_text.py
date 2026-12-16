@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from listinglens.memo.render_model import READING_LABEL, RenderedClaim, RenderedMemo
+from collections.abc import Sequence
+
+from listinglens.memo.render_model import READING_LABEL, RenderedClaim, RenderedMemo, SourceEntry
 from listinglens.memo.render_sources import approval
 
 # The plain-text projection of a rendered memo (D71): the form the golden tests pin and the console
@@ -15,9 +17,21 @@ from listinglens.memo.render_sources import approval
 INDENT = "    "
 
 
-def _line(claim: RenderedClaim) -> str:
+def claim_line(claim: RenderedClaim) -> str:
+    """One claim as a line: the reading label for an inference, the claim's text, a space and its
+    marks in square brackets."""
     label = READING_LABEL if claim.kind == "inference" else ""
     return label + "".join(segment.text for segment in claim.segments) + f" [{claim.marks}]"
+
+
+def source_lines(sources: Sequence[SourceEntry]) -> list[str]:
+    """The line Sources, then each source and its links, each link indented four spaces."""
+    lines = ["Sources"]
+    for source in sources:
+        tail = "" if source.release is None else " " + approval(source.release)
+        lines.append(f"{source.number}. {source.label}{tail}")
+        lines += [INDENT + link for link in source.links]
+    return lines
 
 
 def to_text(memo: RenderedMemo) -> str:
@@ -28,11 +42,7 @@ def to_text(memo: RenderedMemo) -> str:
         lines.append(section.heading)
         if section.name == "exchange_status":
             lines += [memo.exchange_note.text, ""]
-        lines += [_line(claim) for claim in section.claims]
+        lines += [claim_line(claim) for claim in section.claims]
         lines.append("")
-    lines.append("Sources")
-    for source in memo.sources:
-        tail = "" if source.release is None else " " + approval(source.release)
-        lines.append(f"{source.number}. {source.label}{tail}")
-        lines += [INDENT + link for link in source.links]
+    lines += source_lines(memo.sources)
     return "\n".join(lines) + "\n"

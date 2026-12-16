@@ -10,6 +10,7 @@ from listinglens.core.errors import LinkRefused
 from listinglens.memo.citations import FactCitation, RuleCite, SecRecordCite, XbrlCite
 from listinglens.memo.facts import Fact
 from listinglens.memo.narrative import Narrative
+from listinglens.memo.narrative_v2 import NarrativeV2
 from listinglens.memo.render_fmt import format_date, format_period
 from listinglens.tools.models_source import DirectoryCitationView
 
@@ -39,6 +40,10 @@ SUBMISSION_FIELD_WORDS: Final = {
     "tickers": "tickers",
     "exchanges": "exchanges",
     "filings": "filing list",
+    # The fields only the v2 company facts cite (D88, ruling 9n). No v1 fact cites them.
+    "state_of_incorporation": "state of incorporation",
+    "business_address": "business address",
+    "filer_category": "filer category",
 }
 APPROVED_IN: Final = "Approved in"
 
@@ -172,7 +177,7 @@ def describe(cite: FactCitation) -> tuple[str, tuple[str, ...]]:
 
 
 def number_citations(
-    narrative: Narrative, facts: Mapping[str, Fact]
+    narrative: Narrative | NarrativeV2, facts: Mapping[str, Fact]
 ) -> tuple[dict[str, int], dict[tuple[str, int], tuple[int, ...]]]:
     """The number of each citation id (first use) and, for each claim (section, place), the sorted
     numbers of its citations."""

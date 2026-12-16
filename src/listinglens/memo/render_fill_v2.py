@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Final
+
+from listinglens.core.errors import RenderRefused
+from listinglens.memo.citations import SecRecordCite
+from listinglens.memo.facts import Fact, FactSet
+from listinglens.memo.ids import flag_id
+from listinglens.memo.narrative_v2 import SECTIONS_V2, NarrativeV2
+from listinglens.memo.render_fill import checked_facts, rendered_claim, source_entries
+from listinglens.memo.render_fmt import format_date, term_text
+from listinglens.memo.render_model import Statement, Term
+from listinglens.memo.render_model_v2 import FlagLine, QuoteEntry, RenderedMemoV2, RenderedSectionV2
+from listinglens.memo.render_rules_v2 import render_value_v2
+from listinglens.memo.render_sources import describe, number_citations
+from listinglens.memo.render_words_v2 import HEADINGS_V2
+from listinglens.memo.statements import EXCHANGE_NOTE, EXCHANGE_NOTE_ID, SCOPE_NOTE_ID
+from listinglens.memo.statements_v2 import (
+    AI_DISCLOSURE_V2,
+    AI_DISCLOSURE_V2_ID,
+    AUDITOR_NOTE,
+    AUDITOR_NOTE_ID,
+    COMPANY_NOTE,
+    COMPANY_NOTE_ID,
+    FLAGS_NOTE,
+    FLAGS_NOTE_ID,
+)
+from listinglens.memo.values_v2 import FlagValue, FlagWindowValue
+from listinglens.tools.echo import SCOPE_NOTE
+
+# The v2 text layer's entry point (D88): v1's own steps, composed and never copied. The checker
+# runs first under the v2 layout, the claims are filled by v1's fill with the v2 rules, and the
+# sources are numbered and described by v1's code. What v2 adds: each section's notes, shown before
+# its claims (the company note, the flags note with the window's dates in words, the auditor note
+# exactly when its fact exists, and the exchange note), and every quote of the record, in the fact
+# set's flag order, each with its flag's line.
+MISSED: Final = "missed_annual_report"
+
+
+def _notes(facts: Mapping[str, Fact]) -> dict[str, tuple[Statement, ...]]:
+    window = facts.get("flags.window")
+    if window is None or not isinstance(window.value, FlagWindowValue):
+        raise RenderRefused("flag_window", "a v2 fact set with no flag window")
+    days = {
+        "first_day": format_date(window.value.first_day),
+        "last_day": format_date(window.value.last_day),
+    }
+    flags = Statement(id=FLAGS_NOTE_ID, text=FLAGS_NOTE.format(**days))
+    noted = any(fact.kind == "auditor_note" for fact in facts.values())
+    auditor = (Statement(id=AUDITOR_NOTE_ID, text=AUDITOR_NOTE),) if noted else ()
+    return {
+        "company": (Statement(id=COMPANY_NOTE_ID, text=COMPANY_NOTE),),
+        "red_flags": (flags, *auditor),
+        "exchange_status": (Statement(id=EXCHANGE_NOTE_ID, text=EXCHANGE_NOTE),),
+    }
+
+
+def flag_line(fact: Fact, fact_set: FactSet) -> FlagLine:
+    """A flag's kind, its own date and its own filing row (the one its id is built from), the row
+    labelled and linked by describe()."""
+    value = fact.value
+    if not isinstance(value, FlagValue):
+        raise RenderRefused("flag", "a flag line for a fact that is not a flag")
+    rows = [
+        cite
+        for cite in (fact_set.citations[key] for key in fact.citations)
+        if isinstance(cite, SecRecordCite)
+        and cite.field == "filing"
+        and cite.accession_no is not None
+        and flag_id(value, cite.accession_no) == fact.id
+    ]
+    if len(rows) != 1:
+        raise RenderRefused("flag", "a flag without its own filing row")
+    label, links = describe(rows[0])
+    return FlagLine(
+        fact_id=fact.id,
+        kind=Term(text=term_text(value.flag), member=value.flag, key="flag.flag"),
+        date=format_date(value.on),
+        due=value.flag == MISSED,
+        filing=label,
+        link=links[0],
+    )
+
+
+def _quotes(fact_set: FactSet) -> tuple[QuoteEntry, ...]:
+    quoted = sorted((f for f in fact_set.facts if f.id in fact_set.quotes), key=lambda f: f.order)
+    return tuple(
+        QuoteEntry(flag=flag_line(fact, fact_set), quote=fact_set.quotes[fact.id].anchor_text)
+        for fact in quoted
+    )
+
+
+def render_memo_v2(narrative: NarrativeV2, fact_set: FactSet) -> RenderedMemoV2:
+    facts = checked_facts(narrative, fact_set)
+    numbers, per_claim = number_citations(narrative, facts)
+    notes = _notes(facts)
+    sections = tuple(
+        RenderedSectionV2(
+            name=name,
+            heading=HEADINGS_V2[name],
+            notes=notes.get(name, ()),
+            claims=tuple(
+                rendered_claim(claim, per_claim[(name, index)], facts, render_value_v2)
+                for section, index, claim in narrative.claims()
+                if section == name
+            ),
+        )
+        for name in SECTIONS_V2
+    )
+    return RenderedMemoV2(
+        scope_note=Statement(id=SCOPE_NOTE_ID, text=SCOPE_NOTE),
+        ai_disclosure=Statement(id=AI_DISCLOSURE_V2_ID, text=AI_DISCLOSURE_V2),
+        sections=sections,
+        sources=source_entries(numbers, fact_set),
+        quotes=_quotes(fact_set),
+    )

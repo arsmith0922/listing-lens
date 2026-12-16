@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from listinglens.core.errors import RenderRefused
 from listinglens.memo.checker import check_narrative
 from listinglens.memo.facts import Fact, FactSet
 from listinglens.memo.narrative import SECTIONS, Claim, Narrative
+from listinglens.memo.narrative_v2 import NarrativeV2
 from listinglens.memo.placeholders import PLACEHOLDER
 from listinglens.memo.render_model import (
     HEADINGS,
@@ -35,7 +36,17 @@ from listinglens.tools.echo import SCOPE_NOTE
 # of its field makes of the fact it names.
 
 
-def fill(text: str, facts: Mapping[str, Fact]) -> tuple[Segment, ...]:
+# The value function of a format: the segments of one value of one field of one kind of fact.
+ValuesOf = Callable[[str, str, object], tuple[Segment, ...]]
+
+
+def _v1_value(kind: str, field: str, raw: object) -> tuple[Segment, ...]:
+    return (render_value(kind, field, raw),)
+
+
+def fill(
+    text: str, facts: Mapping[str, Fact], value_of: ValuesOf = _v1_value
+) -> tuple[Segment, ...]:
     """The segments of a claim's text: the prose as written and each placeholder's value."""
     segments: list[Segment] = []
     cursor = 0
@@ -44,41 +55,35 @@ def fill(text: str, facts: Mapping[str, Fact]) -> tuple[Segment, ...]:
             segments.append(Text(text=text[cursor : match.start()]))
         fact = facts[match.group(1)]
         field = match.group(2)
-        segments.append(render_value(fact.kind, field, getattr(fact.value, field, None)))
+        segments += value_of(fact.kind, field, getattr(fact.value, field, None))
         cursor = match.end()
     if cursor < len(text):
         segments.append(Text(text=text[cursor:]))
     return tuple(segments)
 
 
-def _claim(claim: Claim, numbers: tuple[int, ...], facts: Mapping[str, Fact]) -> RenderedClaim:
+def rendered_claim(
+    claim: Claim, numbers: tuple[int, ...], facts: Mapping[str, Fact], value_of: ValuesOf
+) -> RenderedClaim:
     return RenderedClaim(
         kind=claim.kind,
-        segments=fill(claim.text, facts),
+        segments=fill(claim.text, facts, value_of),
         sources=numbers,
         marks=marks(numbers),
     )
 
 
-def render_memo(narrative: Narrative, fact_set: FactSet) -> RenderedMemo:
+def checked_facts(narrative: Narrative | NarrativeV2, fact_set: FactSet) -> dict[str, Fact]:
+    """The facts by id, once the checker finds nothing in the narrative under its own layout."""
     findings = check_narrative(narrative, build_writer_view(fact_set))
     if findings:
         rules = ", ".join(sorted({finding.rule for finding in findings}))
         raise RenderRefused("narrative", f"it fails the checker: {rules}")
-    facts = {fact.id: fact for fact in fact_set.facts}
-    numbers, per_claim = number_citations(narrative, facts)
-    sections = tuple(
-        RenderedSection(
-            name=name,
-            heading=HEADINGS[name],
-            claims=tuple(
-                _claim(claim, per_claim[(name, index)], facts)
-                for section, index, claim in narrative.claims()
-                if section == name
-            ),
-        )
-        for name in SECTIONS
-    )
+    return {fact.id: fact for fact in fact_set.facts}
+
+
+def source_entries(numbers: Mapping[str, int], fact_set: FactSet) -> tuple[SourceEntry, ...]:
+    """One entry for each numbered citation, in the order of the numbers."""
     sources = []
     for citation_id, number in sorted(numbers.items(), key=lambda item: item[1]):
         cite = fact_set.citations[citation_id]
@@ -88,10 +93,28 @@ def render_memo(narrative: Narrative, fact_set: FactSet) -> RenderedMemo:
                 number=number, kind=cite.kind, label=label, links=links, release=release_of(cite)
             )
         )
+    return tuple(sources)
+
+
+def render_memo(narrative: Narrative, fact_set: FactSet) -> RenderedMemo:
+    facts = checked_facts(narrative, fact_set)
+    numbers, per_claim = number_citations(narrative, facts)
+    sections = tuple(
+        RenderedSection(
+            name=name,
+            heading=HEADINGS[name],
+            claims=tuple(
+                rendered_claim(claim, per_claim[(name, index)], facts, _v1_value)
+                for section, index, claim in narrative.claims()
+                if section == name
+            ),
+        )
+        for name in SECTIONS
+    )
     return RenderedMemo(
         scope_note=Statement(id=SCOPE_NOTE_ID, text=SCOPE_NOTE),
         ai_disclosure=Statement(id=AI_DISCLOSURE_ID, text=AI_DISCLOSURE),
         exchange_note=Statement(id=EXCHANGE_NOTE_ID, text=EXCHANGE_NOTE),
         sections=sections,
-        sources=tuple(sources),
+        sources=source_entries(numbers, fact_set),
     )

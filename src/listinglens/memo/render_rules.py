@@ -84,6 +84,11 @@ def render_value(kind: str, field: str, raw: object) -> Value | Term:
     rule = RULES.get(key)
     if rule is None:
         raise RenderRefused(key, "a field with no rendering rule")
+    return render_rule(rule, key, raw)
+
+
+def render_rule(rule: Rule, key: str, raw: object) -> Value | Term:
+    """The words for one value by one rule, the key naming its field (kind.field)."""
     if raw is None:
         raise RenderRefused(key, "a field with no value")
     if rule == "term":
