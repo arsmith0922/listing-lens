@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from listinglens.core.errors import RenderRefused
 from listinglens.memo import vocab
-from listinglens.memo.checker_rules import RULE_ORDER
+from listinglens.memo.checker_rules import RULE_ORDER, AnyRule
 from listinglens.memo.context import ListingType, Pathway, RunContext, TierHow
 from listinglens.memo.facts import FactSet
 from listinglens.memo.render_fmt import format_date, group_count
@@ -136,6 +136,15 @@ def dek(header: PageHeader) -> str:
 
 
 def footer_lines(provenance: Provenance, stamp: RecordStamp) -> tuple[str, str, str]:
+    """A v1 memo's footer, its count read from v1's rules."""
+    return footer_lines_for(provenance, stamp, RULE_ORDER)
+
+
+def footer_lines_for(
+    provenance: Provenance, stamp: RecordStamp, rules: Sequence[AnyRule]
+) -> tuple[str, str, str]:
+    """The footer of a memo checked against these rules: its own format's, read from its layout
+    (D73, D88)."""
     attempts = ATTEMPTS.get(provenance.attempts)
     if attempts is None:
         raise RenderRefused("footer", "a number of attempts with no words")
@@ -148,7 +157,7 @@ def footer_lines(provenance: Provenance, stamp: RecordStamp) -> tuple[str, str, 
         )
     )
     checked = CHECKED.format(
-        rules=len(RULE_ORDER),
+        rules=len(rules),
         cost=provenance.cost,
         tokens=group_count("footer", provenance.tokens),
         version=provenance.price_table_version,

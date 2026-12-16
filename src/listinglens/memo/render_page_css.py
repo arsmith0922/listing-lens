@@ -64,6 +64,28 @@ _LINES: Final = (
 PAGE_CSS: Final = "\n".join(_LINES) + "\n"
 
 
+# A v2 page's style (D88, ruling 19): PAGE_CSS and exactly these four lines after it, for the
+# disclosures of the flags and their quotes. A v1 page keeps PAGE_CSS, and its hash, byte for byte.
+def _rule(selector: str, *declarations: str) -> str:
+    """One rule on one line, each declaration ended by a semicolon (written as its escape)."""
+    return f"{selector} {{ " + "".join(f"{declaration}\x3b " for declaration in declarations) + "}"
+
+
+_V2_LINES: Final = (
+    _rule("details", "margin: 0 0 0.8rem", "font-size: 0.9375rem"),
+    _rule(
+        "summary",
+        "cursor: pointer",
+        "color: var(--quiet)",
+        "font-variant-caps: all-small-caps",
+        "letter-spacing: 0.08em",
+    ),
+    _rule("details a", "color: inherit"),
+    _rule(".quote", "padding-left: 1.25rem", "border-left: 1px solid var(--rule)"),
+)
+PAGE_CSS_V2: Final = PAGE_CSS + "\n".join(_V2_LINES) + "\n"
+
+
 def style_hash(css: str = PAGE_CSS) -> str:
     """The CSP source for the style: sha256- and the base64 of the SHA-256 of its ASCII bytes."""
     digest = hashlib.sha256(css.encode("ascii")).digest()

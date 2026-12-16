@@ -7,14 +7,24 @@ from listinglens.core.errors import RenderRefused
 from listinglens.memo.citations import SecRecordCite
 from listinglens.memo.facts import Fact, FactSet
 from listinglens.memo.ids import flag_id
+from listinglens.memo.narrative import Claim
 from listinglens.memo.narrative_v2 import SECTIONS_V2, NarrativeV2
+from listinglens.memo.render_disclose_v2 import claim_flags
 from listinglens.memo.render_fill import checked_facts, rendered_claim, source_entries
 from listinglens.memo.render_fmt import format_date, term_text
 from listinglens.memo.render_model import Statement, Term
-from listinglens.memo.render_model_v2 import FlagLine, QuoteEntry, RenderedMemoV2, RenderedSectionV2
+from listinglens.memo.render_model_v2 import (
+    DisclosedFlag,
+    Disclosure,
+    FlagLine,
+    QuoteEntry,
+    RenderedClaimV2,
+    RenderedMemoV2,
+    RenderedSectionV2,
+)
 from listinglens.memo.render_rules_v2 import render_value_v2
 from listinglens.memo.render_sources import describe, number_citations
-from listinglens.memo.render_words_v2 import HEADINGS_V2
+from listinglens.memo.render_words_v2 import HEADINGS_V2, LABEL_FILINGS, LABEL_QUOTES
 from listinglens.memo.statements import EXCHANGE_NOTE, EXCHANGE_NOTE_ID, SCOPE_NOTE_ID
 from listinglens.memo.statements_v2 import (
     AI_DISCLOSURE_V2,
@@ -34,7 +44,8 @@ from listinglens.tools.echo import SCOPE_NOTE
 # sources are numbered and described by v1's code. What v2 adds: each section's notes, shown before
 # its claims (the company note, the flags note with the window's dates in words, the auditor note
 # exactly when its fact exists, and the exchange note), and every quote of the record, in the fact
-# set's flag order, each with its flag's line.
+# set's flag order, each with its flag's line. On the page, a claim that names or counts a flag
+# carries the disclosure of those flags, labelled by whether any of them has a quote.
 MISSED: Final = "missed_annual_report"
 
 
@@ -91,6 +102,34 @@ def _quotes(fact_set: FactSet) -> tuple[QuoteEntry, ...]:
     )
 
 
+def _disclosure(claim: Claim, facts: Mapping[str, Fact], fact_set: FactSet) -> Disclosure | None:
+    flag_ids, more = claim_flags(claim, facts)
+    if not flag_ids:
+        return None
+    flags = tuple(
+        DisclosedFlag(
+            flag=flag_line(facts[flag_id], fact_set),
+            quote=quote.anchor_text if (quote := fact_set.quotes.get(flag_id)) else None,
+        )
+        for flag_id in flag_ids
+    )
+    label = LABEL_QUOTES if any(flag.quote is not None for flag in flags) else LABEL_FILINGS
+    return Disclosure(label=label, flags=flags, more=more)
+
+
+def _claim(
+    claim: Claim, numbers: tuple[int, ...], facts: Mapping[str, Fact], fact_set: FactSet
+) -> RenderedClaimV2:
+    rendered = rendered_claim(claim, numbers, facts, render_value_v2)
+    return RenderedClaimV2(
+        kind=rendered.kind,
+        segments=rendered.segments,
+        sources=rendered.sources,
+        marks=rendered.marks,
+        disclosure=_disclosure(claim, facts, fact_set),
+    )
+
+
 def render_memo_v2(narrative: NarrativeV2, fact_set: FactSet) -> RenderedMemoV2:
     facts = checked_facts(narrative, fact_set)
     numbers, per_claim = number_citations(narrative, facts)
@@ -101,7 +140,7 @@ def render_memo_v2(narrative: NarrativeV2, fact_set: FactSet) -> RenderedMemoV2:
             heading=HEADINGS_V2[name],
             notes=notes.get(name, ()),
             claims=tuple(
-                rendered_claim(claim, per_claim[(name, index)], facts, render_value_v2)
+                _claim(claim, per_claim[(name, index)], facts, fact_set)
                 for section, index, claim in narrative.claims()
                 if section == name
             ),

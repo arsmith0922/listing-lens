@@ -9,6 +9,7 @@ from listinglens.tools.echo import TOOL_CONFIG
 # own parts (a claim, a source, a statement, a term) and adds what v2 has and v1 has no place for:
 # the notes of a section, shown before its claims, and the quotes of the record's flags, each with
 # its flag's line. A quote is kept as the tool gave it: the text folds it and the page escapes it.
+# On the page, a claim that names or counts a flag carries a disclosure of those flags (ruling 18).
 
 
 class FlagLine(BaseModel):
@@ -33,13 +34,35 @@ class QuoteEntry(BaseModel):
     quote: str  # the anchor text as the tool gave it
 
 
+class DisclosedFlag(BaseModel):
+    model_config = TOOL_CONFIG
+
+    flag: FlagLine
+    quote: str | None  # the anchor text as the tool gave it, when the flag has a quote
+
+
+class Disclosure(BaseModel):
+    """The flags a claim names or counts, in the fact set's order, under their label, and how many
+    older flags its count holds beyond those it lists (ruling 3e)."""
+
+    model_config = TOOL_CONFIG
+
+    label: str
+    flags: tuple[DisclosedFlag, ...]
+    more: int
+
+
+class RenderedClaimV2(RenderedClaim):
+    disclosure: Disclosure | None  # shown on the page only
+
+
 class RenderedSectionV2(BaseModel):
     model_config = TOOL_CONFIG
 
     name: str
     heading: str
     notes: tuple[Statement, ...]  # shown first, before the claims
-    claims: tuple[RenderedClaim, ...]
+    claims: tuple[RenderedClaimV2, ...]
 
 
 class RenderedMemoV2(BaseModel):

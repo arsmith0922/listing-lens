@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Sequence
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, model_validator
 
@@ -17,6 +18,9 @@ from listinglens.memo.render_model import Provenance
 from listinglens.memo.statements import STATEMENT_IDS
 from listinglens.workflow.verify import CURRENT_FORMAT, check_record
 from listinglens.workflow.writer import CONFIG, Written
+
+if TYPE_CHECKING:
+    from listinglens.workflow.record_v2 import MemoRecordV2
 
 # The record of a memo (D72): everything a stored memo needs to be shown again and to be checked
 # again, and nothing a prompt or a response says in words. It holds the run's context, the fact set
@@ -96,7 +100,7 @@ def build_record(
     )
 
 
-def provenance(record: MemoRecord) -> Provenance:
+def provenance(record: MemoRecord | MemoRecordV2) -> Provenance:
     """What the memo says about how it was made, as plain text and numbers."""
     return Provenance(
         model=record.writer.model,

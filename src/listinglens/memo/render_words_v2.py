@@ -26,3 +26,10 @@ FLAG_LINE: Final = "{kind}, {date}. {filing label}"
 MISSED_LINE: Final = (
     "{kind}, due {date}. The last annual report before the missed year is {filing label}"
 )
+# The page's disclosure of the flags a claim names or counts (D88, rulings 18 and the commit 5
+# ruling 3e): its label, and the line that says how many older flags its count holds beyond those
+# it lists, the singular for one.
+LABEL_QUOTES: Final = "Filings and quotes"
+LABEL_FILINGS: Final = "Filings"
+MORE_ONE: Final = "1 more older flag is counted but not listed here."
+MORE_MANY: Final = "{n} more older flags are counted but not listed here."
