@@ -47,9 +47,8 @@ from listinglens.llm import (
     write_recording,
 )
 from listinglens.llm.recording import recording_filename
-from listinglens.memo.build import build_fact_set
 from listinglens.memo.measure import entry_counts, rule_counts
-from listinglens.memo.view import WriterView, build_writer_view
+from listinglens.memo.view import WriterView
 from listinglens.workflow.writer import parse_draft, write_narrative
 
 GATE = "LISTINGLENS_ALLOW_LIVE"
@@ -105,18 +104,9 @@ def scenario() -> tuple[Draft, ...]:
     the process."""
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
-    from tests.memo_results import results_for
-    from tests.tools_stack import CIKS
+    from tests.draft_scenario import drafts_v1
 
-    one = [
-        (f"{label}.one", label, "check_dir" if label in DIRECTORY_TIER else "check_one")
-        for label in sorted(CIKS)
-    ]
-    three = [(f"{label}.three", label, "check_three") for label in sorted(THREE_TIERS)]
-    return tuple(
-        Draft(name, build_writer_view(build_fact_set(results_for(label, check)).facts))
-        for name, label, check in (*one, *three)
-    )
+    return drafts_v1(DIRECTORY_TIER, THREE_TIERS, Draft)
 
 
 def _plain(value: Decimal) -> str:

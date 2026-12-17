@@ -76,7 +76,7 @@ def test_the_test_helpers_are_imported_only_inside_a_function() -> None:
         for node in ast.walk(fn)
         if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "tests"
     ]
-    assert {node.module for node in inside} == {"tests.memo_results", "tests.tools_stack"}
+    assert {node.module for node in inside} == {"tests.draft_scenario"}
 
 
 def test_the_gate_is_the_one_of_the_live_script_and_no_workflow_names_it() -> None:
