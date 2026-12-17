@@ -1,5 +1,5 @@
-"""Manual only. Set LISTINGLENS_ALLOW_LIVE=1 to run (D68). Asks the memo writer for nine drafts
-(one tier for each of the seven recorded companies, and three tiers for two of them) under a
+"""Manual only. Set LISTINGLENS_ALLOW_LIVE=1 to run (D68, D88). Asks the memo writer for eleven
+v2 drafts (one tier for each of the nine companies, and three tiers for two of them) under a
 Meter, prints the figures of each call and, for each draft, which rules fired on the first attempt
 and which list entries matched (names and counts, never any text of a draft), and writes every call,
 retries included, as a live recording under tests/fixtures/llm/live_writer/<RUN>/. It is outside
@@ -49,7 +49,7 @@ from listinglens.llm import (
 from listinglens.llm.recording import recording_filename
 from listinglens.memo.measure import entry_counts, rule_counts
 from listinglens.memo.view import WriterView
-from listinglens.workflow.writer import parse_draft, write_narrative
+from listinglens.workflow.writer import V2_FORMAT, parse_draft, write_narrative
 
 GATE = "LISTINGLENS_ALLOW_LIVE"
 REPO = Path(__file__).resolve().parent.parent
@@ -57,9 +57,9 @@ REPO = Path(__file__).resolve().parent.parent
 # the commit that adds its recordings names the next one. A folder that holds anything is refused.
 RUN = "run-3"
 OUTPUT_DIR = REPO / "tests" / "fixtures" / "llm" / "live_writer" / RUN
-# Nine drafts, each at most two attempts: 18 calls under the 20. The worst case reserved for a call
-# is about 0.15 to 0.19 dollars (D68), so the dollar cap passes the meter's pre-call check for all.
-BUDGET = Budget(max_attempts=20, max_tokens=450_000, max_dollars=Decimal("2.00"))
+# Eleven drafts, each at most two attempts: 22 calls. The eleven first calls' worst cases and the
+# largest retry's come to 2.40238400 dollars (D88), so every draft is sure of its first attempt.
+BUDGET = Budget(max_attempts=22, max_tokens=600_000, max_dollars=Decimal("2.50"))
 # The recorded companies whose directory entry names a tier; the others get Global Select named.
 DIRECTORY_TIER = ("aacg", "agmh", "aixi")
 THREE_TIERS = ("aixi", "trans_american")
@@ -99,14 +99,14 @@ class Capture:
 
 
 def scenario() -> tuple[Draft, ...]:
-    """The nine fact sets, built offline from the recorded fixtures with a fixed clock, by the
+    """The eleven v2 fact sets, built offline from the recorded fixtures with a fixed clock, by the
     builders the tests use (the real tool stack over a routed mock transport). Nothing leaves
     the process."""
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
-    from tests.draft_scenario import drafts_v1
+    from tests.draft_scenario import drafts_v2
 
-    return drafts_v1(DIRECTORY_TIER, THREE_TIERS, Draft)
+    return drafts_v2(DIRECTORY_TIER, THREE_TIERS, Draft)
 
 
 def _plain(value: Decimal) -> str:
@@ -175,7 +175,7 @@ def _report_first_attempt(view: WriterView, first: Captured) -> None:
     if first.response.text.strip() == "":
         print("  first_attempt rules=no_answer")
         return
-    narrative, findings = parse_draft(first.response.text, view)
+    narrative, findings = parse_draft(first.response.text, view, form=V2_FORMAT)
     print(f"  first_attempt rules={_counts(rule_counts(findings))}")
     if narrative is not None:
         for rule, entries in entry_counts(narrative).items():
@@ -186,7 +186,7 @@ def _report_first_attempt(view: WriterView, first: Captured) -> None:
 def _write_one(meter: Meter, draft: Draft) -> str:
     """Ask for one draft and return how it ended, in fixed words and counts."""
     try:
-        written = write_narrative(meter, draft.view)
+        written = write_narrative(meter, draft.view, form=V2_FORMAT)
     except NarrativeRejected as exc:
         return f"rejected after_retry_rules={_counts(rule_counts(exc.findings))}"
     except WriterFailed as exc:

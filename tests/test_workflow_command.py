@@ -1,8 +1,9 @@
-"""The memo command end to end (D74), with no model, no network and no SEC: the four tools through
-our own server (in process, and as a child over stdio) on the fixed day of tests/memo_results.py,
-the fake model replaying run 2's agmh.one recording, the record's time fixed. The page and the
-plain text are D73's and D71's goldens to the byte on both paths, record.json is what
-model_dump_json gives, the console says what was made, and nothing leaves the machine. Also: the
+"""The memo command end to end (D74, D88), with no model, no network and no SEC: the seven tools
+through our own server (in process, and as a child over stdio) on the fixed day of
+tests/memo_results.py, the fake model answering the v2 request with the hand-built v2 draft, the
+record's time fixed. The v2 page and plain text are pinned to the byte on both paths, record.json
+is a v2 record as record_json writes it, the console says what was made, and nothing leaves the
+machine. Also: the
 entry point, --help without a key, the arguments the tools are sent, and the Budget's arithmetic."""
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from listinglens.llm.cost import worst_case_cost
 from listinglens.memo.results import ToolName
 from listinglens.workflow import command
 from listinglens.workflow.mcp_client import SERVER_ARGS
-from listinglens.workflow.record import MemoRecord
+from listinglens.workflow.record_v2 import MemoRecordV2, record_json
 from listinglens.workflow.run import ToolCaller
 from tests.command_support import (
     AGMH,
@@ -45,8 +46,8 @@ from tests.stdio_recorded_server import STDERR_CANARY
 from tests.tools_stack import recorded_routes
 
 __all__ = ["memo_folder"]
-HTML = "a2e7c6b8d0ed2488fb1b667179ef65c9ae2790875e91ba66444757d1a714df15"
-TEXT = "3f46cda4b8b893f88771a69e59260faca074d7781321509c76fbcaa4a4ee35cd"
+HTML = "a9ab0be0ff95816b41882d47ee49309ea5bf81084aecce3f56bd8c1a35e9f0cc"
+TEXT = "792740103bf4976cda6e2514b190328a937fa9b5f382ed31fa6d6c369783c059"
 FOLDER = "AGMH-20261122T120000Z"
 COST = "Cost: 0.04550750 dollars, 12,141 tokens, price table version 1. Model calls made: 1."
 
@@ -61,8 +62,8 @@ def assert_the_oracle(out: Path, stdout: str) -> None:
     assert sorted(p.name for p in folder.iterdir()) == ["memo.html", "memo.txt", "record.json"]
     assert (sha(folder / "memo.html"), sha(folder / "memo.txt")) == (HTML, TEXT)
     data = (folder / "record.json").read_bytes()
-    record = MemoRecord.model_validate_json(data)
-    assert data == record.model_dump_json().encode("ascii") and len(data) == 52_838
+    record = MemoRecordV2.model_validate_json(data)
+    assert data == record_json(record).encode("ascii") and len(data) == 91_700
     for name in ("memo.html", "memo.txt", "record.json"):
         content = (folder / name).read_bytes()
         assert content.isascii() and b"\r" not in content
@@ -153,6 +154,9 @@ def test_the_tools_are_sent_the_validated_arguments_and_the_resolved_cik(
         ("extract_financials", {"cik": padded}),
         ("check_standards", {"cik": padded, "listing_type": "continued",
                              "pathway": "traditional_ipo", "tier": "capital"}),
+        ("get_issuer_structure", {"cik": padded}),
+        ("classify_pathway", {"cik": padded}),
+        ("list_red_flags", {"cik": padded}),
     ]  # fmt: skip
 
 
@@ -197,15 +201,17 @@ def bound(count: int) -> int:
 
 
 def test_the_budget_holds_a_first_call_and_its_retry_before_either_is_sent() -> None:
-    """The largest first prompt (19,544, run 2, aixi.three) and a retry bounded by it plus the
-    whole output limit and 2,000 tokens for the retry turn, priced by the Meter's own rule."""
+    """The largest first prompt a v2 run can send (trans_american.three, an initial listing with
+    the three tiers in full: 25,779 tokens by D88's fit on run 2's counted bounds, the same estimate
+    the drafting script's budget test makes) and a retry bounded by it plus the whole output limit
+    and 2,000 tokens for the retry turn, priced by the Meter's own rule."""
     assert Budget(max_attempts=2, max_tokens=120_000, max_dollars=Decimal("1.00")) == command.BUDGET
     prices = load_price_table().prices_for("claude-sonnet-5-5")
-    first, retry = bound(19_544), bound(19_544 + 12_000 + 2_000)
-    assert (first, retry) == (21_755, 37_155)
+    first, retry = bound(25_779), bound(25_779 + 12_000 + 2_000)
+    assert (first, retry) == (28_613, 44_013)
     worst_first = worst_case_cost(prices, input_bound=first, max_tokens=12_000)
     worst_retry = worst_case_cost(prices, input_bound=retry, max_tokens=12_000)
-    assert (worst_first, worst_retry) == (Decimal("0.20702"), Decimal("0.26862"))
-    assert worst_first + worst_retry == Decimal("0.47564") <= command.BUDGET.max_dollars
-    tokens_before_retry = (19_544 + 12_000) + retry + 12_000
-    assert tokens_before_retry == 80_699 <= command.BUDGET.max_tokens
+    assert (worst_first, worst_retry) == (Decimal("0.234452"), Decimal("0.296052"))
+    assert worst_first + worst_retry == Decimal("0.530504") <= command.BUDGET.max_dollars
+    tokens_before_retry = (25_779 + 12_000) + retry + 12_000
+    assert tokens_before_retry == 93_792 <= command.BUDGET.max_tokens

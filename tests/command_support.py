@@ -2,8 +2,10 @@
 and no SEC: the tools answer from the recorded fixtures on the fixed day of tests/memo_results.py,
 either in process (the real server built over the recorded stack, reached through the SDK's
 in-process client and the command's own McpTools) or as a child process started by the command's
-own server parameters; the model is the fake client replaying run 2's agmh.one recording; the
-record's time is fixed. Each test runs in its own folder, so no .env of the repository is read."""
+own server parameters. The model is the fake client answering the v2 request for AGM Group with
+the hand-built v2 draft, at run 2's agmh.one bound and usage (D88, until run 3's recordings),
+and the record's time is fixed. Each test runs in its own folder, so no .env of the repository is
+read."""
 
 from __future__ import annotations
 
@@ -19,15 +21,22 @@ from mcp.server import MCPServer
 from listinglens.llm import FakeModelClient, Recording, make_recording
 from listinglens.llm.client import ModelClient
 from listinglens.llm.models import StopReason
-from listinglens.memo.build import build_fact_set
 from listinglens.memo.results import ToolName
-from listinglens.memo.view import build_writer_view
+from listinglens.memo.view import WriterView, build_writer_view
 from listinglens.tools.config import ToolSettings
 from listinglens.workflow.mcp_client import McpTools, server_parameters, stdio_tools
 from listinglens.workflow.run import OpenTools, ToolCaller
-from listinglens.workflow.writer import DEFAULT_CONFIG, first_request, parse_draft, retry_request
-from tests.memo_results import DAY1, results_for
+from listinglens.workflow.writer import (
+    DEFAULT_CONFIG,
+    V2_FORMAT,
+    first_request,
+    parse_draft,
+    retry_request,
+)
+from tests.memo_results import DAY1
+from tests.memo_v2_draft import agmh_draft
 from tests.record_support import CREATED_AT, recordings
+from tests.record_support_v2 import agmh_built
 from tests.server_support import Stack, recorded_server
 
 REPO = Path(__file__).resolve().parents[1]
@@ -40,8 +49,19 @@ BOOTSTRAP = (
 )
 
 
+def agmh_view() -> WriterView:
+    return build_writer_view(agmh_built().facts)
+
+
 def agmh_recording() -> Recording:
-    return recordings("run-2")[("agmh.one", "memo.writer")]
+    """The v2 request for AGM Group's v2 facts, answered with the hand-built v2 draft at run 2's
+    agmh.one bound and usage (ruling 5), until run 3's agmh draft replaces it (ruling 22)."""
+    base = recordings("run-2")[("agmh.one", "memo.writer")]
+    request = first_request(agmh_view(), DEFAULT_CONFIG, form=V2_FORMAT)
+    answer = base.response.model_copy(update={"text": agmh_draft().model_dump_json()})
+    return make_recording(
+        request, bound=base.bound, response=answer, source=base.source, recorded_at=base.recorded_at
+    )
 
 
 class Model:
@@ -147,9 +167,10 @@ def replies(first_text: str | None, stop: StopReason = StopReason.COMPLETED) -> 
     )
     found = [base.model_copy(update={"response": answer})]
     if first_text is not None:
-        view = build_writer_view(build_fact_set(results_for("agmh", "check_dir")).facts)
-        retry = retry_request(first_request(view, DEFAULT_CONFIG), first_text,
-                              parse_draft(first_text, view)[1])  # fmt: skip
+        view = agmh_view()
+        first = first_request(view, DEFAULT_CONFIG, form=V2_FORMAT)
+        findings = parse_draft(first_text, view, form=V2_FORMAT)[1]
+        retry = retry_request(first, first_text, findings)
         found.append(make_recording(retry, bound=base.bound, response=answer,
                                     source=base.source, recorded_at=base.recorded_at))  # fmt: skip
     return found

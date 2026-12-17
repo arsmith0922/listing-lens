@@ -17,7 +17,7 @@ from listinglens.memo.build import Built, build_fact_set
 from listinglens.memo.statements import STATEMENT_IDS
 from listinglens.memo.view import build_writer_view
 from listinglens.workflow.record import MemoRecord, build_record
-from listinglens.workflow.writer import Written, parse_draft
+from listinglens.workflow.writer import V1_FORMAT, Written, parse_draft
 from tests.draft_memos_support import load_script
 from tests.memo_results import results_for
 from tests.render_support import RUN2, spec_of
@@ -51,7 +51,9 @@ def record_of(name: str, *, created_at: datetime = CREATED_AT) -> MemoRecord:
     first = recordings("run-2")[(name, "memo.writer")]
     built = built_of(name)
     meter = _replay(first)
-    narrative, findings = parse_draft(first.response.text, build_writer_view(built.facts))
+    narrative, findings = parse_draft(
+        first.response.text, build_writer_view(built.facts), form=V1_FORMAT
+    )
     assert narrative is not None and not findings
     return build_record(
         created_at=created_at,
@@ -72,8 +74,8 @@ def retried_record_of(name: str, *, created_at: datetime = CREATED_AT) -> MemoRe
     built = built_of(name)
     view = build_writer_view(built.facts)
     meter = _replay(first, retry)
-    _, first_findings = parse_draft(first.response.text, view)
-    narrative, retry_findings = parse_draft(retry.response.text, view)
+    _, first_findings = parse_draft(first.response.text, view, form=V1_FORMAT)
+    narrative, retry_findings = parse_draft(retry.response.text, view, form=V1_FORMAT)
     assert first_findings and narrative is not None and not retry_findings
     return build_record(
         created_at=created_at,

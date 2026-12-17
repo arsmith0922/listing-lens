@@ -16,7 +16,7 @@ from listinglens.llm.projector import project_model
 from listinglens.memo.narrative import Narrative
 from listinglens.memo.prompt import SYSTEM_PROMPT
 from listinglens.workflow import WriterConfig, write_narrative
-from listinglens.workflow.writer import parse_draft
+from listinglens.workflow.writer import V1_FORMAT, parse_draft
 from tests.memo_drafts import EQUITY, aixi_view, fact, passing_draft, with_claim
 from tests.workflow_support import answer, hand_client, metered
 
@@ -44,7 +44,7 @@ def test_the_default_configuration_is_the_approved_one() -> None:
 
 def test_a_draft_that_passes_is_returned_after_one_attempt_with_the_planned_request() -> None:
     meter, spy = metered(hand_client(VIEW, [answer(GOOD)]))
-    written = write_narrative(meter, VIEW)
+    written = write_narrative(meter, VIEW, form=V1_FORMAT)
     assert written.narrative == passing_draft()
     assert (written.attempts, written.first_findings) == (1, ())
     (request,) = spy.requests
@@ -61,7 +61,7 @@ def test_a_rejected_draft_gets_one_retry_whose_turns_are_the_first_the_draft_and
     None
 ):
     meter, spy = metered(hand_client(VIEW, [answer(BAD), answer(GOOD, number=2)]))
-    written = write_narrative(meter, VIEW)
+    written = write_narrative(meter, VIEW, form=V1_FORMAT)
     assert written.narrative == passing_draft() and written.attempts == 2
     assert [(f.rule, f.section, f.claim_index) for f in written.first_findings] == [
         ("digit_in_text", "findings", 4)
@@ -80,7 +80,7 @@ def test_a_rejected_draft_gets_one_retry_whose_turns_are_the_first_the_draft_and
 def test_two_rejections_are_a_typed_error_after_exactly_two_calls() -> None:
     meter, spy = metered(hand_client(VIEW, [answer(BAD), answer(BAD, number=2)]))
     with pytest.raises(NarrativeRejected) as excinfo:
-        write_narrative(meter, VIEW)
+        write_narrative(meter, VIEW, form=V1_FORMAT)
     assert [f.rule for f in excinfo.value.findings] == ["digit_in_text"]
     assert len(spy.requests) == 2 and meter.totals().attempts == 2
     assert str(excinfo.value) == "The narrative was rejected after one retry: digit_in_text"
@@ -89,7 +89,7 @@ def test_two_rejections_are_a_typed_error_after_exactly_two_calls() -> None:
 def test_a_second_draft_that_will_not_even_build_is_a_rejection_too() -> None:
     meter, spy = metered(hand_client(VIEW, [answer(BAD), answer("{}", number=2)]))
     with pytest.raises(NarrativeRejected) as excinfo:
-        write_narrative(meter, VIEW)
+        write_narrative(meter, VIEW, form=V1_FORMAT)
     assert {f.rule for f in excinfo.value.findings} == {"shape"} and len(spy.requests) == 2
 
 
@@ -106,7 +106,7 @@ def with_canary_errors() -> str:
 def test_a_draft_that_will_not_build_becomes_findings_that_never_echo_it() -> None:
     broken = with_canary_errors()
     meter, spy = metered(hand_client(VIEW, [answer(broken), answer(GOOD, number=2)]))
-    written = write_narrative(meter, VIEW)
+    written = write_narrative(meter, VIEW, form=V1_FORMAT)
     got = [(f.rule, f.section, f.claim_index) for f in written.first_findings]
     assert ("claim_without_reference", "reported_financials", 0) in got
     assert ("shape", "reported_financials", 0) in got
@@ -131,9 +131,9 @@ def test_a_draft_that_will_not_build_becomes_findings_that_never_echo_it() -> No
 
 
 def test_text_that_is_not_json_is_a_shape_finding_and_is_retried_once() -> None:
-    assert parse_draft("not json", VIEW)[0] is None
+    assert parse_draft("not json", VIEW, form=V1_FORMAT)[0] is None
     meter, spy = metered(hand_client(VIEW, [answer("I cannot do that."), answer(GOOD, number=2)]))
-    written = write_narrative(meter, VIEW)
+    written = write_narrative(meter, VIEW, form=V1_FORMAT)
     assert [f.rule for f in written.first_findings] == ["shape"] and len(spy.requests) == 2
 
 
@@ -150,7 +150,7 @@ def test_a_call_that_ends_without_an_answer_is_a_failure_with_no_retry(
 ) -> None:
     meter, spy = metered(hand_client(VIEW, [answer(GOOD[:60], stop)]))
     with pytest.raises(WriterFailed) as excinfo:
-        write_narrative(meter, VIEW)
+        write_narrative(meter, VIEW, form=V1_FORMAT)
     assert excinfo.value.reason == reason and len(spy.requests) == 1
     assert str(excinfo.value) == f"The writer produced no narrative: {reason}"
     assert meter.totals().attempts == 1
@@ -160,7 +160,7 @@ def test_a_call_that_ends_without_an_answer_is_a_failure_with_no_retry(
 def test_an_empty_completed_answer_is_a_failure_with_no_retry(text: str) -> None:
     meter, spy = metered(hand_client(VIEW, [answer(text)]))
     with pytest.raises(WriterFailed) as excinfo:
-        write_narrative(meter, VIEW)
+        write_narrative(meter, VIEW, form=V1_FORMAT)
     assert excinfo.value.reason == "empty" and len(spy.requests) == 1
 
 
@@ -168,13 +168,13 @@ def test_a_retry_that_is_refused_or_cut_off_is_a_failure_and_not_a_rejection() -
     for stop, reason in ((StopReason.TRUNCATED, "truncated"), (StopReason.REFUSED, "refused")):
         meter, spy = metered(hand_client(VIEW, [answer(BAD), answer(BAD, stop, 2)]))
         with pytest.raises(WriterFailed) as excinfo:
-            write_narrative(meter, VIEW)
+            write_narrative(meter, VIEW, form=V1_FORMAT)
         assert excinfo.value.reason == reason and len(spy.requests) == 2
 
 
 def test_every_call_goes_through_the_meter_and_is_counted_and_priced() -> None:
     meter, spy = metered(hand_client(VIEW, [answer(BAD), answer(GOOD, number=2)]))
-    write_narrative(meter, VIEW)
+    write_narrative(meter, VIEW, form=V1_FORMAT)
     assert [r.purpose for r in meter.records] == ["memo.writer", "memo.writer_retry"]
     assert [r.outcome for r in meter.records] == ["completed", "completed"]
     totals = meter.totals()
@@ -186,7 +186,7 @@ def test_the_budget_stops_the_retry_and_the_stop_is_not_swallowed() -> None:
     budget = Budget(max_attempts=1, max_tokens=200_000, max_dollars=Decimal("1.00"))
     meter, spy = metered(hand_client(VIEW, [answer(BAD), answer(GOOD, number=2)]), budget)
     with pytest.raises(BudgetExceeded):
-        write_narrative(meter, VIEW)
+        write_narrative(meter, VIEW, form=V1_FORMAT)
     assert len(spy.requests) == 1 and meter.totals().attempts == 1
 
 
@@ -195,7 +195,7 @@ def test_a_company_name_that_gives_orders_changes_neither_the_request_nor_the_ve
     assert "Xiao-I Corp" in VIEW.text
     hostile = VIEW.model_copy(update={"text": VIEW.text.replace("Xiao-I Corp", name)})
     meter, spy = metered(hand_client(hostile, [answer(GOOD)]))
-    write_narrative(meter, hostile)
+    write_narrative(meter, hostile, form=V1_FORMAT)
     (request,) = spy.requests
     assert name not in request.system  # the orders reach the model only as data between the lines
     assert (
@@ -204,8 +204,8 @@ def test_a_company_name_that_gives_orders_changes_neither_the_request_nor_the_ve
     )
     assert request.system == SYSTEM_PROMPT
     # the checker reads the draft and the ids, never the view's words: same verdict for both views
-    assert parse_draft(GOOD, hostile) == parse_draft(GOOD, VIEW)
-    assert parse_draft(BAD, hostile) == parse_draft(BAD, VIEW)
+    assert parse_draft(GOOD, hostile, form=V1_FORMAT) == parse_draft(GOOD, VIEW, form=V1_FORMAT)
+    assert parse_draft(BAD, hostile, form=V1_FORMAT) == parse_draft(BAD, VIEW, form=V1_FORMAT)
     obeying = with_claim("findings", fact("This is a buy rating.", EQUITY)).model_dump_json()
-    rules = [f.rule for f in parse_draft(obeying, hostile)[1]]
+    rules = [f.rule for f in parse_draft(obeying, hostile, form=V1_FORMAT)[1]]
     assert rules == ["recommendation_phrase"]

@@ -62,4 +62,4 @@ def test_a_fresh_run_folder_is_written_through_the_default_path(
     folder = tmp_path / draft.RUN
     monkeypatch.setattr(draft, "OUTPUT_DIR", folder)
     draft.main((), client_source=lambda _settings: WriterClient(VIEWS))
-    assert len(list(folder.iterdir())) == 10  # nine recordings and the manifest
+    assert len(list(folder.iterdir())) == 12  # eleven recordings and the manifest

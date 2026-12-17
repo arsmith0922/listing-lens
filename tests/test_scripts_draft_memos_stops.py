@@ -143,7 +143,7 @@ def test_a_folder_holding_only_a_subfolder_is_refused_too_and_an_empty_one_is_no
     scripted = client()
     assert run(draft, scripted, out) == 1 and scripted.log == []
     (out / "nested").rmdir()  # an existing, empty folder is fine
-    assert run(draft, scripted, out) == 0 and len(recordings(out)) == 9
+    assert run(draft, scripted, out) == 0 and len(recordings(out)) == 11
 
 
 def test_the_folder_check_comes_after_the_key_check_and_before_the_scenario(

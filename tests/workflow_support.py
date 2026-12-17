@@ -19,7 +19,13 @@ from listinglens.llm import (
     make_recording,
 )
 from listinglens.memo.view import WriterView
-from listinglens.workflow.writer import WriterConfig, first_request, parse_draft, retry_request
+from listinglens.workflow.writer import (
+    V1_FORMAT,
+    WriterConfig,
+    first_request,
+    parse_draft,
+    retry_request,
+)
 
 AT = "2026-11-21T12:00:00+00:00"
 BUDGET = Budget(max_attempts=4, max_tokens=200_000, max_dollars=Decimal("1.00"))
@@ -61,10 +67,10 @@ def hand_client(view: WriterView, replies: Sequence[ModelResponse]) -> FakeModel
     """Recordings for the first request and, when there is a second reply, for the retry the
     writer sends after the first reply's findings."""
     assert 1 <= len(replies) <= 2
-    first = first_request(view, WriterConfig())
+    first = first_request(view, WriterConfig(), form=V1_FORMAT)
     requests = [first]
     if len(replies) == 2:
-        _, findings = parse_draft(replies[0].text, view)
+        _, findings = parse_draft(replies[0].text, view, form=V1_FORMAT)
         requests.append(retry_request(first, replies[0].text, findings))
     return FakeModelClient(
         make_recording(request, bound=6_000, response=reply, source="hand", recorded_at=AT)

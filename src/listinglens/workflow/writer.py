@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Final
+from collections.abc import Callable
+from typing import Final, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -17,16 +18,21 @@ from listinglens.llm.models import (
 )
 from listinglens.llm.projector import project_model
 from listinglens.memo.checker import CheckFinding, check_narrative, findings_from_validation
-from listinglens.memo.layouts import V1
+from listinglens.memo.layouts import V1, V2, Layout
 from listinglens.memo.narrative import Narrative
+from listinglens.memo.narrative_v2 import NarrativeV2
 from listinglens.memo.prompt import SYSTEM_PROMPT, retry_turn, user_turn
+from listinglens.memo.prompt_v2 import SYSTEM_PROMPT_V2, user_turn_v2
 from listinglens.memo.view import WriterView
 
 # The writer step (D68): the view goes to the model, the draft comes back, the checker reads it,
 # and a rejected draft gets exactly one retry. It takes any ModelClient (normally the run meter,
 # so every call is counted and capped) and does no I/O of its own. A draft that fails the checker
 # is never returned, and a refused, cut-off or context-full answer is an error with no retry,
-# because a retry would send the same request again and could only spend the budget twice.
+# because a retry would send the same request again and could only spend the budget twice. Every
+# call names its memo format (D88): the system text, the user turn, the narrative model a draft must
+# build as and the layout its findings are read under. The format has no default, so a caller that
+# forgets it cannot send the v1 prompt for v2 facts without anyone choosing that.
 CONFIG: Final = ConfigDict(frozen=True, strict=True, extra="forbid")
 WRITER_PURPOSE: Final = "memo.writer"
 RETRY_PURPOSE: Final = "memo.writer_retry"
@@ -36,6 +42,17 @@ _FAILURES: Final[dict[StopReason, str]] = {
     StopReason.TRUNCATED: "truncated",
     StopReason.CONTEXT_FULL: "context_full",
 }
+
+
+class WriterFormat[N: (Narrative, NarrativeV2)](NamedTuple):
+    system: str
+    user_turn: Callable[[WriterView], str]
+    narrative: type[N]
+    layout: Layout
+
+
+V1_FORMAT: Final = WriterFormat(SYSTEM_PROMPT, user_turn, Narrative, V1)
+V2_FORMAT: Final = WriterFormat(SYSTEM_PROMPT_V2, user_turn_v2, NarrativeV2, V2)
 
 
 class WriterConfig(BaseModel):
@@ -50,24 +67,26 @@ class WriterConfig(BaseModel):
 DEFAULT_CONFIG: Final = WriterConfig()
 
 
-class Written(BaseModel):
+class Written[N: (Narrative, NarrativeV2)](BaseModel):
     """A draft that passed the checker, how many attempts it took (1 or 2), and the findings of the
     first attempt (empty when the first attempt passed), for measuring the rules."""
 
     model_config = CONFIG
 
-    narrative: Narrative
+    narrative: N
     attempts: int
     first_findings: tuple[CheckFinding, ...]
 
 
-def first_request(view: WriterView, config: WriterConfig) -> ModelRequest:
-    schema = project_model(Narrative).schema_text
+def first_request[N: (Narrative, NarrativeV2)](
+    view: WriterView, config: WriterConfig, *, form: WriterFormat[N]
+) -> ModelRequest:
+    schema = project_model(form.narrative).schema_text
     return ModelRequest(
         model=config.model,
-        system=SYSTEM_PROMPT,
+        system=form.system,
         system_cache=config.system_cache,
-        messages=(Message(role="user", text=user_turn(view)),),
+        messages=(Message(role="user", text=form.user_turn(view)),),
         response_format=ResponseFormat(name=SCHEMA_NAME, schema_text=schema),
         max_tokens=config.max_tokens,
         effort=config.effort,
@@ -95,13 +114,16 @@ def retry_request(
     )
 
 
-def parse_draft(text: str, view: WriterView) -> tuple[Narrative | None, tuple[CheckFinding, ...]]:
-    """The draft as a Narrative (None if it would not build) and every finding against it. A
-    draft that would not build is reported by the fixed rules of its errors, never echoed."""
+def parse_draft[N: (Narrative, NarrativeV2)](
+    text: str, view: WriterView, *, form: WriterFormat[N]
+) -> tuple[N | None, tuple[CheckFinding, ...]]:
+    """The draft as its format's narrative (None if it would not build) and every finding against
+    it. A draft that would not build is reported by the fixed rules of its errors under its
+    format's layout, never echoed."""
     try:
-        narrative = Narrative.model_validate_json(text)
+        narrative = form.narrative.model_validate_json(text)
     except ValidationError as error:
-        return None, findings_from_validation(error, layout=V1)
+        return None, findings_from_validation(error, layout=form.layout)
     return narrative, check_narrative(narrative, view)
 
 
@@ -114,16 +136,20 @@ def _answer(response: ModelResponse) -> str:
     return response.text
 
 
-def write_narrative(
-    client: ModelClient, view: WriterView, config: WriterConfig = DEFAULT_CONFIG
-) -> Written:
-    request = first_request(view, config)
+def write_narrative[N: (Narrative, NarrativeV2)](
+    client: ModelClient,
+    view: WriterView,
+    config: WriterConfig = DEFAULT_CONFIG,
+    *,
+    form: WriterFormat[N],
+) -> Written[N]:
+    request = first_request(view, config, form=form)
     draft = _answer(client.complete(request))
-    narrative, findings = parse_draft(draft, view)
+    narrative, findings = parse_draft(draft, view, form=form)
     if narrative is not None and not findings:
         return Written(narrative=narrative, attempts=1, first_findings=())
     retried = _answer(client.complete(retry_request(request, draft, findings)))
-    second, second_findings = parse_draft(retried, view)
+    second, second_findings = parse_draft(retried, view, form=form)
     if second is None or second_findings:
         raise NarrativeRejected(second_findings)
     return Written(narrative=second, attempts=2, first_findings=findings)

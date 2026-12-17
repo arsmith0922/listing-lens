@@ -34,15 +34,15 @@ from listinglens.tracing.config import TracingSettings, open_tracer
 from listinglens.tracing.tracer import Tracer
 from listinglens.workflow import command_text as text
 from listinglens.workflow import run, save
-from listinglens.workflow.command_steps import _collect, _draft, _Stop, cost_line
+from listinglens.workflow.command_steps import Stop, collect_facts, cost_line, write_draft
 from listinglens.workflow.mcp_client import server_parameters, stdio_tools
 from listinglens.workflow.observe import NanoClock, SeenModel, seen_tools
 from listinglens.workflow.trace import Ids, RunTrace, TraceLine, send_trace
 
 # listinglens-memo (D53, D74): one cited risk memo for one company. Code decides every step: the
 # arguments (validated by the tools' own models), the settings (the environment, then .env in the
-# working folder), the key, the output folder, the four tools through our own server over stdio,
-# the facts, the writer through the run's Meter, the record (validated), and the three files. Each
+# working folder), the key, the output folder, the seven tools through our own server over stdio,
+# the v2 facts, the writer through the run's Meter, the v2 record (validated), and three files. Each
 # failure is an exit code and a fixed line; a cost line follows wherever the model step was
 # reached. Every run that reached the tools then sends one trace to Langfuse if tracing is set
 # up (D76), after its last line and without touching its exit code, lines or files. This is the
@@ -58,7 +58,7 @@ TracerSource = Callable[[TracingSettings], Tracer]
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
-        raise _Stop(text.EXIT_ARGUMENT, text.BAD_ARGUMENTS)
+        raise Stop(text.EXIT_ARGUMENT, text.BAD_ARGUMENTS)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -89,10 +89,10 @@ def _tool_calls(names: argparse.Namespace) -> run.ToolCalls:
     except ValidationError as exc:
         field = str(exc.errors()[0]["loc"][0]) if exc.errors()[0]["loc"] else "company"
         line = text.BAD_OPTION.format(option=field.replace("_", "-"))
-        raise _Stop(text.EXIT_ARGUMENT, line) from None
+        raise Stop(text.EXIT_ARGUMENT, line) from None
     except ToolArgumentError as exc:
         line = text.ONE_COMPANY if exc.field == "company" else text.BAD_OPTION
-        raise _Stop(text.EXIT_ARGUMENT, line.format(option=exc.field)) from None
+        raise Stop(text.EXIT_ARGUMENT, line.format(option=exc.field)) from None
     dumped = check.model_dump(mode="json", exclude_none=True, exclude={"full_detail"})
     return run.ToolCalls(
         company={k: str(v) for k, v in dumped.items() if k in COMPANY_OPTIONS},
@@ -106,17 +106,17 @@ def _settings() -> ToolSettings:
     try:
         settings = ToolSettings(_env_file=".env")
     except MissingUserAgent:
-        raise _Stop(text.EXIT_CONFIG, text.NO_CONTACT) from None
+        raise Stop(text.EXIT_CONFIG, text.NO_CONTACT) from None
     except ValidationError as exc:
         if all(error["loc"][:1] == ("listinglens_cache_dir",) for error in exc.errors()):
-            raise _Stop(text.EXIT_CONFIG, text.NO_CACHE) from None
+            raise Stop(text.EXIT_CONFIG, text.NO_CACHE) from None
         raise
     try:
         settings.listinglens_cache_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryFile(dir=settings.listinglens_cache_dir):
             pass
     except OSError:
-        raise _Stop(text.EXIT_CONFIG, text.BAD_CACHE) from None
+        raise Stop(text.EXIT_CONFIG, text.BAD_CACHE) from None
     return settings
 
 
@@ -157,21 +157,21 @@ class _Run:
             names = _parser().parse_args(list(argv))
         except argparse.ArgumentError as exc:
             if exc.argument_name is None:
-                raise _Stop(text.EXIT_ARGUMENT, text.BAD_ARGUMENTS) from None
+                raise Stop(text.EXIT_ARGUMENT, text.BAD_ARGUMENTS) from None
             option = exc.argument_name.lstrip("-")
-            raise _Stop(text.EXIT_ARGUMENT, text.BAD_OPTION.format(option=option)) from None
+            raise Stop(text.EXIT_ARGUMENT, text.BAD_OPTION.format(option=option)) from None
         calls = _tool_calls(names)
         settings = _settings()
         self.source = tracing[0]
         try:
             client = (model_source or open_model_client)(settings)
         except ModelNotConfigured:
-            raise _Stop(text.EXIT_NO_KEY, text.NO_KEY) from None
+            raise Stop(text.EXIT_NO_KEY, text.NO_KEY) from None
         root: Path = names.out
         try:
             save.prepare_root(root)
         except MemoFolderRefused:
-            raise _Stop(text.EXIT_FOLDER, text.BAD_OUT) from None
+            raise Stop(text.EXIT_FOLDER, text.BAD_OUT) from None
         contact, cache = settings.sec_edgar_contact, settings.listinglens_cache_dir
         opener = open_tools or (lambda: stdio_tools(server_parameters(contact, cache)))
         prices = load_price_table()
@@ -179,9 +179,9 @@ class _Run:
         trace = self.trace = RunTrace(
             calls, clock, tracing[2] or secrets.token_bytes, prices.table_version
         )
-        trace.built = built = _collect(seen_tools(opener, clock, trace.tools), calls)
+        trace.built = built = collect_facts(seen_tools(opener, clock, trace.tools), calls)
         trace.meter = self.meter = Meter(SeenModel(client, clock, trace.models), prices, BUDGET)
-        drafted = _draft(built, self.meter)
+        drafted = write_draft(built, self.meter)
         trace.record = record = run.record_of(drafted, self.meter, (now or _now)())
         files = save.memo_files(record)
         started = clock()
@@ -190,7 +190,7 @@ class _Run:
         except MemoFolderRefused as exc:
             exists = exc.reason == "it already exists"
             line = text.FOLDER_EXISTS if exists else text.FOLDER_UNWRITABLE
-            raise _Stop(text.EXIT_FOLDER, line) from None
+            raise Stop(text.EXIT_FOLDER, line) from None
         sizes = {name: len(files[name].encode("ascii")) for name in save.FILES}
         trace.saved = (folder.name, sizes, started, clock())
         print(files["memo.txt"], end="")
@@ -218,7 +218,7 @@ def main(
         return the_run(
             sys.argv[1:] if argv is None else argv, open_tools, model_source, now, tracing
         )
-    except _Stop as stop:
+    except Stop as stop:
         code, line = stop.code, stop.line
     except SystemExit as done:  # --help, which argparse ends with exit 0
         return done.code if isinstance(done.code, int) else text.EXIT_OK

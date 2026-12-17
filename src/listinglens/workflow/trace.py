@@ -14,7 +14,6 @@ from listinglens.llm.ledger import CallRecord
 from listinglens.llm.models import StopReason
 from listinglens.memo.build import Built
 from listinglens.memo.checker import CheckFinding
-from listinglens.memo.prompt import SYSTEM_PROMPT
 from listinglens.memo.render_page_head import page_header
 from listinglens.memo.values import CompanyValue
 from listinglens.memo.view import build_writer_view
@@ -23,10 +22,10 @@ from listinglens.tracing.spans import Attributes, Level, Span, Trace
 from listinglens.tracing.tracer import NotSent, Payload, Sent, Tracer
 from listinglens.workflow import command_text as text
 from listinglens.workflow.observe import ModelSeen, NanoClock, ToolSeen
-from listinglens.workflow.record import MemoRecord
+from listinglens.workflow.record_v2 import MemoRecordV2
 from listinglens.workflow.run import ToolCalls
 from listinglens.workflow.save import label
-from listinglens.workflow.writer import parse_draft
+from listinglens.workflow.writer import V2_FORMAT, parse_draft
 
 # A run's trace (D76), built from what the run observed: a root span for the run, a span for each
 # tool call (its arguments and the size and outcome of its answer, never the answer), a generation
@@ -61,7 +60,7 @@ class RunTrace:
         self.models: list[ModelSeen] = []
         self.built: Built | None = None
         self.meter: Meter | None = None
-        self.record: MemoRecord | None = None
+        self.record: MemoRecordV2 | None = None
         self.saved: tuple[str, dict[str, int], int, int] | None = None
 
     def payload(self, exit_code: int, exit_line: str | None) -> Payload:
@@ -74,7 +73,7 @@ def _trace_attributes(run: RunTrace, exit_code: int) -> Attributes:
         ("version", VERSION), ("exit_code", str(exit_code)),
         ("listing_type", run.calls.question["listing_type"]),
         ("pathway", run.calls.question["pathway"]),
-        ("prompt_sha256", hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest()),
+        ("prompt_sha256", hashlib.sha256(V2_FORMAT.system.encode("utf-8")).hexdigest()),
         ("price_table_version", str(run.price_table)),
     ]  # fmt: skip
     if run.built is not None:
@@ -196,7 +195,7 @@ def build_trace(run: RunTrace, exit_code: int, exit_line: str | None) -> Trace:
               "ERROR" if bad else "DEFAULT", exit_line if bad else None)  # fmt: skip
         if not reached or response is None or view is None:
             continue
-        findings = parse_draft(response.text, view)[1]
+        findings = parse_draft(response.text, view, form=V2_FORMAT)[1]
         if attempt == 1:
             first = findings
         level: Level = ("ERROR" if last and exit_code else "WARNING") if findings else "DEFAULT"

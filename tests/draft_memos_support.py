@@ -1,7 +1,8 @@
-"""Support for the drafting script's tests (D68): the script loaded by path, and a scripted writer
-client that answers every request with a draft built from the facts the request carries, so the
-script, the writer step and the checker run together with no model and no network. Nothing here
-calls a model, and the script is only ever run through its keyword-only test seams."""
+"""Support for the drafting script's tests (D68, D88): the script loaded by path, and a scripted
+writer client that answers every v2 request with a v2 draft built from the facts the request
+carries, so the script, the writer step and the checker run together with no model and no
+network. Nothing here calls a model, and the script is only ever run through its keyword-only test
+seams."""
 
 from __future__ import annotations
 
@@ -15,11 +16,11 @@ from listinglens.core.config import Settings
 from listinglens.core.errors import UnpricedUsage
 from listinglens.llm.models import ModelRequest, ModelResponse, StopReason
 from listinglens.llm.usage import Usage
-from listinglens.memo import narrative as n
-from listinglens.memo.narrative import Claim, Narrative, Section
-from listinglens.memo.prompt import user_turn
+from listinglens.memo.layouts import V2
+from listinglens.memo.narrative import Claim
+from listinglens.memo.prompt_v2 import user_turn_v2
 from listinglens.memo.view import WriterView
-from tests.test_memo_checker_sets import section_of, text_for
+from tests.memo_v2_draft import narrative_v2_of
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "draft_memos.py"
 CANARY = "canaryqzv"
@@ -41,22 +42,27 @@ FLAWS = {
 }
 
 
+def _section(view: WriterView, fact_id: str) -> str:
+    section = V2.primary_section(view.kinds[fact_id], fact_id)
+    assert section is not None, fact_id
+    return section
+
+
 def draft_text(view: WriterView, *, flaw: str | None = None) -> str:
-    """A draft with one claim for each primary fact, each text opening with the canary, which
-    passes the checker; with a flaw, one more claim that does not: a digit, or words from each of
-    the three lists."""
-    claims: dict[str, list[Claim]] = {name: [] for name in n.SECTIONS}
+    """A v2 draft with one claim for each primary fact, in the section the v2 layout requires for
+    it, each text opening with the canary, which passes the checker. With a flaw, one more claim
+    that does not: a digit, or words from each of the three lists."""
+    claims: dict[str, list[Claim]] = {}
     for fact_id in view.primary:
-        text = f"{CANARY} " + text_for(view.kinds[fact_id], fact_id)
-        claims[section_of(view, fact_id)].append(
+        text = f"{CANARY} The record shows this."
+        claims.setdefault(_section(view, fact_id), []).append(
             Claim(kind="fact", text=text, refs=(fact_id,), basis=())
         )
     if flaw is not None:
         first = view.primary[0]
         extra = Claim(kind="fact", text=FLAWS[flaw], refs=(first,), basis=())
-        claims[section_of(view, first)].append(extra)
-    draft = Narrative(**{name: Section(claims=tuple(found)) for name, found in claims.items()})
-    return draft.model_dump_json()
+        claims[_section(view, first)].append(extra)
+    return narrative_v2_of(claims).model_dump_json()
 
 
 def usage() -> Usage:
@@ -91,7 +97,7 @@ class WriterClient:
     digit, then a typed model error on the retry)."""
 
     def __init__(self, drafts: Mapping[str, WriterView], plan: Mapping[str, str] | None = None):
-        self.by_user = {user_turn(view): name for name, view in drafts.items()}
+        self.by_user = {user_turn_v2(view): name for name, view in drafts.items()}
         self.views = dict(drafts)
         self.plan = dict(plan or {})
         self.bound = 40_000

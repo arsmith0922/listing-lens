@@ -32,6 +32,15 @@ CEILINGS = {
 # is pinned equal to the tests' own.
 FLAGS_WIRE_CEILING = 85_000
 CLIENT_SAVE_CHARS = 50_000
+# get_issuer_structure's (D77) and classify_pathway's (D80) own wire ceilings, kept out of CEILINGS
+# as the tests keep them and pinned equal to the tests' own, each with its finding's id (D88). The
+# memo calls both for AGM Group beside list_red_flags, so the smoke does too.
+STRUCTURE_WIRE_CEILING = 14_000
+ROUTE_WIRE_CEILING = 32_000
+OWN_CEILINGS = {
+    "get_issuer_structure": ("S4", STRUCTURE_WIRE_CEILING),
+    "classify_pathway": ("R4", ROUTE_WIRE_CEILING),
+}
 # D49: a figure ending more than this many days before the end of the company's own latest
 # fiscal year is from an earlier year. The engine's number, kept here on purpose and pinned
 # equal to it by a test, so the smoke judges the engine against a separate copy.
@@ -87,6 +96,15 @@ def flags_findings(chars: int, wire: int) -> list[tuple[str, str]]:
             ("L4", f"{wire:,} bytes on the wire against the {FLAGS_WIRE_CEILING:,} ceiling")
         )
     return found
+
+
+def wire_findings(tool: str, wire: int) -> list[tuple[str, str]]:
+    """The finding of one get_issuer_structure or classify_pathway call, with its id: its wire
+    size past its ceiling, in L4's words."""
+    fid, ceiling = OWN_CEILINGS[tool]
+    if wire > ceiling:
+        return [(fid, f"{wire:,} bytes on the wire against the {ceiling:,} ceiling")]
+    return []
 
 
 def ceiling_label(tool: str, *, tiers: int = 1, limit: int = 20) -> str | None:

@@ -72,7 +72,7 @@ def build_record(
     created_at: datetime,
     context: RunContext,
     fact_set: FactSet,
-    written: Written,
+    written: Written[Narrative],
     first_request: ModelRequest,
     calls: Sequence[CallRecord],
     totals: RunTotals,

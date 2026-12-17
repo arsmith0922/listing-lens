@@ -36,10 +36,18 @@ from listinglens.ingestion.endpoints import company_facts_url
 from listinglens.ingestion.nasdaq_directory import NasdaqDirectoryRepository
 from listinglens.ingestion.wiring import open_cached_client
 from listinglens.tools.models_flags import ListRedFlagsResult
+from listinglens.tools.models_route import ClassifyPathwayResult
+from listinglens.tools.models_structure import GetIssuerStructureResult
 
 CAP_BYTES = 50 * 1024 * 1024
 READ_TIMEOUT = 120.0
 AGM_GROUP = "1705402"  # list_red_flags' busiest recorded case (D84)
+# The memo's three newer calls for AGM Group, in the memo's order (D88), each read by its model.
+AGMH_CALLS = (
+    ("get_issuer_structure", GetIssuerStructureResult),
+    ("classify_pathway", ClassifyPathwayResult),
+    ("list_red_flags", ListRedFlagsResult),
+)
 TOOLS = [
     "resolve_company",
     "list_filings",
@@ -108,37 +116,43 @@ async def amain(settings: Settings) -> int:
                 for target in flows.TARGETS:
                     await flows.smoke_target(rep, client, directory, target, today)
                 await flows.smoke_extras(rep, client, today)
-                await smoke_flags(rep, client)
+                await smoke_agmh(rep, client)
         large_filer_probe(rep, settings, root)
         stderr = (root / "server.err").read_text(encoding="utf-8").splitlines()
     return summarize(rep, stderr)
 
 
-async def smoke_flags(rep: calls.Report, client: Client) -> None:
-    """list_red_flags for AGM Group, called once (D84). Its text content, as the client received
-    it, is measured against the characters past which Claude Code saves a result to a file, and
-    its wire size against list_red_flags' ceiling; either overrun is a finding. The checks are
-    calls.run's, made here because run hands back only the parsed result."""
-    rep.out("== list_red_flags: AGM Group, the busiest recorded case")
-    label = "AGMH list_red_flags"
-    start = time.perf_counter()
-    try:
-        result = await client.call_tool("list_red_flags", {"cik": AGM_GROUP})
-    except Exception as caught:  # a read timeout or a transport failure
-        rep.check(label, [f"{type(caught).__name__}: {caught}"])
-        return
-    seconds = time.perf_counter() - start
-    if result.is_error:
-        rep.check(label, [f"tool error: {calls.text_of(result)[:300]}"])
-        return
-    text, structured = calls.text_of(result), result.structured_content or {}
-    problems = [] if json.loads(text) == structured else ["text differs from structuredContent"]
-    ListRedFlagsResult.model_validate_json(text)
-    wire = checks.wire_bytes(text, structured)
-    rep.rows.append((label, seconds, wire, None))
-    for fid, finding in checks.flags_findings(len(text), wire):
-        rep.finding(fid, "new", f"{label}: {finding}")
-    rep.check(f"{label}  [{seconds:.2f}s, {wire:,} B, {len(text):,} characters]", problems)
+async def smoke_agmh(rep: calls.Report, client: Client) -> None:
+    """get_issuer_structure, classify_pathway and list_red_flags for AGM Group, each called once
+    in the memo's order (D84, D88). Each result is read by its own model and its wire size
+    measured against its ceiling, and list_red_flags' text content, as the client received it,
+    against the characters past which Claude Code saves a result to a file. An overrun is a
+    finding. The checks are calls.run's, made here because run hands back only the parsed result."""
+    rep.out("== get_issuer_structure, classify_pathway, list_red_flags: AGM Group, the busiest")
+    for tool, model in AGMH_CALLS:
+        label = f"AGMH {tool}"
+        start = time.perf_counter()
+        try:
+            result = await client.call_tool(tool, {"cik": AGM_GROUP})
+        except Exception as caught:  # a read timeout or a transport failure
+            rep.check(label, [f"{type(caught).__name__}: {caught}"])
+            continue
+        seconds = time.perf_counter() - start
+        if result.is_error:
+            rep.check(label, [f"tool error: {calls.text_of(result)[:300]}"])
+            continue
+        text, structured = calls.text_of(result), result.structured_content or {}
+        problems = [] if json.loads(text) == structured else ["text differs from structuredContent"]
+        model.model_validate_json(text)
+        wire = checks.wire_bytes(text, structured)
+        rep.rows.append((label, seconds, wire, None))
+        flags = tool == "list_red_flags"
+        found = (
+            checks.flags_findings(len(text), wire) if flags else checks.wire_findings(tool, wire)
+        )
+        for fid, finding in found:
+            rep.finding(fid, "new", f"{label}: {finding}")
+        rep.check(f"{label}  [{seconds:.2f}s, {wire:,} B, {len(text):,} characters]", problems)
 
 
 def summarize(rep: calls.Report, stderr: list[str]) -> int:

@@ -37,6 +37,10 @@ TOOL_ERROR: Final = "No memo: the tool {tool} returned an error."
 TOOL_REFUSED: Final = "No memo: the result of {tool} was refused ({field}: {detail})."
 SERVER_STOPPED: Final = "No memo: the ListingLens server stopped before the tools answered."
 NO_FACTS: Final = "No memo: the tools' results could not be made into facts ({name})."
+DAYS_DIFFER: Final = (
+    "No memo: the tools answered on two different days, because the run crossed midnight UTC. "
+    "Run listinglens-memo again."
+)
 
 BUDGET_STOP: Final = "No memo: the run's {cap} cap stopped a call before it was sent."
 WRITER_FAILED: Final = "No memo: the writer's answer was {words}."

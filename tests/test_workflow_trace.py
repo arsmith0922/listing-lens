@@ -18,7 +18,7 @@ from listinglens.llm.budget import Budget
 from listinglens.llm.ledger import CallRecord
 from listinglens.memo.results import ToolName
 from listinglens.workflow import command
-from listinglens.workflow.record import MemoRecord
+from listinglens.workflow.record_v2 import MemoRecordV2
 from listinglens.workflow.run import OpenTools, ToolCaller
 from listinglens.workflow.trace import build_trace, usage_and_cost
 from tests.command_support import AGMH, Model, in_process, memo_folder
@@ -26,7 +26,15 @@ from tests.trace_support import SpanBody, Traced, retried_replies, run_traced, s
 
 __all__ = ["memo_folder"]
 FAILED = ("--cik", "1", "--listing-type", "continued", "--pathway", "traditional_ipo")
-TOOLS = ["resolve_company", "list_filings", "extract_financials", "check_standards"]
+TOOLS = [
+    "resolve_company",
+    "list_filings",
+    "extract_financials",
+    "check_standards",
+    "get_issuer_structure",
+    "classify_pathway",
+    "list_red_flags",
+]
 ROOT = "0000000000000002"
 
 
@@ -39,9 +47,9 @@ def _run(
     return traced, spans_of(traced.recorder)
 
 
-def _record(folder: Path) -> MemoRecord:
+def _record(folder: Path) -> MemoRecordV2:
     (saved,) = (folder / "out").iterdir()
-    return MemoRecord.model_validate_json((saved / "record.json").read_bytes())
+    return MemoRecordV2.model_validate_json((saved / "record.json").read_bytes())
 
 
 def test_the_one_attempt_run_has_root_tools_generation_checker_and_save(
@@ -52,32 +60,39 @@ def test_the_one_attempt_run_has_root_tools_generation_checker_and_save(
     assert traced.code == 0
     assert [s.name for s in spans] == ["listinglens-memo", *TOOLS, "memo.writer", "checker", "save"]
     assert [s.own(16)["langfuse.observation.type"] for s in spans] == [
-        "chain", "tool", "tool", "tool", "tool", "generation", "guardrail", "span"
+        "chain", *["tool"] * 7, "generation", "guardrail", "span"
     ]  # fmt: skip
-    assert [s.kind for s in spans] == [1, 3, 3, 3, 3, 3, 1, 1]
-    assert [s.spanId for s in spans] == [f"{n:016x}" for n in range(2, 10)]
+    assert [s.kind for s in spans] == [1, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1]
+    # D76's billable units: one trace and eleven observations, so 12 for a one-attempt run.
+    assert 1 + len(spans) == 12
+    assert [s.spanId for s in spans] == [f"{n:016x}" for n in range(2, 13)]
     assert spans[0].parentSpanId is None and {s.parentSpanId for s in spans[1:]} == {ROOT}
     assert {s.traceId for s in spans} == {"00000000000000000000000000000001"}
     times = [(int(s.startTimeUnixNano), int(s.endTimeUnixNano)) for s in spans]
     t0 = 1_795_348_800_000_000_000
-    assert [(a - t0) // 1_000_000 for a, _ in times] == [0, 1, 3, 5, 7, 9, 10, 11]
-    assert [(b - t0) // 1_000_000 for _, b in times] == [13, 2, 4, 6, 8, 10, 10, 12]
+    assert [(a - t0) // 1_000_000 for a, _ in times] == [0, 1, 3, 5, 7, 9, 11, 13, 15, 16, 17]
+    assert [(b - t0) // 1_000_000 for _, b in times] == [19, 2, 4, 6, 8, 10, 12, 14, 16, 16, 18]
     assert all(s.status is None and "langfuse.observation.level" not in s.own(16) for s in spans)
-    root, check, save = spans[0].own(16), spans[6].own(16), spans[7].own(16)
+    root, check, save = spans[0].own(16), spans[9].own(16), spans[10].own(16)
     assert root["langfuse.observation.input"] == (
         '{"cik":"1705402","limit":20,"listing_type":"continued","pathway":"traditional_ipo"}'
     )
     assert root["langfuse.observation.output"] == '{"exit_code":0}'
-    assert [s.own(16)["langfuse.observation.output"] for s in spans[1:5]] == [
+    assert [s.own(16)["langfuse.observation.output"] for s in spans[1:8]] == [
         '{"bytes":419,"outcome":"answered"}', '{"bytes":6046,"outcome":"answered"}',
         '{"bytes":4759,"outcome":"answered"}', '{"bytes":12953,"outcome":"answered"}',
+        '{"bytes":2909,"outcome":"answered"}', '{"bytes":10104,"outcome":"answered"}',
+        '{"bytes":37769,"outcome":"answered"}',
     ]  # fmt: skip
+    assert [s.own(16)["langfuse.observation.input"] for s in spans[5:8]] == [
+        '{"cik":"0001705402"}'
+    ] * 3
     assert spans[4].own(16)["langfuse.observation.input"] == (
         '{"cik":"0001705402","listing_type":"continued","pathway":"traditional_ipo"}'
     )
     assert check["langfuse.observation.output"] == '{"findings":[]}'
     assert save["langfuse.observation.output"] == (
-        '{"files":{"memo.html":21463,"memo.txt":10763,"record.json":52838},'
+        '{"files":{"memo.html":48263,"memo.txt":20224,"record.json":91700},'
         '"folder":"AGMH-20261122T120000Z"}'
     )
 
@@ -91,9 +106,11 @@ def test_the_retried_run_has_two_generations_and_two_checker_spans(
     names = [s.name for s in spans]
     assert names == ["listinglens-memo", *TOOLS, "memo.writer", "checker", "memo.writer_retry",
                      "checker", "save"]  # fmt: skip
-    first, second = spans[6].own(16), spans[8].own(16)
+    # D76's billable units: one trace and thirteen observations, so 14 for a retried run.
+    assert 1 + len(spans) == 14
+    first, second = spans[9].own(16), spans[11].own(16)
     found = json.loads(first["langfuse.observation.output"])["findings"]
-    assert [f["rule"] for f in found] == ["quantity_word", "ref_not_for_section"]
+    assert [f["rule"] for f in found] == ["digit_in_text", "quantity_word"]
     record = _record(memo_folder)
     assert found == [f.model_dump(mode="json") for f in record.first_findings]
     assert first["langfuse.observation.level"] == "WARNING"
@@ -101,7 +118,7 @@ def test_the_retried_run_has_two_generations_and_two_checker_spans(
         "the checker refused this attempt; it was retried"
     )
     assert second["langfuse.observation.output"] == '{"findings":[]}'
-    assert "langfuse.observation.level" not in second and spans[6].status is None
+    assert "langfuse.observation.level" not in second and spans[9].status is None
     assert record.attempts == 2 and json.loads(second["langfuse.observation.input"])["attempt"] == 2
 
 
@@ -210,7 +227,7 @@ def test_the_trace_never_holds_a_tool_results_text_or_a_local_path(
     traced, _ = _run(capsys, monkeypatch, tmp_path, tools=kept)
     (request,) = traced.recorder.requests
     body = request.content.decode("ascii")
-    assert len(texts) == 4
+    assert len(texts) == 7
     held = [t[:80] for t in texts if any(form in body for form in _forms(t[:80]))]
     assert held == [], "a tool result's text reached the trace"
     for path in (tmp_path, memo_folder, memo_folder / "out", tmp_path / "cache", Path.cwd()):
@@ -256,4 +273,4 @@ def test_a_call_the_budget_stopped_is_never_seen(
     assert traced.err.splitlines()[-1] == "Trace sent to Langfuse: 00000000000000000000000000000001"
     assert [s.name for s in spans] == ["listinglens-memo", *TOOLS, "memo.writer", "checker"]
     assert spans[0].own(13)["langfuse.observation.status_message"] == line
-    assert spans[6].own(13)["langfuse.observation.level"] == "ERROR"
+    assert spans[9].own(13)["langfuse.observation.level"] == "ERROR"

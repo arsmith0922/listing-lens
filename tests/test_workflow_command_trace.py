@@ -38,9 +38,9 @@ KEYS = (
 HOST = "Trace not sent: LISTINGLENS_LANGFUSE_HOST is not one of Langfuse's cloud hosts."
 TIMEOUT = "Trace not sent: Langfuse did not answer in time."
 CONNECTION = "Trace not sent: the connection to Langfuse failed."
-ONE = "423d2238be0a23b826bda2c12a3cca0b04d73a0124b868fa22768a0ade430a0e"
-RETRIED = "ec485eccf2da00f5ece766fd61b4b7465067b04fb3a11089080020ead01359a2"
-FAILURE = "1f94cf558ff31808eab359e2dd826c9e6c2f8551028d0d6813a278c7464582f3"
+ONE = "c2310a4a0cfd4d657cd2aa688b3bde7fe0db9677aba0d1f6a521ed399cdfff1c"
+RETRIED = "86615442b410b379adc7bcc04da2e9a398c9ae74d23fbab4763a9986dee8be26"
+FAILURE = "5a993b10df410f6bbe76079ca343f31bf6e706baa9e91163abe37e46da158ba4"
 
 
 def _saved(folder: Path) -> dict[str, bytes]:
@@ -49,7 +49,7 @@ def _saved(folder: Path) -> dict[str, bytes]:
 
 
 @pytest.mark.parametrize(
-    ("run", "sha", "size"), [("one", ONE, 49_574), ("retried", RETRIED, 97_044),
+    ("run", "sha", "size"), [("one", ONE, 77_029), ("retried", RETRIED, 146_141),
                              ("failed", FAILURE, 3_511)],
 )  # fmt: skip
 def test_the_exact_request_of_a_one_attempt_a_retried_and_a_failed_run(
@@ -209,7 +209,9 @@ def test_a_trace_that_cannot_be_built_changes_nothing(
     elif where == "encode":
         monkeypatch.setattr(trace, "encode", _raise)
     else:  # the retried run's first findings recomputed as none: not the record's
-        monkeypatch.setattr(trace, "parse_draft", lambda t, v: (parse_draft(t, v)[0], ()))
+        monkeypatch.setattr(
+            trace, "parse_draft", lambda t, v, *, form: (parse_draft(t, v, form=form)[0], ())
+        )
     name = "RecordInvalid" if where == "record" else "ValueError"
     line = f"Trace not sent: an unexpected error ({name})."
     model = Model(ts.retried_replies()) if where == "record" else None

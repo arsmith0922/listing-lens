@@ -6,6 +6,7 @@ from typing import Protocol
 
 from listinglens.memo import rules_text
 from listinglens.memo.narrative import Narrative
+from listinglens.memo.narrative_v2 import NarrativeV2
 from listinglens.memo.placeholders import parse_text
 
 # What the drafting run reports about a draft (D68), so the lists of D67 can be measured without
@@ -25,7 +26,7 @@ def rule_counts(findings: Iterable[HasRule]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
-def entry_counts(narrative: Narrative) -> dict[str, dict[str, int]]:
+def entry_counts(narrative: Narrative | NarrativeV2) -> dict[str, dict[str, int]]:
     """For each list rule, how many times each entry of its list matched in the prose of the
     claims of the draft, placeholders removed as the checker does."""
     found: dict[str, Counter[str]] = {rule: Counter() for rule in LIST_RULES}

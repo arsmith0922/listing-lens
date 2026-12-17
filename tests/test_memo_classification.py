@@ -18,10 +18,12 @@ from listinglens.memo.placeholders import parse_text
 from listinglens.memo.rules_text import quantity_words_in
 from listinglens.memo.view import WriterView
 from tests.draft_memos_support import load_script
+from tests.draft_scenario import drafts_v1
 from tests.memo_classification import ROWS, Row
 
 RUN1 = Path(__file__).parent / "fixtures" / "llm" / "live_writer" / "run-1"
-VIEWS = {d.name: d.view for d in load_script().scenario()}
+SCRIPT = load_script()
+VIEWS = dict(drafts_v1(SCRIPT.DIRECTORY_TIER, SCRIPT.THREE_TIERS, lambda name, view: (name, view)))
 ROWS_DIGEST = "e451a555a30af9151c689aee4282b2904f1a8c62c03a487bf7248da2cc45ed4b"
 
 

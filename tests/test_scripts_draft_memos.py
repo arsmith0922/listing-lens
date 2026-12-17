@@ -1,7 +1,7 @@
-"""The gated drafting script (D68), run only through its test seams with a scripted writer client:
-the order of refusals, the nine drafts and what is asked for each, what is printed (figures, rule
-names and list entries, never text), what is written, and the exits for a typed error, a budget
-stop, a broken promise and a recording that will not load."""
+"""The gated drafting script (D68, D88), run only through its test seams with a scripted writer
+client: the order of refusals, the eleven v2 drafts and what is asked for each, what is printed
+(figures, rule names and list entries, never text), what is written, and the exits for a typed
+error, a budget stop, a broken promise and a recording that will not load."""
 
 from __future__ import annotations
 
@@ -10,24 +10,35 @@ import os
 import re
 import subprocess
 import sys
-from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from listinglens.llm import FakeModelClient, Meter, load_price_table, load_recordings
-from listinglens.llm.cost import worst_case_cost
 from listinglens.llm.recording import load_recording, manifest_entry
-from listinglens.memo.prompt import SYSTEM_PROMPT
-from listinglens.workflow.writer import WriterConfig, first_request
+from listinglens.memo.prompt_v2 import SYSTEM_PROMPT_V2, user_turn_v2
 from tests.draft_memos_support import CANARY, SCRIPT_PATH, WriterClient, load_script, run
 from tests.live_llm_support import KEY_TEXT, arm
 
 draft = load_script()
 NAMES = [
     "aacg.one", "agmh.one", "aixi.one", "credit_suisse.one", "ge.one", "luckin.one",
-    "trans_american.one", "aixi.three", "trans_american.three",
+    "trans_american.one", "aixi.three", "trans_american.three", "coinbase.one", "lotus.one",
 ]  # fmt: skip
+# Each draft's v2 user turn in characters, as measured for D88's budget (commit 6a).
+SIZES = {
+    "aacg.one": 20_378,
+    "agmh.one": 26_749,
+    "aixi.one": 24_845,
+    "credit_suisse.one": 19_437,
+    "ge.one": 17_146,
+    "luckin.one": 22_510,
+    "trans_american.one": 25_694,
+    "aixi.three": 45_766,
+    "trans_american.three": 47_365,
+    "coinbase.one": 19_287,
+    "lotus.one": 23_041,
+}
 VIEWS = {d.name: d.view for d in draft.scenario()}
 
 
@@ -103,39 +114,22 @@ def test_a_missing_contact_exits_1_and_an_argument_exits_2_after_the_gate(
     assert run(draft, client(), out) == 1 and not out.exists()
 
 
-def test_the_scenario_is_nine_drafts_built_offline_with_a_fixed_clock() -> None:
+def test_the_scenario_is_eleven_v2_drafts_built_offline_with_a_fixed_clock() -> None:
     assert list(VIEWS) == NAMES
     for name, view in VIEWS.items():
         tiers = {f.split(".")[1] for f in view.kinds if f.startswith("tier.")}
         if name.endswith(".three"):
-            assert tiers == {"capital", "global", "global_select"}, name
-            assert 24_862 <= len(view.text) <= 35_970, name
+            assert tiers == {"capital", "global", "global_select"}, name  # initial, all in full
         elif name.split(".")[0] in draft.DIRECTORY_TIER:
             assert len(tiers) == 1 and tiers != {"global_select"}, name  # the directory's tier
-            assert 12_000 <= len(view.text) <= 15_774, name
         else:
-            assert tiers == {"global_select"}, name  # Global Select named
-            assert 12_000 <= len(view.text) <= 15_774, name
-        assert view.primary, name
+            assert tiers == {"global_select"}, name  # named, or by Coinbase's own directory row
+        assert "flags.window" in view.kinds and view.primary, name  # memo-facts-v2
+        assert len(user_turn_v2(view)) == SIZES[name], name
     assert draft.DIRECTORY_TIER == ("aacg", "agmh", "aixi")
     assert draft.THREE_TIERS == ("aixi", "trans_american")
     again = {d.name: d.view for d in draft.scenario()}
     assert again == VIEWS  # a fixed clock: the same bytes every time
-
-
-def test_the_budget_and_the_worst_case_of_a_call_leave_room_for_every_draft() -> None:
-    budget = draft.BUDGET
-    assert (budget.max_attempts, budget.max_tokens) == (20, 450_000)
-    assert budget.max_dollars == Decimal("2.00")
-    prices = load_price_table().prices_for("claude-sonnet-5-5")
-    worst = []
-    for view in VIEWS.values():
-        request = first_request(view, WriterConfig())
-        chars = len(request.system) + len(request.messages[0].text)
-        bound = -(-chars * 11 // 27) + 256  # 2.7 characters a token, a tenth over, 256 spare
-        worst.append(worst_case_cost(prices, input_bound=bound, max_tokens=request.max_tokens))
-    assert max(worst) < Decimal("0.19") and min(worst) > Decimal("0.14")
-    assert sum(worst) < Decimal("1.5")  # the nine first calls, each held at its worst case
 
 
 def test_every_draft_is_asked_for_through_the_meter_in_order_with_the_planned_request(
@@ -151,7 +145,7 @@ def test_every_draft_is_asked_for_through_the_meter_in_order_with_the_planned_re
             "medium",
             12_000,
         )
-        assert request.system == SYSTEM_PROMPT and request.system_cache == "5m"
+        assert request.system == SYSTEM_PROMPT_V2 and request.system_cache == "5m"
 
 
 def test_it_prints_the_figures_of_every_call_and_the_totals_and_never_a_word_of_a_draft(
@@ -170,14 +164,14 @@ def test_it_prints_the_figures_of_every_call_and_the_totals_and_never_a_word_of_
     for response in scripted.responses:
         assert response.text[:30] not in text and response.text[-30:] not in text
     assert "cost=0.03600000 worst_case=0.28000000 bound=40000" in text
-    assert text.count("\ncall ") + text.startswith("call ") == 11  # nine, and two retries
-    assert text.count(" memo.writer fingerprint=") == 9
+    assert text.count("\ncall ") + text.startswith("call ") == 13  # eleven, and two retries
+    assert text.count(" memo.writer fingerprint=") == 11
     assert text.count(" memo.writer_retry fingerprint=") == 2
     assert "stop=refused served=claude-sonnet-5-5" in text
     assert "stop=truncated served=claude-sonnet-5-5" in text
     assert "usage input=8000 output=2000 cache_write_5m=0 cache_read=0 thinking=500" in text
     assert "bound=40000 billed_prompt_tokens=8000 bound_margin=32000" in text
-    assert "totals attempts=11 tokens=" in text and "total_cost_usd=0.39600000" in text
+    assert "totals attempts=13 tokens=" in text and "total_cost_usd=0.46800000" in text
     for outcome in (
         "draft aacg.one outcome=failed reason=truncated",
         "draft aixi.one outcome=passed attempts=2",
@@ -186,7 +180,7 @@ def test_it_prints_the_figures_of_every_call_and_the_totals_and_never_a_word_of_
         "draft agmh.one outcome=passed attempts=1",
     ):
         assert outcome in text, outcome
-    assert "drafts=9 passed=6 rejected=1 failed=2" in text
+    assert "drafts=11 passed=8 rejected=1 failed=2" in text
     assert "first_attempt rules=digit_in_text:1" in text and "first_attempt rules=none" in text
     for secret in (CANARY, KEY_TEXT, "You write the narrative", "FACTS", "company.name", "Xiao-I"):
         assert secret not in text, secret
@@ -219,10 +213,11 @@ def test_every_call_retries_and_failures_included_is_a_live_recording_that_loads
     loaded = load_recordings(out)
     printed = re.findall(r"fingerprint=([0-9a-f]+)", capsys.readouterr().out)
     assert sorted(printed) == sorted(r.fingerprint[:12] for r in loaded)
-    assert len(loaded) == 11 and {r.source for r in loaded} == {"live"}
+    assert len(loaded) == 13 and {r.source for r in loaded} == {"live"}
     assert {r.bound for r in loaded} == {scripted.bound}  # what the client reported
     assert (
-        sorted(r.request.purpose for r in loaded) == ["memo.writer"] * 9 + ["memo.writer_retry"] * 2
+        sorted(r.request.purpose for r in loaded)
+        == ["memo.writer"] * 11 + ["memo.writer_retry"] * 2
     )
     fake = FakeModelClient(loaded)
     meter = Meter(fake, load_price_table(), draft.BUDGET)
@@ -232,7 +227,7 @@ def test_every_call_retries_and_failures_included_is_a_live_recording_that_loads
     raw = (out / "manifest.json").read_bytes()
     assert b"\r" not in raw
     entries = json.loads(raw)
-    assert len(entries) == 11
+    assert len(entries) == 13
     for entry in entries:
         path = out / entry["file"]
         assert entry == manifest_entry(load_recording(path), path.read_text(encoding="utf-8"))

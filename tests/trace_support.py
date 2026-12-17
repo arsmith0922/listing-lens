@@ -16,8 +16,6 @@ import pytest
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from listinglens.llm import Recording, make_recording
-from listinglens.memo.build import build_fact_set
-from listinglens.memo.view import build_writer_view
 from listinglens.tracing.config import TracingSettings, open_tracer
 from listinglens.tracing.langfuse import LangfuseTracer
 from listinglens.tracing.spans import Trace
@@ -25,9 +23,15 @@ from listinglens.tracing.tracer import Tracer
 from listinglens.workflow import command, trace
 from listinglens.workflow.run import OpenTools
 from listinglens.workflow.trace import RunTrace
-from listinglens.workflow.writer import DEFAULT_CONFIG, first_request, parse_draft, retry_request
-from tests.command_support import Model, fixed_clock, in_process
-from tests.memo_results import results_for
+from listinglens.workflow.writer import (
+    DEFAULT_CONFIG,
+    V2_FORMAT,
+    first_request,
+    parse_draft,
+    retry_request,
+)
+from tests.command_support import Model, agmh_view, fixed_clock, in_process
+from tests.memo_v2_draft import agmh_draft
 from tests.record_support import recordings
 
 T0 = 1_795_348_800_000_000_000  # 2026-11-22T12:00:00Z in nanoseconds
@@ -111,20 +115,30 @@ def set_keys(
             monkeypatch.setenv(variable, value)
 
 
+def spoiled_draft() -> str:
+    """The hand-built v2 draft with a digit written into its first claim, which the checker
+    refuses twice over (a digit and a quantity word)."""
+    draft = json.loads(agmh_draft().model_dump_json())
+    draft["company"]["claims"][0]["text"] += " It had millions, 12 of them."
+    return json.dumps(draft, separators=(",", ":"))
+
+
 def retried_replies() -> list[Recording]:
-    """Run 1's agmh.one drafts as the answers to today's requests: the first draft, which today's
-    checker refuses, and the retry, which it passes."""
+    """Today's v2 requests answered at run 1's agmh.one bounds and usage: first the spoiled draft,
+    which the checker refuses, then on the retry the hand-built v2 draft, which it passes."""
     run1 = recordings("run-1")
     first, retry = run1[("agmh.one", "memo.writer")], run1[("agmh.one", "memo.writer_retry")]
-    view = build_writer_view(build_fact_set(results_for("agmh", "check_dir")).facts)
-    request = first_request(view, DEFAULT_CONFIG)
-    findings = parse_draft(first.response.text, view)[1]
-    again = retry_request(request, first.response.text, findings)
+    view, spoiled = agmh_view(), spoiled_draft()
+    request = first_request(view, DEFAULT_CONFIG, form=V2_FORMAT)
+    again = retry_request(request, spoiled, parse_draft(spoiled, view, form=V2_FORMAT)[1])
+    passing = agmh_draft().model_dump_json()
     return [
-        make_recording(request, bound=first.bound, response=first.response,
-                       source=first.source, recorded_at=first.recorded_at),
-        make_recording(again, bound=retry.bound, response=retry.response,
-                       source=retry.source, recorded_at=retry.recorded_at),
+        make_recording(request, bound=first.bound, source=first.source,
+                       response=first.response.model_copy(update={"text": spoiled}),
+                       recorded_at=first.recorded_at),
+        make_recording(again, bound=retry.bound, source=retry.source,
+                       response=retry.response.model_copy(update={"text": passing}),
+                       recorded_at=retry.recorded_at),
     ]  # fmt: skip
 
 
