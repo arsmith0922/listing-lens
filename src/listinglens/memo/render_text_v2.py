@@ -11,7 +11,8 @@ from listinglens.memo.render_words_v2 import FLAG_LINE, FOLD_LINE, MISSED_LINE, 
 # heading, each of its notes followed by a blank line, its claims and a blank line, then the
 # sources. Then, when the record holds a quote, a blank line, the heading Quotes, the fold line
 # once when any quote was folded, and each quote under its flag's line, folded and indented four
-# spaces. A quote is never inside a claim. LF line endings, a final newline, ASCII only.
+# spaces, then its document's address, indented four spaces (commit 5c). A quote is never inside a
+# claim. LF line endings, a final newline, ASCII only.
 
 
 def flag_words(line: FlagLine, kind: str, filing: str) -> str:
@@ -40,6 +41,7 @@ def to_text_v2(memo: RenderedMemoV2) -> str:
         for entry, text in zip(memo.quotes, folded, strict=True):
             line = entry.flag
             lines += [flag_words(line, line.kind.text, line.filing), INDENT + text]
+            lines.append(INDENT + entry.document)
     text = "\n".join(lines) + "\n"
     if not text.isascii() or "\r" in text:
         raise RenderRefused("text", "a character that is not ASCII or a carriage return")

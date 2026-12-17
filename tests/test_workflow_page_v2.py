@@ -19,7 +19,7 @@ from tests.record_support_v2 import record_v2
 from tests.test_memo_page_v2 import DIGEST
 
 LIVE: Final = Path(__file__).parent / "fixtures" / "memos" / "agmh-live-1" / "record.json"
-TEXT_DIGEST: Final = "0c7d52c60e0311aab7e51417f301e5835ee2557e5c2baa4477bd03aefe566c94"
+TEXT_DIGEST: Final = "792740103bf4976cda6e2514b190328a937fa9b5f382ed31fa6d6c369783c059"
 # The SHA-256 of record.json, memo.html and memo.txt in that order, as 6a3b302's save.py wrote them.
 AT_6A3B302: Final = {
     "aacg.one": "c8f756d2271ea9f437932e72ed8c217df0c024c97b6943283661bdd101155e5d",

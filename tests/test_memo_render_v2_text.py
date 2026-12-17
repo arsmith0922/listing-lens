@@ -1,7 +1,8 @@
 """The plain text of a rendered v2 memo (D88, commit 5a): v1's form with each section's notes first,
 then the sources, then the Quotes section, which lists every quote of the record in the fact set's
-flag order under its flag's line, folded and indented four spaces, with the fold line once, directly
-under the heading, only when a quote was folded, and no section at all for an empty quote table.
+flag order under its flag's line, folded and indented four spaces and followed by its document's
+address (commit 5c), with the fold line once, directly under the heading, only when a quote was
+folded, and no section at all for an empty quote table.
 A missed annual report's line says when it was due. ASCII only, LF, one final newline."""
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from tests.record_support_v2 import edited_facts
 from tests.render_v2_support import LABELS, agmh_memo, agmh_text, facts_v2, memo_of, text_of
 
 INDENT = "    "
-DIGEST = "0c7d52c60e0311aab7e51417f301e5835ee2557e5c2baa4477bd03aefe566c94"
+DIGEST = "792740103bf4976cda6e2514b190328a937fa9b5f382ed31fa6d6c369783c059"
 FIRST = (
     "exchange deficiency notice, October 13, 2026. Form 6-K, filed October 13, 2026, accession "
     "0001185185-26-004716"
@@ -54,7 +55,7 @@ def test_the_quotes_follow_the_sources_with_the_fold_line_once_under_the_heading
     assert lines.index("Sources") < heading and lines[heading - 1] == ""
     assert lines[heading + 1] == copy.FOLD_LINE
     assert agmh_text().count(copy.FOLD_LINE) == 1
-    assert len(lines) - heading - 2 == 2 * 16
+    assert len(lines) - heading - 2 == 3 * 16
 
 
 def test_each_quote_is_its_flag_line_then_the_folded_quote_in_the_flag_order() -> None:
@@ -65,22 +66,23 @@ def test_each_quote_is_its_flag_line_then_the_folded_quote_in_the_flag_order() -
     assert entries[0] == FIRST
     for place, entry in enumerate(memo.quotes):
         line = entry.flag
-        assert entries[2 * place] == flag_words(line, line.kind.text, line.filing)
-        assert entries[2 * place + 1] == INDENT + fold(entry.quote)
+        assert entries[3 * place] == flag_words(line, line.kind.text, line.filing)
+        assert entries[3 * place + 1] == INDENT + fold(entry.quote)
+        assert entries[3 * place + 2] == INDENT + entry.document
     claims = agmh_text()[: agmh_text().index("\nSources\n")]
     assert all(fold(entry.quote)[:40] not in claims for entry in memo.quotes)
 
 
 def test_the_text_of_the_agmh_draft_is_pinned_by_digest_and_size() -> None:
     text = agmh_text()
-    assert (hashlib.sha256(text.encode("ascii")).hexdigest(), len(text)) == (DIGEST, 18_669)
-    assert text.count("\n") == 206
+    assert (hashlib.sha256(text.encode("ascii")).hexdigest(), len(text)) == (DIGEST, 20_224)
+    assert text.count("\n") == 222
 
 
 def test_no_fold_line_when_no_quote_is_folded() -> None:
     lines = lines_of(text_of("trans_american"))
     heading = lines.index(copy.QUOTES)
-    assert copy.FOLD_LINE not in lines and len(lines) - heading - 1 == 2 * 2
+    assert copy.FOLD_LINE not in lines and len(lines) - heading - 1 == 3 * 2
 
 
 @pytest.mark.parametrize("label", ["ge", "credit_suisse", "coinbase"])

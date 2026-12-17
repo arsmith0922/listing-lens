@@ -22,6 +22,7 @@ from listinglens.memo.render_model_v2 import (
     RenderedMemoV2,
     RenderedSectionV2,
 )
+from listinglens.memo.render_quote_link import document_link
 from listinglens.memo.render_rules_v2 import render_value_v2
 from listinglens.memo.render_sources import describe, number_citations
 from listinglens.memo.render_words_v2 import HEADINGS_V2, LABEL_FILINGS, LABEL_QUOTES
@@ -96,9 +97,23 @@ def flag_line(fact: Fact, fact_set: FactSet) -> FlagLine:
 
 def _quotes(fact_set: FactSet) -> tuple[QuoteEntry, ...]:
     quoted = sorted((f for f in fact_set.facts if f.id in fact_set.quotes), key=lambda f: f.order)
-    return tuple(
-        QuoteEntry(flag=flag_line(fact, fact_set), quote=fact_set.quotes[fact.id].anchor_text)
-        for fact in quoted
+    entries = []
+    for fact in quoted:
+        quote = fact_set.quotes[fact.id]
+        line = flag_line(fact, fact_set)
+        entries.append(
+            QuoteEntry(flag=line, quote=quote.anchor_text, document=document_link(quote))
+        )
+    return tuple(entries)
+
+
+def _disclosed(fact: Fact, fact_set: FactSet) -> DisclosedFlag:
+    """A flag's line, with its quote and the quote's own document when it has one."""
+    quote = fact_set.quotes.get(fact.id)
+    return DisclosedFlag(
+        flag=flag_line(fact, fact_set),
+        quote=None if quote is None else quote.anchor_text,
+        document=None if quote is None else document_link(quote),
     )
 
 
@@ -106,13 +121,7 @@ def _disclosure(claim: Claim, facts: Mapping[str, Fact], fact_set: FactSet) -> D
     flag_ids, more = claim_flags(claim, facts)
     if not flag_ids:
         return None
-    flags = tuple(
-        DisclosedFlag(
-            flag=flag_line(facts[flag_id], fact_set),
-            quote=quote.anchor_text if (quote := fact_set.quotes.get(flag_id)) else None,
-        )
-        for flag_id in flag_ids
-    )
+    flags = tuple(_disclosed(facts[flag_id], fact_set) for flag_id in flag_ids)
     label = LABEL_QUOTES if any(flag.quote is not None for flag in flags) else LABEL_FILINGS
     return Disclosure(label=label, flags=flags, more=more)
 

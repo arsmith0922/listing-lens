@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
+from listinglens.core.errors import RenderRefused
 from listinglens.memo.render_model import RenderedClaim, SourceEntry, Statement, Term
 from listinglens.tools.echo import TOOL_CONFIG
 
@@ -10,6 +11,8 @@ from listinglens.tools.echo import TOOL_CONFIG
 # the notes of a section, shown before its claims, and the quotes of the record's flags, each with
 # its flag's line. A quote is kept as the tool gave it: the text folds it and the page escapes it.
 # On the page, a claim that names or counts a flag carries a disclosure of those flags (ruling 18).
+# A quote comes with the address of its own document (commit 5c), which the page links with a text
+# fragment that highlights the quote and the text shows as it is.
 
 
 class FlagLine(BaseModel):
@@ -32,6 +35,7 @@ class QuoteEntry(BaseModel):
 
     flag: FlagLine
     quote: str  # the anchor text as the tool gave it
+    document: str  # the quote's own document on the SEC archive, checked
 
 
 class DisclosedFlag(BaseModel):
@@ -39,6 +43,13 @@ class DisclosedFlag(BaseModel):
 
     flag: FlagLine
     quote: str | None  # the anchor text as the tool gave it, when the flag has a quote
+    document: str | None  # the quote's own document, exactly when there is a quote
+
+    @model_validator(mode="after")
+    def _a_document_exactly_with_a_quote(self) -> DisclosedFlag:
+        if (self.quote is None) != (self.document is None):
+            raise RenderRefused("quote", "a document without its quote or a quote without it")
+        return self
 
 
 class Disclosure(BaseModel):

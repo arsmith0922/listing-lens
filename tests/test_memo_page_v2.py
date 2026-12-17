@@ -1,7 +1,8 @@
 """The v2 memo page (D88, commit 5b): AGM Group's page pinned by its digest, the v2 style as v1's
 and exactly the four approved lines with v1's kept byte for byte, the policy naming the v2 style's
 hash, the footer counting v2's rules, each section's notes before its claims, and each disclosure
-closed after its claim with its flags' lines linked and their quotes escaped."""
+closed after its claim with its flags' lines linked and their quotes escaped, a quoted flag linked
+to its quote's own document with the quote highlighted (commit 5c)."""
 
 from __future__ import annotations
 
@@ -27,8 +28,8 @@ from tests.render_v2_support import agmh_memo, memo_of
 from tests.test_memo_page_safety import csp_of
 
 HEADER: Final = page_header(agmh_built().context, agmh_built().facts)
-DIGEST: Final = "485d7457a4d71bb0e381af7fdc3804580e3bcabbd0944b00666e1215b45575a5"
-SIZE: Final = 45_127
+DIGEST: Final = "828fe911cb1ed69b629759007241c7f8708a19fc7b097fd427a625e866c18cb5"
+SIZE: Final = 48_263
 V1_HASH: Final = "sha256-CUvhEPvpVHZSoQ5vwtvq7pAIO58GWOJAqhZ/qEZLp0c="
 V2_HASH: Final = "sha256-owhvOwsjz7Q6OEBvErhxmazoUesjNM8oaBa9w6QYYh0="
 # The four approved lines, typed fresh.
@@ -41,9 +42,14 @@ V2_LINES: Final = (
 )
 SEC: Final = "https://www.sec.gov/Archives/edgar/data/1705402/"
 REL: Final = 'rel="noopener noreferrer"'
+# The October 13, 2026 quote's own document and the fragment that highlights it, typed by hand.
+OCTOBER_13: Final = (
+    "https://www.sec.gov/Archives/edgar/data/1705402/000118518526004716/agmhex99-1.htm"
+    "#:~:text=bid%20price%20per%20share%20of,in%20Nasdaq%20Listing%20Rule%205550%28a%29%282%29%2E"
+)
 FIRST: Final = (
     '<p><span class="term">exchange deficiency notice</span>, October 13, 2026. '
-    f'<a href="{SEC}000118518526004716/" {REL}>'
+    f'<a href="{OCTOBER_13}" {REL}>'
     "Form 6-K, filed October 13, 2026, accession 0001185185-26-004716</a></p>"
 )
 MISSED: Final = (
