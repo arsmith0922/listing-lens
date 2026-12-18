@@ -1,7 +1,10 @@
 """What the adapter sends (D61): the exact request for the hand recording's request, each field
-that varies, and nothing else."""
+that varies, and nothing else. The writer's schema reaches the body the SDK builds in the order of
+its text (D90): v2's sections and claim fields in declared order, v1's sorted as before."""
 
 from __future__ import annotations
+
+import json
 
 import pytest
 
@@ -11,9 +14,11 @@ from listinglens.llm.anthropic_client import (
     MAX_OUTPUT_TOKENS,
     read_timeout_seconds,
 )
-from listinglens.llm.models import Message
+from listinglens.llm.models import Message, ModelRequest
+from listinglens.workflow.writer import DEFAULT_CONFIG, V1_FORMAT, V2_FORMAT, first_request
 from tests.llm_anthropic_support import KEY_TEXT, Observer, hand_request
 from tests.llm_recording_support import sample_request
+from tests.memo_v2_draft import agmh_view
 
 USER_TEXT = (
     "Does the section below say the shares are approved for listing on a Nasdaq market?\n\n"
@@ -175,3 +180,45 @@ def test_the_sdk_ceiling_never_applies_because_a_timeout_is_always_given() -> No
 def test_no_retry_is_configured_and_the_request_goes_once() -> None:
     seen = sent().seen[0]
     assert seen.headers["x-stainless-retry-count"] == "0"
+
+
+def schema_sent(request: ModelRequest) -> tuple[dict[str, object], str]:
+    """The schema in the body the SDK itself built for the writer's first request, offline."""
+    observer = Observer()
+    observer.client().complete(request)
+    (seen,) = [s for s in observer.seen if s.url.endswith("/v1/messages")]
+    output = seen.body["output_config"]
+    assert isinstance(output, dict) and isinstance(output["format"], dict)
+    schema = output["format"]["schema"]
+    assert isinstance(schema, dict)
+    return schema, request.response_format.schema_text
+
+
+def properties(node: object, *path: str) -> list[str]:
+    for key in path:
+        assert isinstance(node, dict)
+        node = node[key]
+    assert isinstance(node, dict) and isinstance(node["properties"], dict)
+    return list(node["properties"])
+
+
+def test_the_sdk_sends_v2s_schema_in_declared_order_and_v1s_sorted_as_before() -> None:
+    v2, v2_text = schema_sent(first_request(agmh_view(), DEFAULT_CONFIG, form=V2_FORMAT))
+    assert properties(v2) == [
+        "company",
+        "route",
+        "red_flags",
+        "reported_financials",
+        "findings",
+        "standards",
+        "not_measured",
+        "exchange_status",
+        "filings",
+        "verdict",
+    ]
+    assert properties(v2, "$defs", "Claim") == ["kind", "text", "refs", "basis"]
+    assert json.dumps(v2, separators=(",", ":")) == v2_text == V2_FORMAT.schema
+    v1, v1_text = schema_sent(first_request(agmh_view(), DEFAULT_CONFIG, form=V1_FORMAT))
+    assert properties(v1) == sorted(properties(v1)) and len(properties(v1)) == 7
+    assert properties(v1, "$defs", "Claim") == ["basis", "kind", "refs", "text"]
+    assert json.dumps(v1, separators=(",", ":")) == v1_text == V1_FORMAT.schema

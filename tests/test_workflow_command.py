@@ -4,8 +4,10 @@ tests/memo_results.py, the fake model answering the v2 request with the hand-bui
 record's time fixed. The v2 page and plain text are pinned to the byte on both paths, record.json
 is a v2 record as record_json writes it, the console says what was made, and nothing leaves the
 machine. Also: the
-entry point, --help without a key, the arguments the tools are sent, the Budget's arithmetic, and
-run 3's two agmh recordings replayed through the command (D89)."""
+entry point, --help without a key, the arguments the tools are sent, and the Budget's arithmetic.
+D89's replay of run 3's two agmh recordings through the command was retired by D90, whose declared
+schema changed the command's first request: the rejection stays pinned on the recordings in
+tests/test_llm_recordings_run3.py."""
 
 from __future__ import annotations
 
@@ -21,7 +23,7 @@ from pathlib import Path
 import pytest
 from mcp.client.stdio import StdioServerParameters
 
-from listinglens.llm import load_price_table, load_recording
+from listinglens.llm import load_price_table
 from listinglens.llm.anthropic_client import BOUND_MARGIN_PERCENT, BOUND_PAD_TOKENS
 from listinglens.llm.budget import Budget
 from listinglens.llm.cost import worst_case_cost
@@ -47,7 +49,7 @@ from tests.stdio_recorded_server import STDERR_CANARY
 from tests.tools_stack import recorded_routes
 
 __all__ = ["memo_folder"]
-HTML = "a9ab0be0ff95816b41882d47ee49309ea5bf81084aecce3f56bd8c1a35e9f0cc"
+HTML = "e7a6da6f495d81c6b345f16fbac7fdf2c16e364627b1f27929dac174ac7f8fe1"
 TEXT = "792740103bf4976cda6e2514b190328a937fa9b5f382ed31fa6d6c369783c059"
 FOLDER = "AGMH-20261122T120000Z"
 COST = "Cost: 0.04550750 dollars, 12,141 tokens, price table version 1. Model calls made: 1."
@@ -203,53 +205,16 @@ def bound(count: int) -> int:
 
 def test_the_budget_holds_a_first_call_and_its_retry_before_either_is_sent() -> None:
     """The largest first prompt a v2 run can send (trans_american.three, an initial listing with
-    the three tiers in full: 25,779 tokens by D88's fit on run 2's counted bounds, the same estimate
-    the drafting script's budget test makes) and a retry bounded by it plus the whole output limit
-    and 2,000 tokens for the retry turn, priced by the Meter's own rule."""
+    the three tiers in full: 25,764 tokens, run 3's count plus the 135 grown since (D90), the same
+    estimate the drafting script's budget test makes) and a retry bounded by it plus the whole
+    output limit and 2,000 tokens for the retry turn, priced by the Meter's own rule."""
     assert Budget(max_attempts=2, max_tokens=120_000, max_dollars=Decimal("1.00")) == command.BUDGET
     prices = load_price_table().prices_for("claude-sonnet-5-5")
-    first, retry = bound(25_779), bound(25_779 + 12_000 + 2_000)
-    assert (first, retry) == (28_613, 44_013)
+    first, retry = bound(25_764), bound(25_764 + 12_000 + 2_000)
+    assert (first, retry) == (28_597, 43_997)
     worst_first = worst_case_cost(prices, input_bound=first, max_tokens=12_000)
     worst_retry = worst_case_cost(prices, input_bound=retry, max_tokens=12_000)
-    assert (worst_first, worst_retry) == (Decimal("0.234452"), Decimal("0.296052"))
-    assert worst_first + worst_retry == Decimal("0.530504") <= command.BUDGET.max_dollars
-    tokens_before_retry = (25_779 + 12_000) + retry + 12_000
-    assert tokens_before_retry == 93_792 <= command.BUDGET.max_tokens
-
-
-# Run 3's agmh.one recordings (D89): the first attempt and its retry, as the run made them.
-RUN3 = REPO / "tests" / "fixtures" / "llm" / "live_writer" / "run-3"
-RUN3_AGMH = ("memo.writer-ea26c5d46a38.json", "memo.writer_retry-eb989719dd41.json")
-REJECTED_LINES = [
-    "No memo: the draft failed the checker twice (quantity_word).",
-    "Cost: 0.07555460 dollars, 35,314 tokens, price table version 1. Model calls made: 2.",
-]
-
-
-def test_run_3s_agmh_recordings_replayed_through_the_command_save_nothing_and_exit_6(
-    memo_folder: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Run 3 has no passing agmh draft, so the golden test keeps the hand-built one (D89). The
-    command's own first request and its retry are run 3's two agmh requests, byte for byte, so
-    the fake client answers both from the recordings. The retry fails the checker on one quantity
-    word, and the command stops with the rule and the cost of the two calls the run recorded."""
-    first, retry = (load_recording(RUN3 / name) for name in RUN3_AGMH)
-    model = Model((first, retry))
-    code = command.main(
-        [*AGMH, "--out", "out"],
-        open_tools=in_process(tmp_path),
-        model_source=model,
-        now=fixed_clock,
-    )
-    captured = capsys.readouterr()
-    assert (code, captured.out, captured.err.splitlines()) == (6, "", REJECTED_LINES)
-    out = memo_folder / "out"
-    assert not out.exists() or list(out.iterdir()) == []
-    assert model.client is not None and model.client.unused() == ()
-    assert [(kind, fingerprint[:12]) for kind, fingerprint in model.client.calls] == [
-        ("bound", "ea26c5d46a38"),
-        ("complete", "ea26c5d46a38"),
-        ("bound", "eb989719dd41"),
-        ("complete", "eb989719dd41"),
-    ]
+    assert (worst_first, worst_retry) == (Decimal("0.23438800"), Decimal("0.29598800"))
+    assert worst_first + worst_retry == Decimal("0.53037600") <= command.BUDGET.max_dollars
+    tokens_before_retry = (25_764 + 12_000) + retry + 12_000
+    assert tokens_before_retry == 93_761 <= command.BUDGET.max_tokens

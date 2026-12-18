@@ -1,10 +1,12 @@
-"""The writer's v2 prompt and user turn (D88, ruling 9, commit 4): the system text pinned word for
-word against an independent copy and measured paragraph by paragraph, its form, and every table it
-states (the fields, the sections, the section table, the limits) held to the v2 layout. The v1
-prompt and user turn are unchanged. Nothing here calls a model."""
+"""The writer's v2 prompt and user turn (D88, ruling 9, commit 4, and D90): the system text pinned
+word for word against D88's independent copy with D90's four texts typed fresh here, measured
+paragraph by paragraph, its form, and every table it states (the fields, the sections, the section
+table, the limits) held to the v2 layout. The v1 prompt and user turn are unchanged. Nothing here
+calls a model."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 
 from listinglens.memo import narrative as n
@@ -32,15 +34,39 @@ from listinglens.memo.values_v2 import (
 )
 from listinglens.memo.view import WriterView
 from tests.memo_prompt_text import EXPECTED_PARAGRAPHS
-from tests.memo_prompt_text_v2 import (
-    EXPECTED_LENGTHS_V2,
-    EXPECTED_PARAGRAPHS_V2,
-    EXPECTED_PROMPT_V2,
-)
+from tests.memo_prompt_text_v2 import EXPECTED_LENGTHS_V2, EXPECTED_PARAGRAPHS_V2
 from tests.memo_results_v2 import COMPANIES, results_v2
 from tests.memo_v2_draft import agmh_view
 
 PARAGRAPHS = SYSTEM_PROMPT_V2.split("\n\n")
+# D90's four texts as Austin approved them, each with the words of D88's prompt it replaces or
+# follows, and the paragraph it goes in.
+T1 = (
+    "Each section holds a list of claims. A section that holds facts of its own, by the kinds "
+    "listed below, needs at least one claim, and only a section with no facts of its own is left "
+    "empty."
+)
+T2 = (
+    "When a placeholder's value decides the word beside it, fit that word to the value: a or an by "
+    "how the value is read aloud, a noun after a count that agrees with the count, and no word "
+    "such as loss or negative before an amount whose sign already shows it."
+)
+T3 = "The program puts quotation marks around the route's phrase itself, so never add your own."
+T4 = "which figures the company's XBRL data does not include."
+NULL_SENTENCE = "A field shown as null has no value"
+EMPTY_SENTENCE = (
+    "Each section holds a list of claims, and a section may be empty if the facts give nothing "
+    "to say."
+)
+BRACE_SENTENCE = "never write a brace except as part of a placeholder."
+CHANGES = (
+    (2, EMPTY_SENTENCE, T1),
+    (4, BRACE_SENTENCE, BRACE_SENTENCE + " " + T2),
+    (5, NULL_SENTENCE, T3 + " " + NULL_SENTENCE),
+    (9, "which figures are absent from the filings.", T4),
+)
+D90_SHA = "8b466040ec3b717f73702082301fe142b0c763fc33229c986d40de0227f9af12"
+D90_LENGTHS = (497, 478, 1_121, 1_232, 1_134, 1_635, 842, 305, 321, 1_132)
 SEMICOLON = "\x3b"
 FORM_SENTENCE = (
     "Name a form of filing only through a form_type placeholder, never in your own words."
@@ -70,15 +96,36 @@ def paragraph(start: str) -> str:
     return found
 
 
+def expected_paragraphs() -> tuple[str, ...]:
+    """D88's copy with D90's four texts put in, each in place of words that occur once."""
+    paragraphs = list(EXPECTED_PARAGRAPHS_V2)
+    for index, old, new in CHANGES:
+        assert paragraphs[index].count(old) == 1 == "\n\n".join(paragraphs).count(old), old
+        paragraphs[index] = paragraphs[index].replace(old, new)
+    return tuple(paragraphs)
+
+
 def test_the_v2_prompt_is_the_approved_text_word_for_word() -> None:
-    assert SYSTEM_PROMPT_V2 == EXPECTED_PROMPT_V2
-    assert tuple(PARAGRAPHS) == EXPECTED_PARAGRAPHS_V2
+    assert tuple(PARAGRAPHS) == expected_paragraphs()
+    assert "\n\n".join(expected_paragraphs()) == SYSTEM_PROMPT_V2
+    assert hashlib.sha256(SYSTEM_PROMPT_V2.encode("ascii")).hexdigest() == D90_SHA
 
 
 def test_each_paragraph_and_the_whole_have_the_measured_lengths() -> None:
-    assert tuple(len(p) for p in PARAGRAPHS) == EXPECTED_LENGTHS_V2
-    assert len(PARAGRAPHS[5]) == 1_545 and len(SYSTEM_PROMPT_V2) == 8_267
-    assert len(OLDER_SENTENCE) == 117
+    assert tuple(len(p) for p in PARAGRAPHS) == D90_LENGTHS
+    assert len(PARAGRAPHS[5]) == 1_635 and len(SYSTEM_PROMPT_V2) == 8_715
+    assert sum(EXPECTED_LENGTHS_V2) + 18 == 8_267 == len(SYSTEM_PROMPT_V2) - 448
+    assert (len(T1), len(T2), len(T3), len(T4), len(OLDER_SENTENCE)) == (187, 254, 89, 55, 117)
+
+
+def test_d90s_texts_stand_where_they_were_approved() -> None:
+    """T1 in place of the sentence that let a section be empty, T2 after the brace sentence, T3
+    just before the null sentence and T4 in place of the words "absent from the filings"."""
+    assert paragraph("WHAT YOU RETURN. ").count(T1) == 1 and "may be empty" not in SYSTEM_PROMPT_V2
+    assert PARAGRAPHS[4].endswith("except as part of a placeholder. " + T2)
+    assert T3 + " " + NULL_SENTENCE in PARAGRAPHS[5]
+    assert paragraph("SECTIONS. ").count("and " + T4 + " exchange_status:") == 1
+    assert "absent from the filings" not in SYSTEM_PROMPT_V2
 
 
 def test_the_v2_prompt_has_the_form_it_was_approved_in() -> None:
@@ -103,8 +150,11 @@ def test_the_v2_prompt_has_the_form_it_was_approved_in() -> None:
 
 def test_v1s_limits_and_style_are_kept_and_the_older_sentence_follows_the_form_sentence() -> None:
     assert PARAGRAPHS[7:9] == list(EXPECTED_PARAGRAPHS[7:9])
-    assert PARAGRAPHS[4] == EXPECTED_PARAGRAPHS[4].replace(
-        "a name, a ticker", "a name, a place, a ticker"
+    assert (
+        PARAGRAPHS[4]
+        == EXPECTED_PARAGRAPHS[4].replace("a name, a ticker", "a name, a place, a ticker")
+        + " "
+        + T2
     )
     assert FORM_SENTENCE + " " + OLDER_SENTENCE in PARAGRAPHS[5]
 
@@ -193,7 +243,7 @@ def test_the_v1_prompt_and_user_turn_are_unchanged() -> None:
 def test_the_prose_the_v2_prompt_asks_for_passes_the_v2_text_rules() -> None:
     examples = re.findall(r'"([^"]+)"', paragraph("WHAT YOU RETURN. "))
     assert examples == ["this may suggest", "a possible reading is"]
-    for text in (paragraph("SECTIONS. "), *examples, paragraph("STYLE. ")):
+    for text in (paragraph("SECTIONS. "), *examples, paragraph("STYLE. "), T1, T2, T3, T4):
         assert not rt.has_number(text) and rt.quantity_words_in(text) == ()
         assert rt.recommendation_in(text) == () and rt.prediction_in(text) == ()
         assert rt.phrases_in(text, ACCUSATION_PHRASES) == ()

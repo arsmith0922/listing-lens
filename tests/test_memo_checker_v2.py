@@ -1,7 +1,7 @@
 """The one checker with a layout per format (D88, ruling 3, commit 4): v1's layout is v1's own
-objects and its 24 rules, v2's has 26 with the older-figure rule and the accusation rule in their
-ruled places, a draft is read under its own model's layout, and a draft that fails validation is
-reported under the layout its caller names (ruling 8)."""
+objects and its 24 rules, v2's has 27 with the older-figure rule, the accusation rule and the
+empty-section rule of D90 in their ruled places, a draft is read under its own model's layout, and
+a draft that fails validation is reported under the layout its caller names (ruling 8)."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ from tests.memo_v2_draft import narrative_v2_of as v2_of
 
 OLDER_MESSAGE = "A claim places an older figure's amount without its period. Place its period too."
 ACCUSATION_MESSAGE = "The text accuses someone of wrongdoing. Describe what the filings report."
+SECTION_MESSAGE = "A section has facts of its own but no claim. Write at least one claim in it."
 
 
 def rules_in(section: str, claim_text: str, *refs: str) -> list[str]:
@@ -70,31 +71,39 @@ def test_a_draft_is_read_under_its_own_models_layout() -> None:
     assert layout_of(passing_draft()) is V1 and layout_of(agmh_draft()) is V2
 
 
-def test_v1s_rules_are_its_24_and_v2s_are_26_with_the_two_in_their_ruled_places() -> None:
+def test_v1s_rules_are_its_24_and_v2s_are_27_with_the_three_in_their_ruled_places() -> None:
     assert len(RULE_ORDER) == len(MESSAGES) == len(get_args(CheckRule)) == 24
-    assert set(get_args(CheckRuleV2)) == {"older_figure_without_period", "accusation_phrase"}
+    assert set(get_args(CheckRuleV2)) == {
+        "older_figure_without_period",
+        "accusation_phrase",
+        "section_without_claim",
+    }
     expected = (
         *RULE_ORDER[:5],
         "older_figure_without_period",
         *RULE_ORDER[5:13],
         "accusation_phrase",
-        *RULE_ORDER[13:],
+        *RULE_ORDER[13:16],
+        "section_without_claim",
+        *RULE_ORDER[16:],
     )
     assert expected == RULE_ORDER_V2
     assert RULE_ORDER_V2.index("older_figure_without_period") == 5
     assert RULE_ORDER_V2[4] == "field_not_carried"
     assert RULE_ORDER_V2[13:15] == ("prediction_phrase", "accusation_phrase")
-    assert len(RULE_ORDER_V2) == len(set(RULE_ORDER_V2)) == 26
+    assert RULE_ORDER_V2[17:19] == ("primary_fact_unreferenced", "section_without_claim")
+    assert len(RULE_ORDER_V2) == len(set(RULE_ORDER_V2)) == 27
 
 
-def test_the_two_messages_are_the_ruled_words() -> None:
+def test_the_three_messages_are_the_ruled_words() -> None:
     assert MESSAGES_V2 == {
         "older_figure_without_period": OLDER_MESSAGE,
         "accusation_phrase": ACCUSATION_MESSAGE,
+        "section_without_claim": SECTION_MESSAGE,
     }
-    assert (len(OLDER_MESSAGE), len(ACCUSATION_MESSAGE)) == (81, 73)
+    assert (len(OLDER_MESSAGE), len(ACCUSATION_MESSAGE), len(SECTION_MESSAGE)) == (81, 73, 76)
     assert all(message_of(rule) == MESSAGES[rule] for rule in RULE_ORDER)
-    assert len({message_of(rule) for rule in RULE_ORDER_V2}) == 26
+    assert len({message_of(rule) for rule in RULE_ORDER_V2}) == 27
 
 
 @pytest.mark.parametrize("rule", get_args(CheckRuleV2))

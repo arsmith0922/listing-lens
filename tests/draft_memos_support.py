@@ -1,8 +1,9 @@
 """Support for the drafting script's tests (D68, D88): the script loaded by path, and a scripted
 writer client that answers every v2 request with a v2 draft built from the facts the request
-carries, so the script, the writer step and the checker run together with no model and no
-network. Nothing here calls a model, and the script is only ever run through its keyword-only test
-seams."""
+carries, with one claim in each section that holds facts of its own and has none (D90), so the
+script, the writer step and the checker run together with no model and no network. Nothing here
+calls a model, and the script is only ever run through its keyword-only test seams. The fill is
+shared with the v2 render tests' drafts (tests/render_v2_support.py)."""
 
 from __future__ import annotations
 
@@ -42,6 +43,24 @@ FLAWS = {
 }
 
 
+def _belongs(section: str, fact_id: str, kind: str) -> bool:
+    """By the V2 layout's own tables: a count by its name, any other fact by its kind."""
+    if kind == "count":
+        return section in V2.sections_of_count(fact_id.removeprefix("count."))
+    return kind in V2.section_kinds[section]
+
+
+def fill_empty_sections(view: WriterView, sections: dict[str, list[Claim]], text: str) -> None:
+    """One fact claim in each v2 section that holds facts of its own and has none (D90), citing
+    the view's first fact that belongs there. A fact of kind company never counts."""
+    for section in V2.sections:
+        if sections.get(section):
+            continue
+        owned = [i for i, k in view.kinds.items() if k != "company" and _belongs(section, i, k)]
+        if owned:
+            sections[section] = [Claim(kind="fact", text=text, refs=(owned[0],), basis=())]
+
+
 def _section(view: WriterView, fact_id: str) -> str:
     section = V2.primary_section(view.kinds[fact_id], fact_id)
     assert section is not None, fact_id
@@ -50,14 +69,16 @@ def _section(view: WriterView, fact_id: str) -> str:
 
 def draft_text(view: WriterView, *, flaw: str | None = None) -> str:
     """A v2 draft with one claim for each primary fact, in the section the v2 layout requires for
-    it, each text opening with the canary, which passes the checker. With a flaw, one more claim
-    that does not: a digit, or words from each of the three lists."""
+    it, and one in each section that holds facts of its own and has none, each text opening with
+    the canary, which passes the checker. With a flaw, one more claim that does not: a digit, or
+    words from each of the three lists."""
+    text = f"{CANARY} The record shows this."
     claims: dict[str, list[Claim]] = {}
     for fact_id in view.primary:
-        text = f"{CANARY} The record shows this."
         claims.setdefault(_section(view, fact_id), []).append(
             Claim(kind="fact", text=text, refs=(fact_id,), basis=())
         )
+    fill_empty_sections(view, claims, text)
     if flaw is not None:
         first = view.primary[0]
         extra = Claim(kind="fact", text=FLAWS[flaw], refs=(first,), basis=())

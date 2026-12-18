@@ -76,4 +76,4 @@ def test_v1_never_has_the_older_figure_rule() -> None:
     claim = Claim(kind="fact", text=f"It reported {{{BUILT}:amount}}.", refs=(BUILT,), basis=())
     assert check_narrative(narrative_of({"reported_financials": [claim]}), view) == ()
     v2_rules = [f.rule for f in check_narrative(v2_of({"reported_financials": [claim]}), view)]
-    assert v2_rules == ["older_figure_without_period"]
+    assert v2_rules == ["older_figure_without_period", "section_without_claim"]

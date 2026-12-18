@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Final
 
 # The words of the accusation rule (D88, ruling 21): a v2 draft may describe what a filing reports
-# but never accuse anyone of wrongdoing. Provisional: frozen only after run 3's drafts are
-# classified, as D69 froze D67's lists. Each entry is matched as whole words, with D67's normalize,
+# but never accuse anyone of wrongdoing. Frozen by D90 after run 3's drafts were classified, as
+# D69 froze D67's lists. Each entry is matched as whole words, with D67's normalize,
 # on the writer's prose only (rules_text.phrases_in), never on a placeholder or a fact value, so
 # "supplied" never holds "lied" and "cover-up" is "cover up". A v1 layout has none of them.
 ACCUSATION_PHRASES: Final = (

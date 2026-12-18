@@ -38,9 +38,9 @@ KEYS = (
 HOST = "Trace not sent: LISTINGLENS_LANGFUSE_HOST is not one of Langfuse's cloud hosts."
 TIMEOUT = "Trace not sent: Langfuse did not answer in time."
 CONNECTION = "Trace not sent: the connection to Langfuse failed."
-ONE = "c2310a4a0cfd4d657cd2aa688b3bde7fe0db9677aba0d1f6a521ed399cdfff1c"
-RETRIED = "86615442b410b379adc7bcc04da2e9a398c9ae74d23fbab4763a9986dee8be26"
-FAILURE = "5a993b10df410f6bbe76079ca343f31bf6e706baa9e91163abe37e46da158ba4"
+ONE = "ed9a0792ed37ca81651eeed8f17dc76024f11622bed432f833519c3894f80214"
+RETRIED = "7c42d94baa18b72bb6e617d2fa909d6857466de11f4cf414bdec2c7c6403d5da"
+FAILURE = "9ef85aee3afaf9c7ca87d3e840c67ece5a03482b316e98be2ed1437c107080ac"
 
 
 def _saved(folder: Path) -> dict[str, bytes]:
@@ -49,7 +49,7 @@ def _saved(folder: Path) -> dict[str, bytes]:
 
 
 @pytest.mark.parametrize(
-    ("run", "sha", "size"), [("one", ONE, 77_029), ("retried", RETRIED, 146_141),
+    ("run", "sha", "size"), [("one", ONE, 77_477), ("retried", RETRIED, 147_037),
                              ("failed", FAILURE, 3_511)],
 )  # fmt: skip
 def test_the_exact_request_of_a_one_attempt_a_retried_and_a_failed_run(

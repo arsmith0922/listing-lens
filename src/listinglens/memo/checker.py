@@ -20,7 +20,9 @@ from listinglens.tools.echo import TOOL_CONFIG
 # a log, without carrying its text. The one id a finding may carry is a primary fact's, which
 # comes from the view and not from the draft. The rules, the sections and the fields are those of
 # the draft's own layout (D88): a v1 draft is checked by v1's 24 rules exactly as before, and a v2
-# draft by 26, the older-figure rule and the accusation rule beyond v1's.
+# draft by 27, the older-figure rule, the accusation rule and the empty-section rule (D90) beyond
+# v1's. A section of a v2 draft that holds facts of its own, of any kind but company, needs a claim,
+# since the page leaves out a section with none and the reader would never see what is missing.
 
 
 class CheckFinding(BaseModel):
@@ -58,6 +60,15 @@ def _belongs(section: str, fact_id: str, kind: str, layout: Layout) -> bool:
     if kind == "count":
         return section in layout.sections_of_count(fact_id.removeprefix("count."))
     return kind in layout.section_kinds[section]
+
+
+def _holds_facts(section: str, view: WriterView, layout: Layout) -> bool:
+    """The view holds a fact that belongs in the section by its own kind. A fact of kind company
+    may go in any section, so it never counts."""
+    return any(
+        kind != "company" and _belongs(section, fact_id, kind, layout)
+        for fact_id, kind in view.kinds.items()
+    )
 
 
 def _older_without_period(parsed: ParsedText, view: WriterView) -> bool:
@@ -121,8 +132,8 @@ def check_narrative(
     narrative: Narrative | NarrativeV2, view: WriterView
 ) -> tuple[CheckFinding, ...]:
     """Every finding for a draft under its own layout, claim by claim in reading order and the
-    rules of a claim in the layout's order, then the facts no claim references. Empty means the
-    draft passes."""
+    rules of a claim in the layout's order, then the facts no claim references, then (v2 only) the
+    sections with facts of their own and no claim. Empty means the draft passes."""
     layout = layout_of(narrative)
     findings: list[CheckFinding] = []
     referenced: set[str] = set()
@@ -144,6 +155,13 @@ def check_narrative(
                     fact_id=fact_id,
                 )
             )
+    if "section_without_claim" in layout.rules:
+        written = {section for section, _, _ in narrative.claims()}
+        findings += [
+            CheckFinding(rule="section_without_claim", section=section, claim_index=None)
+            for section in layout.sections
+            if section not in written and _holds_facts(section, view, layout)
+        ]
     return tuple(findings)
 
 

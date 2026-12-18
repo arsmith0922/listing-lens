@@ -2,9 +2,10 @@
 a manifest, eleven v2 first attempts and five retries, made with the v2 prompt of D88 (pinned by
 the hash of the text `git show f6c0a24` gives, not by the code, which will move on). They load,
 match the manifest byte for byte, replay with the figures the run printed, and show what today's
-checker finds on each answer under the v2 format: six first attempts pass, five hold only company
-claims and are retried, and four of the retries pass. The checks every run shares are in
-live_run_support."""
+checker finds on each answer under the v2 format. Under run 3's 26 rules: six first attempts pass,
+five hold only company claims and are retried, and four of the retries pass. The empty-section rule
+of D90 also finds sections with facts and no claim on nine answers, so today five first attempts
+and two retries pass. The checks every run shares are in live_run_support."""
 
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ from typing import NamedTuple
 
 from listinglens.llm import Recording, load_price_table, load_recordings
 from listinglens.llm.cost import price_usage, worst_case_cost
+from listinglens.memo.checker_rules import RULE_ORDER_V2
+from listinglens.memo.narrative_v2 import SECTIONS_V2
 from listinglens.memo.view import WriterView
 from listinglens.workflow.writer import V2_FORMAT, parse_draft
 from tests.live_run_support import (
@@ -104,6 +107,18 @@ ANSWERS = (
 )
 DRAFTS = tuple(draft for draft, _ in ANSWERS)
 RULES = tuple(rules for _, rules in ANSWERS)
+SECTION = "section_without_claim"
+RUN3_RULES = frozenset(RULE_ORDER_V2) - {SECTION}  # the 26 rules run 3 was checked under
+LATER = ("standards", "not_measured", "exchange_status", "filings", "verdict")
+# What the empty-section rule (D90) finds today, by fingerprint: nine sections on each company-only
+# first attempt, and the sections after findings on four more (trans_american.three's first has no
+# exchange_status fact).
+STUBS = ("ea26c5d46a38", "b67ee2e4612a", "c04958e6ac8e", "a2a2ffdc597d", "e594460cc412")
+EMPTY_TODAY = {
+    **dict.fromkeys(STUBS, SECTIONS_V2[1:]),
+    **dict.fromkeys(("eb989719dd41", "f8d40dd7dfe8", "0dfc7a79b8c8"), LATER),
+    "f88cac5f7576": tuple(s for s in LATER if s != "exchange_status"),
+}
 CACHED_PREFIX = 3_613
 # The five first attempts that were retried: their company claims, and how the first one ends.
 COMPANY_ONLY = {"agmh.one": 1, "aixi.one": 1, "aixi.three": 1, "coinbase.one": 2, "lotus.one": 3}
@@ -127,9 +142,10 @@ def view_of(recording: Recording) -> tuple[str, WriterView]:
 
 
 def rules_of(recording: Recording) -> str:
+    """What the checker finds under run 3's 26 rules, as the run printed it."""
     _, view = view_of(recording)
     findings = parse_draft(recording.response.text, view, form=V2_FORMAT)[1]
-    counts = sorted(Counter(f.rule for f in findings).items())
+    counts = sorted(Counter(f.rule for f in findings if f.rule in RUN3_RULES).items())
     return ",".join(f"{rule}:{count}" for rule, count in counts) or "none"
 
 
@@ -216,6 +232,19 @@ def test_today_the_checker_finds_on_each_answer_what_the_run_printed() -> None:
     assert firsts == ["none"] * 6
 
 
+def test_today_the_empty_section_rule_finds_nine_answers_and_two_retries_still_pass() -> None:
+    found: dict[str, tuple[str | None, ...]] = {}
+    passing: list[str] = []
+    for recording in recordings_in_order():
+        findings = parse_draft(recording.response.text, view_of(recording)[1], form=V2_FORMAT)[1]
+        if sections := tuple(f.section for f in findings if f.rule == SECTION):
+            found[recording.fingerprint[:12]] = sections
+        passing += [] if findings else [f"{recording.request.purpose}:{view_of(recording)[0]}"]
+    assert found == EMPTY_TODAY and len(RUN3_RULES) == 26
+    assert sum(len(sections) for sections in found.values()) == 64 and len(passing) == 7
+    assert [p.split(":")[1] for p in passing if "retry" in p] == ["aixi.one", "aixi.three"]
+
+
 def test_the_five_retried_first_attempts_hold_only_company_claims() -> None:
     """Four end their first claim in leaked JSON, and malformed_placeholder fires on three of
     them. agmh.one's ends ".basis", which no rule finds."""
@@ -240,12 +269,14 @@ def test_the_five_retried_first_attempts_hold_only_company_claims() -> None:
 
 
 def test_agmh_ones_retry_fails_on_one_quantity_word_in_the_second_claim_of_red_flags() -> None:
+    """The rejection is pinned here since D90 retired the command's replay of it (D89)."""
     (retry,) = [r for r in recordings_in_order() if r.fingerprint.startswith("eb989719dd41")]
     _, view = view_of(retry)
     narrative, findings = parse_draft(retry.response.text, view, form=V2_FORMAT)
-    assert narrative is not None  # it parses, and the checker finds one word
+    assert narrative is not None  # it parses: one word, and today the sections after findings
     assert [(f.rule, f.section, f.claim_index) for f in findings] == [
-        ("quantity_word", "red_flags", 1)
+        ("quantity_word", "red_flags", 1),
+        *((SECTION, section, None) for section in LATER),
     ]
     second = answer_of(retry)["red_flags"]["claims"][1]["text"]
     assert second.startswith("Two missed annual report flags are dated")

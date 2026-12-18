@@ -20,6 +20,9 @@ from listinglens.llm.schema_graph import (
 # transform_schema sends to the API). Anything else is refused by name, so an unknown keyword can
 # never fail open. The caller's own strict model still validates the answer; this schema is a
 # looser projection of it, and the check fails loudly instead of letting the provider reject it.
+# The text has one of two forms (D90), each a pure function of the schema: canonical_json, every
+# key sorted, or ordered_json, the same but with each properties map in its required list's order,
+# because the answer is written in the order the schema lists its properties.
 
 ALLOWED_KEYWORDS = frozenset(
     {
@@ -46,6 +49,8 @@ ALLOWED_FORMATS = frozenset(
 )
 SHAPE_KEYWORDS = ("type", "$ref", "anyOf", "allOf")
 _LOCAL_REFS = tuple(f"#/{key}/" for key in ROOT_ONLY_KEYWORDS)
+_NAMED = frozenset({"properties", *ROOT_ONLY_KEYWORDS})  # maps of names to schemas
+_LISTED = frozenset({"anyOf", "allOf"})
 
 
 def canonical_json(value: object) -> str:
@@ -53,6 +58,45 @@ def canonical_json(value: object) -> str:
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
     )
+
+
+def _sorted(value: object) -> object:
+    if isinstance(value, dict):
+        return {key: _sorted(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [_sorted(item) for item in value]
+    return value
+
+
+def _in_order(node: object) -> object:
+    """A schema node with its keys sorted, but each properties map in its required list's order
+    and then any optional property in sorted order. A map of names is walked by name, never read
+    as keywords, and every other value is sorted as canonical_json sorts it."""
+    if not isinstance(node, dict):
+        return _sorted(node)
+    out: dict[str, object] = {}
+    for key in sorted(node):
+        value = node[key]
+        if key in _NAMED and isinstance(value, dict):
+            names = sorted(value)
+            required = node.get("required")
+            if key == "properties" and isinstance(required, list):
+                first = [name for name in required if isinstance(name, str) and name in value]
+                names = [*first, *(name for name in names if name not in first)]
+            out[key] = {name: _in_order(value[name]) for name in names}
+        elif key in _LISTED and isinstance(value, list):
+            out[key] = [_in_order(item) for item in value]
+        elif key == "items":
+            out[key] = _in_order(value)
+        else:
+            out[key] = _sorted(value)
+    return out
+
+
+def ordered_json(value: object) -> str:
+    """The second text form of a schema (D90): canonical_json's, except that each properties map
+    follows its node's required list, so the answer is written in the order the model declares."""
+    return json.dumps(_in_order(value), separators=(",", ":"), ensure_ascii=True, allow_nan=False)
 
 
 def _is_primitive(value: object) -> bool:
@@ -147,7 +191,8 @@ def _reject_constant(name: str) -> object:
 
 
 def check_schema_text(text: str) -> None:
-    """Refuse, with InputValidationError, any schema text outside the supported subset."""
+    """Refuse, with InputValidationError, any schema text outside the supported subset, or in a
+    form other than canonical_json's or ordered_json's."""
     try:
         parsed = json.loads(text, parse_constant=_reject_constant)
     except ValueError as exc:
@@ -158,7 +203,7 @@ def check_schema_text(text: str) -> None:
         canonical = canonical_json(parsed)
     except ValueError as exc:
         raise refuse("$", "a number in the schema is not finite") from exc
-    if canonical != text:
+    if text not in (canonical, ordered_json(parsed)):
         raise refuse("$", "the schema text is not canonical JSON")
     if parsed.get("type") != "object":
         raise refuse("$", "the root must be an object schema")

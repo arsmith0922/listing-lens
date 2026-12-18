@@ -28,7 +28,7 @@ from tests.render_v2_support import agmh_memo, memo_of
 from tests.test_memo_page_safety import csp_of
 
 HEADER: Final = page_header(agmh_built().context, agmh_built().facts)
-DIGEST: Final = "828fe911cb1ed69b629759007241c7f8708a19fc7b097fd427a625e866c18cb5"
+DIGEST: Final = "bc71187e6c61d61ae00ea7542fc1461aaa0ec5913e850a1bd8f4ffdc83f38a83"
 SIZE: Final = 48_263
 V1_HASH: Final = "sha256-CUvhEPvpVHZSoQ5vwtvq7pAIO58GWOJAqhZ/qEZLp0c="
 V2_HASH: Final = "sha256-owhvOwsjz7Q6OEBvErhxmazoUesjNM8oaBa9w6QYYh0="
@@ -104,7 +104,7 @@ def test_the_policy_names_the_hash_of_the_v2_style_as_computed_here() -> None:
 
 
 def test_the_footer_counts_v2s_rules_and_names_its_record_and_v1_still_counts_its_own() -> None:
-    assert "<p>Checked against 26 rules with no findings." in agmh_page()
+    assert "<p>Checked against 27 rules with no findings." in agmh_page()
     assert "<p>Record memo-record-v2, made November 22, 2026" in agmh_page()
     assert "<p>Checked against 24 rules" in page_of("agmh.one")
 

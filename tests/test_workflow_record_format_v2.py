@@ -1,9 +1,10 @@
 """The format pin of the v2 memo record (D88, commit 4, beside D72's for v1): "memo-record-v2" is
-coupled to a digest over what decides the v2 checker's verdict (its 26 rules and their words, D69's
-lists and the provisional accusation list, the ten sections and their table, where a count and a
+coupled to a digest over what decides the v2 checker's verdict (its 27 rules and their words, D69's
+lists and the accusation list D90 froze, the ten sections and their table, where a count and a
 primary fact go, the fields, the limits, the six statements) and over the v2 record's field sets.
 If any of it changes, the digest changes and this test fails until a decision bumps the record
-format and this pin together. Freezing the accusation list after run 3 is such a decision."""
+format and this pin together. D90 moved the pin for its empty-section rule and kept the name,
+since no v2 record had been kept. Once one is kept as evidence, a change needs a new format."""
 
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ from tests.memo_v2_draft import agmh_view
 from tests.test_memo_lists_frozen import live
 
 PINNED_FORMAT = "memo-record-v2"
-PINNED_DIGEST = "1f56c4f158742b01a96ca9a55f9d99f8869f42b2ee09573e0c2ff07c5836bf54"
+PINNED_DIGEST = "78766850b6a996c448dfdfb5cf2039f0027252d682b5ff779f0051110652b379"
 FAILURE = "the v2 checker changed: a decision must bump the v2 record format first"
 COUNT_NAMES = (
     "filings.total",
@@ -121,7 +122,7 @@ def test_each_part_of_the_pin_changes_the_digest_when_it_changes() -> None:
 
 def test_the_pin_covers_every_v2_rule_and_its_words_in_order() -> None:
     rules = decider()["rules"]
-    assert isinstance(rules, list) and len(rules) == len(RULE_ORDER_V2) == 26
+    assert isinstance(rules, list) and len(rules) == len(RULE_ORDER_V2) == 27
     assert [pair[0] for pair in rules] == list(RULE_ORDER_V2)
     assert all(pair[1] == message_of(pair[0]) and pair[1] for pair in rules)
 

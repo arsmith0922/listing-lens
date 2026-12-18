@@ -32,7 +32,9 @@ from listinglens.memo.view import WriterView
 # because a retry would send the same request again and could only spend the budget twice. Every
 # call names its memo format (D88): the system text, the user turn, the narrative model a draft must
 # build as and the layout its findings are read under. The format has no default, so a caller that
-# forgets it cannot send the v1 prompt for v2 facts without anyone choosing that.
+# forgets it cannot send the v1 prompt for v2 facts without anyone choosing that. The format also
+# holds the schema text it sends (D90): v1's sorted as before, v2's in declared order, so the
+# answer is written in the order the v2 prompt states.
 CONFIG: Final = ConfigDict(frozen=True, strict=True, extra="forbid")
 WRITER_PURPOSE: Final = "memo.writer"
 RETRY_PURPOSE: Final = "memo.writer_retry"
@@ -49,10 +51,19 @@ class WriterFormat[N: (Narrative, NarrativeV2)](NamedTuple):
     user_turn: Callable[[WriterView], str]
     narrative: type[N]
     layout: Layout
+    schema: str
 
 
-V1_FORMAT: Final = WriterFormat(SYSTEM_PROMPT, user_turn, Narrative, V1)
-V2_FORMAT: Final = WriterFormat(SYSTEM_PROMPT_V2, user_turn_v2, NarrativeV2, V2)
+V1_FORMAT: Final = WriterFormat(
+    SYSTEM_PROMPT, user_turn, Narrative, V1, project_model(Narrative, order="sorted").schema_text
+)
+V2_FORMAT: Final = WriterFormat(
+    SYSTEM_PROMPT_V2,
+    user_turn_v2,
+    NarrativeV2,
+    V2,
+    project_model(NarrativeV2, order="declared").schema_text,
+)
 
 
 class WriterConfig(BaseModel):
@@ -81,13 +92,12 @@ class Written[N: (Narrative, NarrativeV2)](BaseModel):
 def first_request[N: (Narrative, NarrativeV2)](
     view: WriterView, config: WriterConfig, *, form: WriterFormat[N]
 ) -> ModelRequest:
-    schema = project_model(form.narrative).schema_text
     return ModelRequest(
         model=config.model,
         system=form.system,
         system_cache=config.system_cache,
         messages=(Message(role="user", text=form.user_turn(view)),),
-        response_format=ResponseFormat(name=SCHEMA_NAME, schema_text=schema),
+        response_format=ResponseFormat(name=SCHEMA_NAME, schema_text=form.schema),
         max_tokens=config.max_tokens,
         effort=config.effort,
         purpose=WRITER_PURPOSE,

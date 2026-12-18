@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
 
@@ -9,6 +9,7 @@ from listinglens.llm.schema import (
     ALLOWED_KEYWORDS,
     canonical_json,
     check_schema_text,
+    ordered_json,
 )
 from listinglens.llm.schema_graph import ROOT_ONLY_KEYWORDS
 
@@ -18,9 +19,12 @@ from listinglens.llm.schema_graph import ROOT_ONLY_KEYWORDS
 # dropped, with its path, so the caller can see what its own model must still enforce. A map of
 # names to schemas (properties, $defs) is walked by name, never read as keywords, so a property
 # called `pattern` survives. The result is checked against the subset before it is returned.
+# Its text is sorted as canonical_json sorts it unless the caller asks for the declared order
+# (D90), the properties in the order the model declares them, which the answer then follows.
 _SCHEMA_MAPS = frozenset({"properties", "$defs", "definitions"})
 _SCHEMA_LISTS = frozenset({"anyOf", "allOf"})
 _MIN_ITEMS = (0, 1)  # the subset allows no other minItems
+Order = Literal["sorted", "declared"]
 
 
 class Dropped(NamedTuple):
@@ -68,11 +72,12 @@ def _project(node: dict[str, object], path: str, dropped: list[Dropped]) -> dict
     return out
 
 
-def project_model(model: type[BaseModel]) -> Projection:
-    """The model's JSON schema reduced to the supported subset, and what was dropped to get there.
-    Raises InputValidationError if what is left is still outside the subset."""
+def project_model(model: type[BaseModel], *, order: Order = "sorted") -> Projection:
+    """The model's JSON schema reduced to the supported subset, and what was dropped to get there,
+    as canonical JSON or with its properties in declared order. Raises InputValidationError if
+    what is left is still outside the subset."""
     dropped: list[Dropped] = []
     schema = _project(model.model_json_schema(), "$", dropped)
-    text = canonical_json(schema)
+    text = canonical_json(schema) if order == "sorted" else ordered_json(schema)
     check_schema_text(text)
     return Projection(text, tuple(dropped))

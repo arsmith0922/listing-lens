@@ -23,7 +23,7 @@ from tests import memo_classification_run3 as table
 from tests.memo_classification_run3 import ROWS, Place, Row
 from tests.test_llm_recordings_run3 import recordings_in_order, view_of
 
-RUN3_RULES = frozenset(RULE_ORDER_V2)  # the 26 rules run 3 was checked under
+RUN3_RULES = frozenset(RULE_ORDER_V2) - {"section_without_claim"}  # run 3's 26 rules
 ROWS_DIGEST = "73925b6be28d56ec72ec062d7f56c170fcb24bedd2e0c7251df138ec77434a1d"
 ARTICLE = re.compile(r"\b(a|an|A|An) \{([^{}:]+):([a-z_]+)\}")
 Key = tuple[str, str, str, int]

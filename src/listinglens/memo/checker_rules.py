@@ -84,10 +84,11 @@ MESSAGES: Final[dict[CheckRule, str]] = {
     "shape": "The draft does not have the required shape.",
 }
 
-# The two rules of a v2 draft (D88), apart from v1's so that v1's table, order and messages stay
-# exactly as they are: the older-figure rule reads with the placeholder rules (ruling 1 of commit
-# 4), and the accusation rule follows the prediction rule (ruling 9). A v1 layout never has either.
-CheckRuleV2 = Literal["older_figure_without_period", "accusation_phrase"]
+# The three rules of a v2 draft (D88, D90), apart from v1's so that v1's table, order and messages
+# stay exactly as they are: the older-figure rule reads with the placeholder rules (ruling 1 of
+# commit 4), the accusation rule follows the prediction rule (ruling 9), and the empty-section rule
+# follows the primary-fact rule (D90). A v1 layout never has any of them.
+CheckRuleV2 = Literal["older_figure_without_period", "accusation_phrase", "section_without_claim"]
 AnyRule = CheckRule | CheckRuleV2
 RULE_ORDER_V2: Final[tuple[AnyRule, ...]] = (
     "unresolved_reference",
@@ -108,6 +109,7 @@ RULE_ORDER_V2: Final[tuple[AnyRule, ...]] = (
     "text_not_plain",
     "ref_not_for_section",
     "primary_fact_unreferenced",
+    "section_without_claim",
     "text_too_long",
     "text_empty",
     "too_many_placeholders",
@@ -124,11 +126,18 @@ MESSAGES_V2: Final[dict[CheckRuleV2, str]] = {
     "accusation_phrase": (
         "The text accuses someone of wrongdoing. Describe what the filings report."
     ),
+    "section_without_claim": (
+        "A section has facts of its own but no claim. Write at least one claim in it."
+    ),
 }
 
 
 def message_of(rule: AnyRule) -> str:
     """The one fixed message of a rule of either table."""
-    if rule == "older_figure_without_period" or rule == "accusation_phrase":
+    if (
+        rule == "older_figure_without_period"
+        or rule == "accusation_phrase"
+        or rule == "section_without_claim"
+    ):
         return MESSAGES_V2[rule]
     return MESSAGES[rule]

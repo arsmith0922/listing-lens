@@ -1,6 +1,7 @@
 """The writer in the v2 format (D88, commit 6a, ruling 3): the v2 system text, user turn and
-narrative schema in the first request, the retry built on them, a draft read as a NarrativeV2, and
-a draft that will not build read under the v2 layout. The format is a required keyword with no
+narrative schema in the first request, the schema in declared order and v1's sorted (D90), the
+retry built on them, a draft read as a NarrativeV2, and a draft that will not build read under the
+v2 layout. The format is a required keyword with no
 default: a call without one is refused with a TypeError at the call, and mypy refuses it too, so
 no caller can send the v1 prompt for v2 facts without naming V1_FORMAT."""
 
@@ -16,6 +17,7 @@ from listinglens.core.errors import NarrativeRejected
 from listinglens.llm import FakeModelClient, ModelResponse, make_recording
 from listinglens.llm.projector import project_model
 from listinglens.memo.layouts import V2
+from listinglens.memo.narrative import Narrative
 from listinglens.memo.narrative_v2 import NarrativeV2
 from listinglens.memo.prompt import RETRY_HEAD
 from listinglens.memo.prompt_v2 import SYSTEM_PROMPT_V2, user_turn_v2
@@ -57,7 +59,9 @@ def test_the_first_v2_request_is_the_v2_prompt_turn_and_schema_and_todays_fields
     assert [(m.role, m.text) for m in request.messages] == [("user", user_turn_v2(view))]
     assert request.response_format is not None
     assert request.response_format.name == "narrative"
-    assert request.response_format.schema_text == project_model(NarrativeV2).schema_text
+    declared = project_model(NarrativeV2, order="declared").schema_text
+    assert request.response_format.schema_text == declared == V2_FORMAT.schema
+    assert declared != project_model(NarrativeV2).schema_text
     assert (request.model, request.effort, request.max_tokens, request.system_cache) == (
         "claude-sonnet-5-5",
         "medium",
@@ -120,3 +124,13 @@ def test_a_call_without_a_format_is_refused() -> None:
         writer.parse_draft(GOOD, view)
     with pytest.raises(TypeError, match="form"):
         writer.write_narrative(meter, view)
+
+
+def test_each_format_names_the_schema_it_sends_v1s_sorted_and_v2s_declared() -> None:
+    assert V1_FORMAT.schema == project_model(Narrative).schema_text
+    assert V1_FORMAT.schema == project_model(Narrative, order="sorted").schema_text
+    assert V2_FORMAT.schema == project_model(NarrativeV2, order="declared").schema_text
+    v1 = first_request(agmh_view(), DEFAULT_CONFIG, form=V1_FORMAT).response_format
+    assert v1 is not None and v1.schema_text == V1_FORMAT.schema
+    assert list(json.loads(V2_FORMAT.schema)["properties"])[:2] == ["company", "route"]
+    assert list(json.loads(V1_FORMAT.schema)["properties"])[:2] == ["exchange_status", "filings"]

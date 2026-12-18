@@ -58,7 +58,7 @@ REPO = Path(__file__).resolve().parent.parent
 RUN = "run-4"
 OUTPUT_DIR = REPO / "tests" / "fixtures" / "llm" / "live_writer" / RUN
 # Eleven drafts, each at most two attempts: 22 calls. The eleven first calls' worst cases and the
-# largest retry's come to 2.40238400 dollars (D88), so every draft is sure of its first attempt.
+# largest retry's come to 2.40061600 dollars (D90), so every draft is sure of its first attempt.
 BUDGET = Budget(max_attempts=22, max_tokens=600_000, max_dollars=Decimal("2.50"))
 # The recorded companies whose directory entry names a tier; the others get Global Select named.
 DIRECTORY_TIER = ("aacg", "agmh", "aixi")
