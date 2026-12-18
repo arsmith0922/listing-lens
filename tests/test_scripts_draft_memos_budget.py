@@ -5,14 +5,16 @@ the user turn (held here against run 2's nine recordings), plus the v2 system te
 characters at 3.32 a token and the v2 schema's at 2.13. The bound and the price are the Meter's
 own: the count plus a tenth plus 256, at the highest input-side rate of its band, with the whole
 output limit. The largest retry carries its first turn, the draft at the whole output limit and
-2,000 tokens for the retry turn. Run 3's first bounds give the exact counts."""
+2,000 tokens for the retry turn. Run 3 counted the eleven first prompts, each 135 to 215 tokens
+under its estimate (D89)."""
 
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 from typing import Final
 
-from listinglens.llm import load_price_table
+from listinglens.llm import load_price_table, load_recording
 from listinglens.llm.anthropic_client import BOUND_MARGIN_PERCENT, BOUND_PAD_TOKENS
 from listinglens.llm.cost import worst_case_cost
 from listinglens.llm.projector import project_model
@@ -117,4 +119,40 @@ def test_the_budget_is_run_3s() -> None:
         600_000,
         Decimal("2.50"),
     )
-    assert draft.RUN == "run-3"
+
+
+# Each draft's first recording in run 3 and its counted prompt (the billed prompt tokens), typed
+# from the run's output (D89).
+RUN3: Final = Path(__file__).parent / "fixtures" / "llm" / "live_writer" / "run-3"
+COUNTED: Final = {
+    "aacg.one": ("5ddc21fe189d", 12_963),
+    "agmh.one": ("ea26c5d46a38", 15_887),
+    "aixi.one": ("b67ee2e4612a", 15_071),
+    "credit_suisse.one": ("ee51a2da849d", 12_486),
+    "ge.one": ("74a4ea10c90b", 11_413),
+    "luckin.one": ("6870a4cb0590", 13_920),
+    "trans_american.one": ("2532d9ad63ff", 15_449),
+    "aixi.three": ("c04958e6ac8e", 24_883),
+    "trans_american.three": ("f88cac5f7576", 25_629),
+    "coinbase.one": ("a2a2ffdc597d", 12_381),
+    "lotus.one": ("e594460cc412", 14_193),
+}
+
+
+def test_run_3s_counted_first_prompts_are_each_at_or_under_its_estimate() -> None:
+    """The fit held: each of the eleven first prompts, as run 3 counted it, is under its estimate,
+    by 135 tokens (aixi.one) to 215 (coinbase.one), and its recorded bound is the one the Meter
+    makes of that count. The budget stays on the estimates: the classification commit (D90)
+    changes the prompt, and with it the counts."""
+    under: dict[str, int] = {}
+    for name, (fingerprint, count) in COUNTED.items():
+        assert count <= ESTIMATES[name], name
+        recording = load_recording(RUN3 / f"memo.writer-{fingerprint}.json")
+        assert recording.response.usage.prompt_tokens == count, name
+        assert recording.bound == bound(count), name
+        under[name] = ESTIMATES[name] - count
+    assert (min(under.values()), max(under.values())) == (135, 215)
+    assert [name for name, gap in under.items() if gap in (135, 215)] == [
+        "aixi.one",
+        "coinbase.one",
+    ]

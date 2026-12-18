@@ -55,7 +55,7 @@ GATE = "LISTINGLENS_ALLOW_LIVE"
 REPO = Path(__file__).resolve().parent.parent
 # One folder to a run (D69): run-1 holds the first run and is committed, this run goes to RUN, and
 # the commit that adds its recordings names the next one. A folder that holds anything is refused.
-RUN = "run-3"
+RUN = "run-4"
 OUTPUT_DIR = REPO / "tests" / "fixtures" / "llm" / "live_writer" / RUN
 # Eleven drafts, each at most two attempts: 22 calls. The eleven first calls' worst cases and the
 # largest retry's come to 2.40238400 dollars (D88), so every draft is sure of its first attempt.

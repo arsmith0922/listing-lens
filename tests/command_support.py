@@ -3,9 +3,9 @@ and no SEC: the tools answer from the recorded fixtures on the fixed day of test
 either in process (the real server built over the recorded stack, reached through the SDK's
 in-process client and the command's own McpTools) or as a child process started by the command's
 own server parameters. The model is the fake client answering the v2 request for AGM Group with
-the hand-built v2 draft, at run 2's agmh.one bound and usage (D88, until run 3's recordings),
-and the record's time is fixed. Each test runs in its own folder, so no .env of the repository is
-read."""
+the hand-built v2 draft, at run 2's agmh.one bound and usage (D88, until a passing agmh draft is
+recorded, D89), and the record's time is fixed. Each test runs in its own folder, so no .env of
+the repository is read."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def agmh_view() -> WriterView:
 
 def agmh_recording() -> Recording:
     """The v2 request for AGM Group's v2 facts, answered with the hand-built v2 draft at run 2's
-    agmh.one bound and usage (ruling 5), until run 3's agmh draft replaces it (ruling 22)."""
+    agmh.one bound and usage (ruling 5), until a passing agmh draft is recorded (D89)."""
     base = recordings("run-2")[("agmh.one", "memo.writer")]
     request = first_request(agmh_view(), DEFAULT_CONFIG, form=V2_FORMAT)
     answer = base.response.model_copy(update={"text": agmh_draft().model_dump_json()})
