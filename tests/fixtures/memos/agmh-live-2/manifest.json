@@ -1,0 +1,23 @@
+[
+  {
+    "bytes": 50233,
+    "file": "memo.html",
+    "recorded_at": "2026-12-19T18:47:47Z",
+    "sha256": "005f740f9a23fd5a9612461549889c00ea716b8e315dd06c863ee59aaf7adeaf",
+    "source": "live"
+  },
+  {
+    "bytes": 22384,
+    "file": "memo.txt",
+    "recorded_at": "2026-12-19T18:47:47Z",
+    "sha256": "27743bc14d92455e21c63f03614790841cac78f606ff6b8cb18e6dd4a9c003d5",
+    "source": "live"
+  },
+  {
+    "bytes": 94379,
+    "file": "record.json",
+    "recorded_at": "2026-12-19T18:47:47Z",
+    "sha256": "7b091d3a45b1493409db8059a659b0717deea4f7721af0409b4c5d32c5cf15e9",
+    "source": "live"
+  }
+]

@@ -1,0 +1,241 @@
+Figures are as reported in SEC XBRL filings and are not verified by ListingLens. This output is a risk signal, not investment advice and not a recommendation to buy or sell any security.
+
+A program took every figure from the company's SEC filings and measured each against the Nasdaq rules, read the exchange's own directory, applied fixed rules to the company's own filings to find its route to market and its warnings, and cited every fact. An AI model wrote the sentences below from those facts alone, without seeing any filing text. The program checked every sentence, put in every value, attached every source and placed every quote. Passages marked Reading are the model's interpretation, not facts.
+
+Company
+These facts are as the SEC's record stood on the day of this memo. A company's address, place of incorporation or filer category may have been different at an earlier date, such as when it came to market.
+
+AGM GROUP HOLDINGS, INC. is incorporated in Virgin Islands, British and has its business address in WANCHAI, Hong Kong. [1-3]
+It files as a foreign issuer, with 6-K as its form, and its filer category is Non-accelerated filer. [4-6]
+
+Route to market
+The filings show a route of traditional IPO, settled by the phrase "this is an initial public offering". The stage is listed, as of April 17, 2018. [5,7-11]
+The route asked about, traditional IPO, has a relation of same to the route the filings show. [5,7-11]
+
+Red flags
+Fixed rules looked for warnings in the company's own SEC filing record from December 20, 2023 to December 19, 2026, and counted any older ones. A flag is a cited filing worth reading, not a finding of wrongdoing, and finding none does not mean the company is sound. Flags do not feed the listing standards verdict.
+
+The SEC's record shows the facts listed here: a business address in China or Hong Kong, or foreign-issuer forms with the filer category Non-accelerated filer, a category that covers smaller companies, newly public ones and companies with no public float. For such an issuer an auditor change can be a warning sign, worth reading closely for who ended the engagement and why. This note changes no severity, count or score.
+
+The flag window runs from December 20, 2023 to December 19, 2026. It holds 14 flags in all. [5,12-27]
+High flags in the window include exchange deficiency notices on October 13, 2026 and May 26, 2026. [18,25]
+A missed annual report flag is dated May 29, 2026 for the period ending December 31, 2025. The report was filed on August 7, 2026. [17,22]
+Exchange delisting step flags are dated June 9, 2025 and April 4, 2025. [16,26]
+Further high flags are exchange deficiency notices dated March 19, 2025, July 19, 2024 and May 24, 2024. [20-21,27]
+Another missed annual report flag is dated May 29, 2024, with the report filed on June 18, 2024. [14-15]
+Medium flags in the window are 3 late filing notices and 2 reported auditor changes. [12-13,19,23-24]
+Before the window there are 13 older flags. [5]
+The deadline check was computed. All searches were read, but the notice and going concern searches hit their reading limit. [5]
+
+Reported financials
+The reported financials signal is clear. The caveat lists no absent or stale concepts and no need for multi-year data. [28-37]
+As reported by the company and not verified, revenue was 30,561,201 USD and net income was 561,630 USD for the year ending January 1, 2025 to December 31, 2025. [38-39]
+Reported total assets were 44,228,907 USD, equity was 39,172,562 and cash was 325,338, all at December 31, 2025. [36,40-41]
+Gaps remain for shares outstanding and public float, as the concept was not found. [42]
+
+Findings
+Under Rule 5550(b)(1), measured equity of 39,172,562 against a threshold of 2,500,000 is clear, with headroom of 36,672,562. [28,36]
+Under Rule 5550(b)(3), income of 577,826 against 500,000 is clear, with headroom of 77,826. [30,32]
+Findings breached number 0, at risk 0 and clear 2. [28-37]
+
+Standards
+The Equity Standard stands as true, and the Net Income Standard stands as true. [28,30,32,36]
+The Market Value of Listed Securities Standard is unknown. [29]
+The equity branch and the latest fiscal year branch of the net income standard are decided as true. [28,30,32,36]
+Standards true number 2, false 0 and unknown 1. [28-37]
+
+Not measured
+Rules not measured number 7. Under Rule 5550(a), bid price, market makers, public holders and publicly held shares need inputs the record does not hold. [29-31,33-35,37]
+The market value of listed securities test under Rule 5550(b)(2) lacks a market price. [29]
+The multi-year net income branch under Rule 5550(b)(3) was not measured because of a window mismatch. [30]
+The XBRL data does not include shares outstanding or public float. [42]
+
+Exchange status
+Nasdaq's financial status flag for the issuer as of the directory file's creation stamp. It is the exchange's flag, not a ListingLens finding, and it does not feed the assessment.
+
+Nasdaq's own data for AGMH shows a status of deficient, with financial status D in market category S. This is the exchange's flag, not ours. [43]
+
+Filings
+20 recent filings are shown out of 259 matching, and 239 are omitted. [4-5,13,17-18,25,44-58]
+The latest is a 6-K filed on November 16, 2026. The shown filings include 11 of form 6-K and one 20-F filed on August 7, 2026. [4,17-18,25,44,46,51-54,56,58]
+
+Listing standards verdict
+The capital tier verdict on the listing standards is cannot determine. The company is neither passed nor failed. [28-37]
+The caveat says market price, publicly held shares, public holders and market maker count are missing. [28-37]
+
+Sources
+1. SEC submissions record for CIK 0001705402, company name
+    https://data.sec.gov/submissions/CIK0001705402.json
+2. SEC submissions record for CIK 0001705402, state of incorporation
+    https://data.sec.gov/submissions/CIK0001705402.json
+3. SEC submissions record for CIK 0001705402, business address
+    https://data.sec.gov/submissions/CIK0001705402.json
+4. Form 6-K, filed November 16, 2026, accession 0001185185-26-005460
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526005460/
+5. SEC submissions record for CIK 0001705402, filing list
+    https://data.sec.gov/submissions/CIK0001705402.json
+6. SEC submissions record for CIK 0001705402, filer category
+    https://data.sec.gov/submissions/CIK0001705402.json
+7. Form EFFECT, filed November 22, 2017, accession 9999999995-17-003048
+    https://www.sec.gov/Archives/edgar/data/1705402/999999999517003048/
+8. Form F-1/A, filed November 21, 2017, accession 0001213900-17-012457
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390017012457/
+9. Form 424B4, filed February 20, 2018, accession 0001213900-18-002113
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390018002113/
+10. Form CERT, filed April 17, 2018, accession 0001354457-18-000094
+    https://www.sec.gov/Archives/edgar/data/1705402/000135445718000094/
+11. Form 8-A12B, filed November 29, 2017, accession 0001213900-17-012720
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390017012720/
+12. Form NT 20-F, filed April 30, 2024, accession 0001213900-24-037829
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024037829/
+13. Form NT 20-F, filed April 30, 2026, accession 0001185185-26-001656
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526001656/
+14. Form 20-F, filed June 18, 2024, accession 0001213900-24-053853
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024053853/
+15. Form 20-F, filed November 13, 2023, accession 0001213900-23-085777
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390023085777/
+16. Form 6-K, filed June 9, 2025, accession 0001213900-25-052376
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025052376/
+17. Form 20-F, filed August 7, 2026, accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+18. Form 6-K, filed May 26, 2026, accession 0001185185-26-002113
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526002113/
+19. Form 6-K, filed May 10, 2024, accession 0001213900-24-041757
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024041757/
+20. Form 6-K, filed July 19, 2024, accession 0001213900-24-063028
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024063028/
+21. Form 6-K, filed March 19, 2025, accession 0001213900-25-025133
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025025133/
+22. Form 20-F, filed May 13, 2025, accession 0001213900-25-042324
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025042324/
+23. Form NT 20-F, filed April 28, 2025, accession 0001213900-25-036151
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025036151/
+24. Form 6-K, filed March 27, 2024, accession 0001213900-24-026255
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024026255/
+25. Form 6-K, filed October 13, 2026, accession 0001185185-26-004716
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004716/
+26. Form 6-K, filed April 4, 2025, accession 0001213900-25-029052
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025029052/
+27. Form 6-K, filed May 24, 2024, accession 0001213900-24-046674
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024046674/
+28. Nasdaq Rule 5550(b)(1): "Stockholders' equity of at least $2.5 million". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+29. Nasdaq Rule 5550(b)(2): "Market Value of Listed Securities of at least $35 million". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+30. Nasdaq Rule 5550(b)(3): "Net income from continuing operations of $500,000 in the most recently completed fiscal year or in two of the three most recently completed fiscal years". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+31. Nasdaq Rule 5550(a): "Market Value of Publicly Held Shares of at least $1 million". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+32. us-gaap:IncomeLossFromContinuingOperations in USD, January 1, 2025 to December 31, 2025, reported in the 20-F with accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+33. Nasdaq Rule 5550(a): "At least 500,000 Publicly Held Shares". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+34. Nasdaq Rule 5550(a): "At least 300 Public Holders". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+35. Nasdaq Rule 5550(a): "At least two registered and active Market Makers, one of which may be a Market Maker entering a stabilizing bid". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+36. us-gaap:StockholdersEquity in USD, as of December 31, 2025, reported in the 20-F with accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+37. Nasdaq Rule 5550(a): "Minimum bid price of at least $1 per share". Read October 13, 2026. Approved in SR-NASDAQ-2009-018.
+    https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5500-series
+    https://www.sec.gov/rule-release/34-59663
+38. us-gaap:Revenues in USD, January 1, 2025 to December 31, 2025, reported in the 20-F with accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+39. us-gaap:NetIncomeLoss in USD, January 1, 2025 to December 31, 2025, reported in the 20-F with accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+40. us-gaap:Assets in USD, as of December 31, 2025, reported in the 20-F with accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+41. us-gaap:CashAndCashEquivalentsAtCarryingValue in USD, as of December 31, 2025, reported in the 20-F with accession 0001185185-26-003323
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003323/
+42. SEC company facts for CIK 0001705402, which items the company reports
+    https://data.sec.gov/api/xbrl/companyfacts/CIK0001705402.json
+43. Nasdaq symbol directory, row AGMH, market category S, financial status D, file created 1218202618:01
+    https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt
+44. Form 6-K, filed September 16, 2026, accession 0001185185-26-004042
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004042/
+45. Form SCHEDULE 13D, filed October 6, 2026, accession 0001185185-26-004591
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004591/
+46. Form 6-K, filed October 29, 2026, accession 0001185185-26-005064
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526005064/
+47. Form 3, filed October 5, 2026, accession 0001213900-26-106664
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390026106664/
+48. Form SCHEDULE 13D/A, filed October 8, 2026, accession 0001185185-26-004654
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004654/
+49. Form 3/A, filed October 8, 2026, accession 0001185185-26-004655
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004655/
+50. Form 3, filed October 6, 2026, accession 0001185185-26-004593
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004593/
+51. Form 6-K, filed September 18, 2026, accession 0001185185-26-004130
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004130/
+52. Form 6-K, filed October 5, 2026, accession 0001185185-26-004574
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004574/
+53. Form 6-K, filed October 15, 2026, accession 0001185185-26-004784
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004784/
+54. Form 6-K, filed November 13, 2026, accession 0001185185-26-005385
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526005385/
+55. Form EFFECT, filed August 28, 2026, accession 9999999995-26-002807
+    https://www.sec.gov/Archives/edgar/data/1705402/999999999526002807/
+56. Form 6-K, filed August 12, 2026, accession 0001185185-26-003430
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003430/
+57. Form POS AM, filed August 25, 2026, accession 0001185185-26-003709
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526003709/
+58. Form 6-K, filed November 4, 2026, accession 0001185185-26-005172
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526005172/
+
+Quotes
+Curly quotation marks and dashes are shown here as plain characters, and any other special character by its code.
+exchange deficiency notice, October 13, 2026. Form 6-K, filed October 13, 2026, accession 0001185185-26-004716
+    bid price per share of its Class A ordinary shares (the "Ordinary Shares") was below $1.00 for a period of 30 consecutive business days, from August 27, 2026 through October 8, 2026, and that the Company did not meet the minimum bid price requirement set forth in Nasdaq Listing Rule 5550(a)(2).
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526004716/agmhex99-1.htm
+exchange deficiency notice, May 26, 2026. Form 6-K, filed May 26, 2026, accession 0001185185-26-002113
+    Department of The Nasdaq Stock Market LLC ("Nasdaq") indicating that, because the Company has not yet filed its Annual Report on Form 20-F for the fiscal year ended December 31, 2025 (the "Form 20-F"), the Company does not comply with Nasdaq Listing Rule 5250(c)(1) for continued listing.
+    https://www.sec.gov/Archives/edgar/data/1705402/000118518526002113/agmh6k052626.htm
+exchange delisting step, June 9, 2025. Form 6-K, filed June 9, 2025, accession 0001213900-25-052376
+    Beijing, June 9, 2025 (GLOBE NEWSWIRE) -- AGM Group Holdings Inc. ("AGM Holdings" or the "Company") (NASDAQ: AGMH), an integrated technology company specializing in the assembling and sales of high-performance hardware and computing equipment, today announced that the Nasdaq Hearings Panel issued a
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025052376/ea024509101ex99-1_agmgroup.htm
+exchange delisting step, April 4, 2025. Form 6-K, filed April 4, 2025, accession 0001213900-25-029052
+    The Determination Letter goes on to state that as of March 31, 2025, the Company's Class A ordinary shares had a closing bid price of $0.10 or less for ten consecutive trading days and that accordingly, pursuant to Listing Rule 5810(c)(3)(A)(iii), the Staff has determined to delist the Company's
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025029052/ea0236848-6k_agmgroup.htm
+exchange deficiency notice, March 19, 2025. Form 6-K, filed March 19, 2025, accession 0001213900-25-025133
+    the Company that it is currently not in compliance with the minimum bid price requirement set forth under Nasdaq Listing Rule 5550(a)(2), because the closing bid price of the Company's Class A ordinary shares was below the minimum of $1.00 per share for a period of 30 consecutive business days.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390025025133/ea023494201ex99-1_agmgroup.htm
+exchange deficiency notice, July 19, 2024. Form 6-K, filed July 19, 2024, accession 0001213900-24-063028
+    LLC ("Nasdaq") notifying the Company that, based on the closing bid price of the Company's ordinary shares (the "Ordinary Shares"), for the last 30 consecutive trading days, the Company no longer complies with the minimum bid price requirement for continued listing on the Nasdaq Capital Market.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024063028/ea0209727-6k_agmgroup.htm
+exchange deficiency notice, May 24, 2024. Form 6-K, filed May 24, 2024, accession 0001213900-24-046674
+    Department of The Nasdaq Stock Market LLC ("Nasdaq") indicating that, because the Company has not yet filed its Annual Report on Form 20-F for the fiscal year ended December 31, 2023 (the "Form 20-F"), the Company does not comply with Nasdaq Listing Rule 5250(c)(1) for continued listing.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024046674/ea0206717-6k_agmgroup.htm
+reported auditor change, May 10, 2024. Form 6-K, filed May 10, 2024, accession 0001213900-24-041757
+    (i) On May 10, 2024, HTL International, LLC ("HTL"), the independent registered public accounting firm, notified AGM Group Holdings Inc. (the "Company") its decision to resign as the Company's auditor.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024041757/ea0205763-6k_agmgroup.htm
+reported auditor change, March 27, 2024. Form 6-K, filed March 27, 2024, accession 0001213900-24-026255
+    (i) On March 13, 2024, KCCW Accountancy Corp., the independent registered public accounting firm, notified AGM Group Holdings Inc. (the "Company") its decision to resign as the Company's auditor.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390024026255/ea0202650-6k_agmgroup.htm
+exchange deficiency notice, August 8, 2023. Form 6-K, filed August 8, 2023, accession 0001213900-23-064579
+    The Company timely submitted a plan of compliance to Nasdaq and on July 17, 2023, the Company received a letter from Nasdaq notifying it that Nasdaq granted the Company an exception to enable it to regain compliance with the Rule (the "Exception").
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390023064579/ea183059-6k_agmgrouphold.htm
+reported auditor change, July 6, 2023. Form 6-K, filed July 6, 2023, accession 0001213900-23-055185
+    (i) On July 3, 2023, AGM Group Holdings Inc. (the "Company") notified its independent registered public accounting firm, TPS Thayer LLC its decision to dismiss TPS Thayer LLC as the Company's auditor.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390023055185/ea181339-6k_agmgrouphold.htm
+exchange deficiency notice, May 19, 2023. Form 6-K, filed May 19, 2023, accession 0001213900-23-041607
+    Department of The Nasdaq Stock Market LLC ("Nasdaq") indicating that, because the Company has not yet filed its Annual Report on Form 20-F for the fiscal year ended December 31, 2022 (the "Form 20-F"), the Company does not comply with Nasdaq Listing Rule 5250(c)(1) for continued listing.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390023041607/ea178950-6k_agmgrouphold.htm
+reported auditor change, April 11, 2022. Form 6-K, filed April 11, 2022, accession 0001213900-22-019073
+    (i) On April 5, 2022, AGM Group Holdings Inc. (the "Company") notified its independent registered public accounting firm, JLKZ CPA LLP its decision to dismiss JLKZ CPA LLP as the Company's auditor.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390022019073/ea158257-6k_agmgroup.htm
+going concern doubt, September 29, 2021. Form 6-K, filed September 29, 2021, accession 0001213900-21-050614
+    Our current operating results indicate that substantial doubt exists related to the Company's ability to continue as a going concern.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390021050614/ea147177ex99-2_agmgrouphold.htm
+going concern doubt, April 22, 2021. Form 20-F, filed April 22, 2021, accession 0001213900-21-022596
+    As discussed in Note 3 to the financial statements, the Company had incurred substantial losses during the year, which raises substantial doubt about its ability to continue as a going concern.
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390021022596/f20f2020_agmgrouphold.htm
+exchange deficiency notice, April 1, 2020. Form 6-K, filed April 1, 2020, accession 0001213900-20-008272
+    On March 26, the Company received an extension until July 29, 2020 to regain compliance with Listing Rules 5550(a)(3).
+    https://www.sec.gov/Archives/edgar/data/1705402/000121390020008272/ea120210-6k_agmgroup.htm
