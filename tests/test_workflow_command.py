@@ -8,12 +8,15 @@ entry point, --help without a key, the arguments the tools are sent, and the Bud
 D89's replay of run 3's two agmh recordings through the command was retired by D90, whose declared
 schema changed the command's first request: the rejection stays pinned on the recordings in
 tests/test_llm_recordings_run3.py. Beside the golden, run 4's passing agmh.one draft is replayed
-through the command (D91), whose first request it answers byte for byte."""
+through the command (D91), whose first request it answers byte for byte. Its page and text are
+pinned since D92 dropped the writer's two quotation marks around the route's phrase, and putting
+them back gives D91's two digests."""
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import html
 import tomllib
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -59,14 +62,24 @@ RUN4_AGMH = (
     REPO / "tests" / "fixtures" / "llm" / "live_writer" / "run-4" / "memo.writer-878470243a02.json"
 )
 # The replay's cost line (12,274 input, 4,158 output and 3,742 cache-read tokens, D89's count), and
-# its record's size and sha256 (D91).
+# its record's size and sha256 (D91), and its page's and text's (D92). D91's page and text held the
+# writer's two marks around the route's phrase, which the program now drops.
 REPLAY_COST = "Cost: 0.06650220 dollars, 20,174 tokens, price table version 1. Model calls made: 1."
 REPLAY_RECORD = (93_813, "ec08c60cc4df229a280afc3da5f56ff444df86b2d5acf5a680e6cf0b6e125a2f")
-T3_MISS = '""this is an initial public offering""'
+REPLAY_PAGE = (49_489, "42864cd952c748655c8e1c4542ab475185fa8a6238ab5f2597a348bb85d70226")
+REPLAY_TEXT = (22_044, "e55a159f4d663ed3e48635f8857e6cc03d4b574b81b3d971c103359c192a93bd")
+D91_PAGE = (49_501, "77637895278cf0c2b2564fd46aecfaaeddc7d99afc61acbbec4798cf9dfa9b48")
+D91_TEXT = (22_046, "244cdc74c818b37be3f5259dad97409846f158e132f775111a56f2dd5da2997e")
+PHRASE = '"this is an initial public offering"'
 
 
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sized(text: str) -> tuple[int, str]:
+    data = text.encode("ascii")
+    return len(data), hashlib.sha256(data).hexdigest()
 
 
 def assert_the_oracle(out: Path, stdout: str) -> None:
@@ -134,8 +147,8 @@ def test_the_command_makes_the_memo_of_run_4s_agmh_draft_beside_the_golden(
 ) -> None:
     """The fake client holds only run 4's agmh.one recording, and the command's first request is
     that recording's byte for byte, so the memo is the one a real model draft makes. Its record is
-    pinned. Its page and text are not, since the draft carries T3's doubled quotation marks, which
-    a golden page should not hold as the expected output: the miss is asserted by name instead."""
+    pinned, and its page and text: the route's phrase stands between one pair of quotation marks,
+    the program's, and the writer's two marks put back around it give D91's page and text."""
     recording = load_recording(RUN4_AGMH)
     model = Model((recording,))
     code = command.main(
@@ -163,7 +176,13 @@ def test_the_command_makes_the_memo_of_run_4s_agmh_draft_beside_the_golden(
     assert data == record_json(record).encode("ascii")
     assert (len(data), hashlib.sha256(data).hexdigest()) == REPLAY_RECORD
     assert record.narrative == NarrativeV2.model_validate_json(recording.response.text)
-    assert text.count(T3_MISS) == 1
+    page = (folder / "memo.html").read_text("ascii")
+    assert (sized(page), sized(text)) == (REPLAY_PAGE, REPLAY_TEXT)
+    doubled = f'"{PHRASE}"'
+    assert (text.count(PHRASE), page.count(html.escape(PHRASE))) == (1, 1)
+    assert '""' not in text and html.escape('""') not in page
+    assert sized(text.replace(PHRASE, doubled)) == D91_TEXT
+    assert sized(page.replace(html.escape(PHRASE), html.escape(doubled))) == D91_PAGE
 
 
 class Recorder:

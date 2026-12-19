@@ -26,7 +26,7 @@ def render_files() -> list[tuple[str, str]]:
         )
         for name in sorted(names)
     ]
-    assert len(found) == 23, [n for n, _ in found]
+    assert len(found) == 24, [n for n, _ in found]
     return found
 
 

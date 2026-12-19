@@ -25,6 +25,7 @@ from listinglens.memo.render_model_v2 import (
 from listinglens.memo.render_quote_link import document_link
 from listinglens.memo.render_rules_v2 import render_value_v2
 from listinglens.memo.render_sources import describe, number_citations
+from listinglens.memo.render_typeset_v2 import typeset
 from listinglens.memo.render_words_v2 import HEADINGS_V2, LABEL_FILINGS, LABEL_QUOTES
 from listinglens.memo.statements import EXCHANGE_NOTE, EXCHANGE_NOTE_ID, SCOPE_NOTE_ID
 from listinglens.memo.statements_v2 import (
@@ -41,12 +42,14 @@ from listinglens.memo.values_v2 import FlagValue, FlagWindowValue
 from listinglens.tools.echo import SCOPE_NOTE
 
 # The v2 text layer's entry point (D88): v1's own steps, composed and never copied. The checker
-# runs first under the v2 layout, the claims are filled by v1's fill with the v2 rules, and the
-# sources are numbered and described by v1's code. What v2 adds: each section's notes, shown before
-# its claims (the company note, the flags note with the window's dates in words, the auditor note
-# exactly when its fact exists, and the exchange note), and every quote of the record, in the fact
-# set's flag order, each with its flag's line. On the page, a claim that names or counts a flag
-# carries the disclosure of those flags, labelled by whether any of them has a quote.
+# runs first under the v2 layout, the claims are filled by v1's fill with the v2 rules and then
+# set by D92's two typographic rules (render_typeset_v2, the article before a value and the
+# writer's marks around a value the renderer quotes), never in the narrative the record keeps, and
+# the sources are numbered and described by v1's code. What v2 adds: each section's notes, shown
+# before its claims (the company note, the flags note with the window's dates in words, the
+# auditor note exactly when its fact exists, and the exchange note), and every quote of the record,
+# in the fact set's flag order, each with its flag's line. On the page, a claim that names or
+# counts a flag carries the disclosure of those flags, labelled by whether any of them has a quote.
 MISSED: Final = "missed_annual_report"
 
 
@@ -132,7 +135,7 @@ def _claim(
     rendered = rendered_claim(claim, numbers, facts, render_value_v2)
     return RenderedClaimV2(
         kind=rendered.kind,
-        segments=rendered.segments,
+        segments=typeset(rendered.segments),
         sources=rendered.sources,
         marks=rendered.marks,
         disclosure=_disclosure(claim, facts, fact_set),

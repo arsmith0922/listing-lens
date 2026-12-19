@@ -1,8 +1,9 @@
 """The rendered v2 memo (D88, commit 5a): the ten sections in order under their approved headings,
 each section's notes before its claims (the flags note filled with the window's dates in words,
 the auditor note exactly when its fact exists), the header's two statements, the checker run
-first, the writer's prose copied byte for byte, and the sources numbered and described by v1's own
-code with the three approved words for the v2 company citations, which no v1 fact cites."""
+first, the writer's prose copied byte for byte (D92's two rules changing nothing in the hand-built
+draft), and the sources numbered and described by v1's own code with the three approved words for
+the v2 company citations, which no v1 fact cites."""
 
 from __future__ import annotations
 
