@@ -7,7 +7,8 @@ machine. Also: the
 entry point, --help without a key, the arguments the tools are sent, and the Budget's arithmetic.
 D89's replay of run 3's two agmh recordings through the command was retired by D90, whose declared
 schema changed the command's first request: the rejection stays pinned on the recordings in
-tests/test_llm_recordings_run3.py."""
+tests/test_llm_recordings_run3.py. Beside the golden, run 4's passing agmh.one draft is replayed
+through the command (D91), whose first request it answers byte for byte."""
 
 from __future__ import annotations
 
@@ -23,10 +24,11 @@ from pathlib import Path
 import pytest
 from mcp.client.stdio import StdioServerParameters
 
-from listinglens.llm import load_price_table
+from listinglens.llm import load_price_table, load_recording
 from listinglens.llm.anthropic_client import BOUND_MARGIN_PERCENT, BOUND_PAD_TOKENS
 from listinglens.llm.budget import Budget
 from listinglens.llm.cost import worst_case_cost
+from listinglens.memo.narrative_v2 import NarrativeV2
 from listinglens.memo.results import ToolName
 from listinglens.workflow import command
 from listinglens.workflow.mcp_client import SERVER_ARGS
@@ -53,6 +55,14 @@ HTML = "e7a6da6f495d81c6b345f16fbac7fdf2c16e364627b1f27929dac174ac7f8fe1"
 TEXT = "792740103bf4976cda6e2514b190328a937fa9b5f382ed31fa6d6c369783c059"
 FOLDER = "AGMH-20261122T120000Z"
 COST = "Cost: 0.04550750 dollars, 12,141 tokens, price table version 1. Model calls made: 1."
+RUN4_AGMH = (
+    REPO / "tests" / "fixtures" / "llm" / "live_writer" / "run-4" / "memo.writer-878470243a02.json"
+)
+# The replay's cost line (12,274 input, 4,158 output and 3,742 cache-read tokens, D89's count), and
+# its record's size and sha256 (D91).
+REPLAY_COST = "Cost: 0.06650220 dollars, 20,174 tokens, price table version 1. Model calls made: 1."
+REPLAY_RECORD = (93_813, "ec08c60cc4df229a280afc3da5f56ff444df86b2d5acf5a680e6cf0b6e125a2f")
+T3_MISS = '""this is an initial public offering""'
 
 
 def sha(path: Path) -> str:
@@ -117,6 +127,43 @@ def test_the_command_makes_the_same_memo_through_the_server_as_a_child_over_stdi
     assert_the_oracle(memo_folder / "out", captured.out)
     assert STDERR_CANARY not in captured.out + captured.err
     assert model.client is not None and model.client.unused() == ()
+
+
+def test_the_command_makes_the_memo_of_run_4s_agmh_draft_beside_the_golden(
+    memo_folder: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The fake client holds only run 4's agmh.one recording, and the command's first request is
+    that recording's byte for byte, so the memo is the one a real model draft makes. Its record is
+    pinned. Its page and text are not, since the draft carries T3's doubled quotation marks, which
+    a golden page should not hold as the expected output: the miss is asserted by name instead."""
+    recording = load_recording(RUN4_AGMH)
+    model = Model((recording,))
+    code = command.main(
+        [*AGMH, "--out", "out"],
+        open_tools=in_process(tmp_path),
+        model_source=model,
+        now=fixed_clock,
+    )
+    captured = capsys.readouterr()
+    assert (code, captured.err) == (0, "")
+    assert model.client is not None and model.client.unused() == ()
+    fingerprint = recording.fingerprint
+    assert model.client.calls == (("bound", fingerprint), ("complete", fingerprint))
+    assert fingerprint.startswith("878470243a02")
+    (folder,) = (memo_folder / "out").iterdir()
+    assert folder.name == FOLDER
+    assert sorted(p.name for p in folder.iterdir()) == ["memo.html", "memo.txt", "record.json"]
+    for name in ("memo.html", "memo.txt", "record.json"):
+        content = (folder / name).read_bytes()
+        assert content.isascii() and b"\r" not in content
+    text = (folder / "memo.txt").read_text("ascii")
+    assert captured.out == text + REPLAY_COST + "\n" + f"Saved in {Path('out') / FOLDER}\n"
+    data = (folder / "record.json").read_bytes()
+    record = MemoRecordV2.model_validate_json(data)
+    assert data == record_json(record).encode("ascii")
+    assert (len(data), hashlib.sha256(data).hexdigest()) == REPLAY_RECORD
+    assert record.narrative == NarrativeV2.model_validate_json(recording.response.text)
+    assert text.count(T3_MISS) == 1
 
 
 class Recorder:
