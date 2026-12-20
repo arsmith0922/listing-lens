@@ -104,7 +104,8 @@ class SubmissionsDocument(BaseModel):
     entity_type: str = Field(alias="entityType")
     name: str
     tickers: list[str]
-    exchanges: list[str]
+    # A ticker reserved before listing has a null exchange, which the profile leaves out (D95).
+    exchanges: list[str | None]
     former_names: list[FormerName] = Field(alias="formerNames")
     filings: FilingsBlock
     # The company fields D77 reads, each optional so no record the four tools read fails on them.

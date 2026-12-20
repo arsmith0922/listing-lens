@@ -48,14 +48,15 @@ class EdgarRepository:
         return ResolvedCompany(cik=cik, issuer_name=document.name, ref=ref)
 
     def company_profile(self, company: ResolvedCompany) -> CompanyProfile:
-        """The company's tickers and exchanges, from the same submissions the resolution read."""
+        """The company's tickers and exchanges, from the same submissions the resolution read. A
+        null exchange, as the SEC gives a ticker that has no exchange yet, is left out (D95)."""
         document = self._submissions(company.cik)
         return CompanyProfile(
             cik=company.cik,
             name=document.name,
             entity_type=document.entity_type,
             tickers=tuple(document.tickers),
-            exchanges=tuple(document.exchanges),
+            exchanges=tuple(name for name in document.exchanges if name is not None),
         )
 
     def list_filings(self, company: ResolvedCompany) -> list[FilingRef]:
