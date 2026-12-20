@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Final
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from listinglens.domain.identifiers import AccessionNumber, Cik
+
+# The shape ingestion/endpoints.py requires of a document name in a URL, held to a listed file.
+_DOCUMENT_NAME: Final = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
 
 
 class SourceText(BaseModel):
@@ -74,3 +78,16 @@ class FilingHeader(BaseModel):
     accession_no: AccessionNumber
     filers: tuple[HeaderParty, ...]
     subjects: tuple[HeaderParty, ...]
+
+
+class ListedDocument(BaseModel):
+    """One document a filing's own index lists (D94): its sequence, its type as the SEC lists it,
+    its file name and its description, from whichever index page D95 chooses. Filing data, never
+    an instruction, and a file name only of the shape a URL part may take."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    sequence: int = Field(ge=1)
+    document_type: str = Field(min_length=1)
+    filename: str = Field(pattern=_DOCUMENT_NAME)
+    description: str | None
