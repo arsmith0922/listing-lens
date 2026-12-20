@@ -16,6 +16,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py settling     the settling documents (D86): main documents' starts, headers
     record_fixtures.py warnings     auditor and going-concern documents (D87), kept as passages
     record_fixtures.py companyfacts_routes  Coinbase's and Lotus's companyfacts (D88), exact bytes
+    record_fixtures.py reading      the documents the reader reads (D94): pages, windows, wholes
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -36,6 +37,7 @@ import record_headers as headers
 import record_lucid as lucid
 import record_notices as notices
 import record_pairs as pairs
+import record_reading as reading
 import record_routes as routes
 import record_settling as settling
 import record_warnings as warning_docs
@@ -78,7 +80,7 @@ RECORDERS = (
     "warnings",
     "companyfacts_routes",
 )
-SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS)
+SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS, "reading")
 
 MANIFEST: list[dict[str, JsonValue]] = []
 NASDAQ_MANIFEST: list[dict[str, JsonValue]] = []
@@ -284,6 +286,8 @@ def main(argv: Sequence[str] = ()) -> None:
         written = warning_docs.record_warnings(transport, write_raw_fixture, _committed)
     elif selector == "companyfacts_routes":
         written = route_facts.record_companyfacts_routes(transport, write_raw_fixture, _committed)
+    elif selector == "reading":
+        written = reading.record_reading(transport, write_raw_fixture, _committed)
     else:
         record_chunk6(transport)
     write_manifest()
