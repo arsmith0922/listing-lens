@@ -31,6 +31,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+import record_chunk6 as chunk6
 import record_companyfacts_routes as route_facts
 import record_form25 as form25
 import record_headers as headers
@@ -40,14 +41,12 @@ import record_pairs as pairs
 import record_reading as reading
 import record_routes as routes
 import record_settling as settling
+import record_trim
 import record_warnings as warning_docs
 from pydantic import JsonValue
-from record_companyfacts import GE_CIK, LUCKIN_CIK, TRANS_AMERICAN_CIK, record_companyfacts
-from record_trim import has_null_fy_fact, has_uncommon_unit, trim_concept, trim_filing_index_page
+from record_companyfacts import record_companyfacts
 
 from listinglens.core.config import Settings
-from listinglens.domain.identifiers import Cik
-from listinglens.ingestion.endpoints import company_facts_url, nasdaq_listed_url, submissions_url
 from listinglens.ingestion.throttle import RealClock
 from listinglens.ingestion.transport import EdgarTransport
 
@@ -57,19 +56,14 @@ MANIFEST_PATH = FIXTURES_DIR / "manifest.json"
 NASDAQ_DIR = FIXTURES_DIR.parent / "nasdaq"
 NASDAQ_MANIFEST_PATH = NASDAQ_DIR / "manifest.json"
 
-# Verified live during chunk 6 planning: real S-1/F-1/overflow/EFTS-boundary cases.
-APPLE_CIK = "0000320193"
-AIXI_CIK = "0001935172"  # Xiao-I, a Nasdaq-listed US-GAAP 20-F filer
-APPLE_ACCESSION_BARE = "000032019323000106"
-
 # companyfacts trim (chunk 11): keep the shape-bearing parts of a large document, deterministically.
-# The per-fact helpers and their constants are in record_trim.py.
+# The trim and its per-fact helpers are in record_trim.py. Its caps stay here, read at each call.
 KEEP_FIRST_CONCEPTS = 5
 MAX_UNCOMMON_UNIT_CONCEPTS = 40
 MAX_NULL_FY_CONCEPTS = 25
 
 # The pair-recorded companies (aacg, creditsuisse, ...) are in record_pairs.py, and each recorder
-# below, like record_companyfacts, in its own module.
+# below, like record_companyfacts and the chunk6 and nasdaq sets, in its own module.
 RECORDERS = (
     "routes",
     "headers",
@@ -88,39 +82,13 @@ Fields = dict[str, JsonValue]  # a cut recording's manifest fields beyond its ow
 
 
 def trim_companyfacts(doc: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    """Deterministically shrink a companyfacts document, keeping what exercises the parser.
-
-    Per taxonomy (sorted by concept name), keep the first KEEP_FIRST_CONCEPTS concepts, then up
-    to MAX_UNCOMMON_UNIT_CONCEPTS more that use an uncommon unit, then up to
-    MAX_NULL_FY_CONCEPTS more that hold a null-fy fact; inside each kept unit list keep the
-    indices chosen by _trim_unit_facts. No hand editing.
-    """
-    out = {key: value for key, value in doc.items() if key != "facts"}
-    facts = doc.get("facts")
-    kept_facts: dict[str, JsonValue] = {}
-    if isinstance(facts, dict):
-        for taxonomy in sorted(facts):
-            concepts = facts[taxonomy]
-            if not isinstance(concepts, dict):
-                kept_facts[taxonomy] = concepts
-                continue
-            kept: dict[str, JsonValue] = {}
-            uncommon = null_fy = 0
-            for rank, name in enumerate(sorted(concepts)):
-                concept = concepts[name]
-                if not isinstance(concept, dict):
-                    continue
-                if rank >= KEEP_FIRST_CONCEPTS:
-                    if has_uncommon_unit(concept) and uncommon < MAX_UNCOMMON_UNIT_CONCEPTS:
-                        uncommon += 1
-                    elif has_null_fy_fact(concept) and null_fy < MAX_NULL_FY_CONCEPTS:
-                        null_fy += 1
-                    else:
-                        continue
-                kept[name] = trim_concept(concept)
-            kept_facts[taxonomy] = kept
-    out["facts"] = kept_facts
-    return out
+    """record_trim.trim_companyfacts with the three caps above, read at each call."""
+    return record_trim.trim_companyfacts(
+        doc,
+        keep_first=KEEP_FIRST_CONCEPTS,
+        max_uncommon=MAX_UNCOMMON_UNIT_CONCEPTS,
+        max_null_fy=MAX_NULL_FY_CONCEPTS,
+    )
 
 
 def _manifest_entry(filename: str, url: str, digest: str, trimmed: bool) -> dict[str, JsonValue]:
@@ -178,58 +146,6 @@ def write_manifest() -> None:
         print(f"wrote {path.parent.name}/manifest.json ({len(merged)} entries, {len(entries)} new)")
 
 
-def record_chunk6(transport: EdgarTransport) -> None:
-    submissions_base = "https://data.sec.gov/submissions"
-    # Domestic S-1 and FPI F-1 filers, both full, no trim.
-    url = f"{submissions_base}/CIK{TRANS_AMERICAN_CIK}.json"
-    write_fixture("submissions_trans_american.json", transport.get(url).json(), url, trimmed=False)
-    url = f"{submissions_base}/CIK{LUCKIN_CIK}.json"
-    write_fixture("submissions_luckin.json", transport.get(url).json(), url, trimmed=False)
-    # GE main submissions doc: trim filings.recent, keep filings.files intact.
-    url = f"{submissions_base}/CIK{GE_CIK}.json"
-    ge_doc = transport.get(url).json()
-    ge_doc["filings"]["recent"] = trim_filing_index_page(ge_doc["filings"]["recent"])
-    write_fixture("submissions_ge.json", ge_doc, url, trimmed=True)
-    # GE's two overflow files, each trimmed the same deterministic way.
-    overflow_names = (
-        "CIK0000040545-submissions-001.json",
-        "CIK0000040545-submissions-002.json",
-    )
-    for overflow_name in overflow_names:
-        url = f"{submissions_base}/{overflow_name}"
-        page = transport.get(url).json()
-        trimmed_page = trim_filing_index_page(page)
-        write_fixture(overflow_name, trimmed_page, url, trimmed=True)
-    # Ticker map, trimmed to a deterministic prefix (800KB+ full, no test needs more).
-    url = "https://www.sec.gov/files/company_tickers.json"
-    tickers = transport.get(url).json()
-    trimmed_tickers = {k: tickers[k] for k in list(tickers.keys())[:20]}
-    write_fixture("company_tickers.json", trimmed_tickers, url, trimmed=True)
-
-    # Archives index, full, already small.
-    apple_cik_bare = APPLE_CIK.lstrip("0")
-    url = f"https://www.sec.gov/Archives/edgar/data/{apple_cik_bare}/{APPLE_ACCESSION_BARE}/index.json"
-    write_fixture("archives_index_aapl.json", transport.get(url).json(), url, trimmed=False)
-
-    # EFTS pagination boundary pair, both full (already small).
-    url = "https://efts.sec.gov/LATEST/search-index?q=%22the%22&forms=10-K&from=9900"
-    write_fixture("efts_search_normal.json", transport.get(url).json(), url, trimmed=False)
-    url = "https://efts.sec.gov/LATEST/search-index?q=%22the%22&forms=10-K&from=9901"
-    write_fixture("efts_search_boundary_error.json", transport.get(url).json(), url, trimmed=False)
-
-
-def record_nasdaq(transport: EdgarTransport) -> None:
-    """One run, one day, exact bytes; the transport picks the contact-free agent for Nasdaq."""
-    cik = Cik.parse(AIXI_CIK)
-    for filename, url, is_nasdaq in (
-        ("nasdaqlisted.txt", nasdaq_listed_url(), True),
-        ("submissions_aixi.json", submissions_url(cik), False),
-        ("companyfacts_aixi.json", company_facts_url(cik), False),
-    ):
-        body = transport.get(url).raise_for_status().content
-        write_raw_fixture(filename, body, url, nasdaq=is_nasdaq)
-
-
 def _write_page(filename: str, page: dict[str, JsonValue], url: str) -> None:
     write_fixture(filename, page, url, trimmed=True, compact=True)
 
@@ -261,7 +177,7 @@ def main(argv: Sequence[str] = ()) -> None:
     if selector == "companyfacts":
         record_companyfacts(transport, write_raw_fixture, write_fixture, trim_companyfacts)
     elif selector == "nasdaq":
-        record_nasdaq(transport)
+        chunk6.record_nasdaq(transport, write_raw_fixture)
     elif selector in pairs.UNTRIMMED_PAIRS:
         pairs.record_untrimmed_pair(
             transport, *pairs.UNTRIMMED_PAIRS[selector], write_raw_fixture, _write_page
@@ -289,7 +205,7 @@ def main(argv: Sequence[str] = ()) -> None:
     elif selector == "reading":
         written = reading.record_reading(transport, write_raw_fixture, _committed)
     else:
-        record_chunk6(transport)
+        chunk6.record_chunk6(transport, write_fixture)
     write_manifest()
     if written is not None:  # last, so the size of what was recorded is the final line
         print(f"in all: {written[0]} files, {written[1]:,} bytes (the manifest not counted)")

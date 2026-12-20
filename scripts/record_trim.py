@@ -1,7 +1,9 @@
 """The per-fact and per-page trimming helpers of scripts/record_fixtures.py, moved here so the
 recorder stays under the line cap. Pure functions over JSON values: no network and no files.
 record_fixtures.py imports them by bare name (its own directory is on sys.path when it runs
-as a script, and the tests put scripts/ on the path to load it)."""
+as a script, and the tests put scripts/ on the path to load it). trim_companyfacts takes its
+three caps as arguments: they stay in record_fixtures.py, which hands them in at each call,
+because a test sets one there (D96)."""
 
 from __future__ import annotations
 
@@ -67,3 +69,41 @@ def trim_concept(concept: dict[str, JsonValue]) -> dict[str, JsonValue]:
             for unit, facts in units.items()
         }
     return trimmed
+
+
+def trim_companyfacts(
+    doc: dict[str, JsonValue], *, keep_first: int, max_uncommon: int, max_null_fy: int
+) -> dict[str, JsonValue]:
+    """Deterministically shrink a companyfacts document, keeping what exercises the parser.
+
+    Per taxonomy (sorted by concept name), keep the first keep_first concepts, then up to
+    max_uncommon more that use an uncommon unit, then up to max_null_fy more that hold a
+    null-fy fact. Inside each kept unit list keep the indices chosen by _trim_unit_facts. No
+    hand editing.
+    """
+    out = {key: value for key, value in doc.items() if key != "facts"}
+    facts = doc.get("facts")
+    kept_facts: dict[str, JsonValue] = {}
+    if isinstance(facts, dict):
+        for taxonomy in sorted(facts):
+            concepts = facts[taxonomy]
+            if not isinstance(concepts, dict):
+                kept_facts[taxonomy] = concepts
+                continue
+            kept: dict[str, JsonValue] = {}
+            uncommon = null_fy = 0
+            for rank, name in enumerate(sorted(concepts)):
+                concept = concepts[name]
+                if not isinstance(concept, dict):
+                    continue
+                if rank >= keep_first:
+                    if has_uncommon_unit(concept) and uncommon < max_uncommon:
+                        uncommon += 1
+                    elif has_null_fy_fact(concept) and null_fy < max_null_fy:
+                        null_fy += 1
+                    else:
+                        continue
+                kept[name] = trim_concept(concept)
+            kept_facts[taxonomy] = kept
+    out["facts"] = kept_facts
+    return out
