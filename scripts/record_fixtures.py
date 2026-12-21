@@ -17,6 +17,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py warnings     auditor and going-concern documents (D87), kept as passages
     record_fixtures.py companyfacts_routes  Coinbase's and Lotus's companyfacts (D88), exact bytes
     record_fixtures.py reading      the documents the reader reads (D94): pages, windows, wholes
+    record_fixtures.py abandonment  searches for SEC orders (D96), Lafayette Energy's record
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -31,6 +32,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+import record_abandonment as abandonment
 import record_chunk6 as chunk6
 import record_companyfacts_routes as route_facts
 import record_form25 as form25
@@ -73,6 +75,7 @@ RECORDERS = (
     "settling",
     "warnings",
     "companyfacts_routes",
+    "abandonment",
 )
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS, "reading")
 
@@ -204,6 +207,8 @@ def main(argv: Sequence[str] = ()) -> None:
         written = route_facts.record_companyfacts_routes(transport, write_raw_fixture, _committed)
     elif selector == "reading":
         written = reading.record_reading(transport, write_raw_fixture, _committed)
+    elif selector == "abandonment":
+        written = abandonment.record_abandonment(transport, write_raw_fixture, _committed)
     else:
         chunk6.record_chunk6(transport, write_fixture)
     write_manifest()
