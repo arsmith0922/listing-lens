@@ -43,6 +43,7 @@ from tests.warning_tool_oracles import (
 
 DAY = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 SERVICE = Path(__file__).resolve().parents[1] / "src" / "listinglens" / "tools" / "service.py"
+STEPS = SERVICE.with_name("route_steps.py")
 # What each company asks for beyond get_issuer_structure's reads, in order: classify_pathway's,
 # without the counterparty (D82), then the notice step's (D84, in notice_requests), then the
 # auditor-change and going-concern searches' (D87, in warning_requests).
@@ -144,16 +145,21 @@ def test_the_lookups_are_classify_pathway_s_through_one_shared_step(
     assert flags.form25_lookups == route.form25_lookups
 
 
-def test_the_form_25_steps_exist_once_in_the_service() -> None:
-    """One shared step (D82): the IPO header, the Form 25 loop and the reader each called once."""
-    calls = [
+def calls_in(path: Path) -> list[str]:
+    return [
         node.func.id if isinstance(node.func, ast.Name) else node.func.attr
-        for node in ast.walk(ast.parse(SERVICE.read_text(encoding="utf-8")))
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name | ast.Attribute)
     ]
-    for name in ("read_form25", "removal_to_check", "ipo_header_to_check", "_form25s", "_removals"):
-        expected = 2 if name == "_removals" else 1  # _removals: once by each tool
-        assert calls.count(name) == expected, name
+
+
+def test_the_form_25_steps_exist_once_in_the_route_steps() -> None:
+    """One shared step (D82): the IPO header, the Form 25 loop and the reader each called once,
+    in the route steps since D96, and the service calls the step once from each tool."""
+    service, steps = calls_in(SERVICE), calls_in(STEPS)
+    assert service.count("removal_step") == 2
+    for name in ("read_form25", "removal_to_check", "ipo_header_to_check", "_form25_lookups"):
+        assert (service.count(name), steps.count(name)) == (0, 1), name
 
 
 def test_ge_on_the_tool_day_is_the_hand_written_result(tmp_path: Path) -> None:

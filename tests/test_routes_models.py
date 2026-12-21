@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.pathway import Pathway
-from listinglens.routes import models
+from listinglens.routes import models, models_registration
 from listinglens.routes.models import (
     LOOKED_FOR,
     CandidateSet,
@@ -191,10 +191,11 @@ def test_spac_evidence_s_source_filing_and_timing_fit() -> None:
 def test_every_route_model_is_frozen_strict_and_closed() -> None:
     kinds = [
         value
-        for value in vars(models).values()
+        for module in (models, models_registration)
+        for value in vars(module).values()
         if isinstance(value, type)
         and issubclass(value, BaseModel)
-        and value.__module__ == models.__name__
+        and value.__module__ == module.__name__
     ]
     assert len(kinds) == 13
     for kind in kinds:

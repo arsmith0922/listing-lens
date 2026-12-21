@@ -1,30 +1,14 @@
 from __future__ import annotations
 
-from datetime import date
-from typing import Final, NamedTuple
-
-from listinglens.domain.company import CompanyRef, ResolvedCompany
-from listinglens.domain.filing import FilingHeader
-from listinglens.domain.issuer import IssuerRecord
+from listinglens.domain.company import ResolvedCompany
 from listinglens.domain.profile import CompanyProfile
-from listinglens.domain.removal import RemovalReading
 from listinglens.extraction.service import ExtractionService
 from listinglens.flags.build import red_flags
 from listinglens.ingestion.nasdaq_directory import NasdaqDirectoryRepository
 from listinglens.ingestion.service import IngestionService
 from listinglens.ingestion.throttle import Clock
 from listinglens.issuer.build import build_issuer_structure
-from listinglens.issuer.models import IssuerStructure
-from listinglens.reader.form25 import read_form25
-from listinglens.routes.classify import (
-    CounterpartyRecord,
-    classify_route,
-    link_to_check,
-    named_counterparty,
-)
-from listinglens.routes.models import CitedFiling, RouteResult
-from listinglens.routes.removals import removal_to_check
-from listinglens.routes.spac import ipo_header_to_check
+from listinglens.routes.classify import classify_route, link_to_check
 from listinglens.standards.ruleset import Ruleset
 from listinglens.tools.args import (
     CheckStandardsArgs,
@@ -51,30 +35,12 @@ from listinglens.tools.models_structure import GetIssuerStructureResult
 from listinglens.tools.notices_step import notice_step
 from listinglens.tools.project_financials import filing_view, fiscal_year_view, snapshot_views
 from listinglens.tools.project_flags import flags_result
-from listinglens.tools.project_route import (
-    LOOKUP_FAILURES,
-    NOT_NEEDED,
-    Form25Lookup,
-    Lookup,
-    route_result,
-)
+from listinglens.tools.project_route import route_result
 from listinglens.tools.project_settle import settlement_view
 from listinglens.tools.project_structure import structure_result
+from listinglens.tools.route_steps import counterparty_lookup, removal_step
 from listinglens.tools.settle_step import settle_step
 from listinglens.tools.warnings_step import auditor_step, going_concern_step
-
-FORM25_LIMIT: Final = 3  # Form 25 documents read in one call (D81)
-
-
-class Removals(NamedTuple):
-    """What the shared step found (D82): the IPO header and its lookup, the route as classified
-    with the header and every reading, the readings and the Form 25 lookups."""
-
-    header: FilingHeader | None
-    ipo: Lookup
-    result: RouteResult
-    readings: list[RemovalReading]
-    form25: list[Form25Lookup]
 
 
 class ToolService:
@@ -177,9 +143,9 @@ class ToolService:
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
-        found = self._removals(company, record, facts, today)
+        found = removal_step(self._ingestion, company, record, facts, today)
         result = found.result
-        given, party = self._counterparty(company, link_to_check(result), today)
+        given, party = counterparty_lookup(self._ingestion, company, link_to_check(result), today)
         if given is not None:
             result = classify_route(record, facts, today, given, found.header, found.readings)
         result, step = settle_step(self._ingestion, company, result, found.ipo, found.form25)
@@ -196,7 +162,7 @@ class ToolService:
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
-        found = self._removals(company, record, facts, today)
+        found = removal_step(self._ingestion, company, record, facts, today)
         notices = notice_step(self._ingestion, company, record, today)
         auditor = auditor_step(self._ingestion, company, record, today)
         concern = going_concern_step(self._ingestion, company, record, today)
@@ -205,89 +171,3 @@ class ToolService:
         return flags_result(
             echo_of(company), today, flags, found.ipo, found.form25, notices, auditor, concern
         )
-
-    def _removals(
-        self, company: ResolvedCompany, record: IssuerRecord, facts: IssuerStructure, today: date
-    ) -> Removals:
-        """The step classify_pathway and list_red_flags share (D82), so both read the same Form
-        25s: the IPO header ipo_header_to_check names, which can change the delisted stage
-        through the absorbed-SPAC rule, then the Form 25s the delisted stage rests on."""
-        header, ipo = self._ipo_header(company, ipo_header_to_check(record, facts, today))
-        result, readings, form25 = self._form25s(company, record, facts, today, header)
-        return Removals(header, ipo, result, readings, form25)
-
-    def _form25s(
-        self,
-        company: ResolvedCompany,
-        record: IssuerRecord,
-        facts: IssuerStructure,
-        today: date,
-        header: FilingHeader | None,
-    ) -> tuple[RouteResult, list[RemovalReading], list[Form25Lookup]]:
-        """Each Form 25 removal_to_check names, read in filing order: a later one becomes the
-        delisted stage only once the one before it reads as a class removal. At most three are
-        fetched; a fourth is limit_reached and stays an end, as an unread Form 25 does."""
-        readings: list[RemovalReading] = []
-        lookups: list[Form25Lookup] = []
-        result = classify_route(record, facts, today, ipo_header=header)
-        while (
-            named := removal_to_check(result, {done.filing.accession_no for done in lookups})
-        ) is not None:
-            if len(lookups) == FORM25_LIMIT:
-                lookups.append(Form25Lookup(named, "limit_reached"))
-                break
-            lookup = self._form25(company, record, named)
-            lookups.append(lookup)
-            if lookup.reading is not None:
-                readings.append(lookup.reading)
-                result = classify_route(record, facts, today, ipo_header=header, readings=readings)
-        return result, readings, lookups
-
-    def _form25(
-        self, company: ResolvedCompany, record: IssuerRecord, named: CitedFiling
-    ) -> Form25Lookup:
-        """One Form 25's primary document, by the name the record gives: no_document when it names
-        none, unavailable on one of the seven caught failures (D80), and read otherwise."""
-        listed = next(
-            r.primary_document for r in record.filings if r.accession_no == named.accession_no
-        )
-        if listed is None:
-            return Form25Lookup(named, "no_document")
-        try:
-            raw = self._ingestion.primary_document(company, named.accession_no, listed)
-        except LOOKUP_FAILURES as error:
-            return Form25Lookup(named, "unavailable", error=error)
-        reading = read_form25(raw.content, raw.document_name, company.cik, named.accession_no)
-        return Form25Lookup(named, "read", reading)
-
-    def _ipo_header(
-        self, company: ResolvedCompany, named: CitedFiling | None
-    ) -> tuple[FilingHeader | None, Lookup]:
-        if named is None:
-            return None, NOT_NEEDED
-        try:
-            return self._ingestion.filing_header(company, named.accession_no), Lookup(named)
-        except LOOKUP_FAILURES as error:
-            return None, Lookup(named, error=error)
-
-    def _counterparty(
-        self, company: ResolvedCompany, link: CitedFiling | None, today: date
-    ) -> tuple[CounterpartyRecord | None, Lookup]:
-        """The 425's SEC header, and the record and facts at today of the company it names. A
-        header that names no other company is read and gives no counterparty."""
-        if link is None:
-            return None, NOT_NEEDED
-        try:
-            header = self._ingestion.filing_header(company, link.accession_no)
-        except LOOKUP_FAILURES as error:
-            return None, Lookup(link, error=error)
-        named = named_counterparty(header, company.cik)
-        if named is None:
-            return None, Lookup(link)
-        try:
-            theirs = self._ingestion.resolve_company(CompanyRef(cik=named))
-            record = self._ingestion.issuer_record(theirs)
-        except LOOKUP_FAILURES as error:
-            return None, Lookup(link, named, error)
-        facts = build_issuer_structure(record, today)
-        return CounterpartyRecord(header, record, facts), Lookup(link, named)

@@ -7,7 +7,7 @@ sit in reader/notice_words.py alone: its two other modules hold no word literal.
 reading's words (D86) sit in reader/settling_words.py alone, and no module holds a settling phrase,
 which reaches the settling reader as an argument too. The passage anchors and margins (D87) sit in
 reader/passage_words.py alone, and reader/ holds none of the D87 searches' phrases. Outside reader/
-only the tool service (D81),
+only the route steps (D81, moved out of the tool service by D96),
 the 6-K notice step (D84) and the settle step (D86) import it, each matched on its exact path parts
 with sibling self-tests."""
 
@@ -31,7 +31,7 @@ ALLOWED = ("pydantic", "listinglens.core", "listinglens.domain", "listinglens.re
 BANNED_STDLIB = ("xml", "socket", "urllib", "http", "ssl")  # html.parser alone reads markup
 PACKAGE = ("src", "listinglens", "reader")
 IMPORTERS = (
-    ("src", "listinglens", "tools", "service.py"),
+    ("src", "listinglens", "tools", "route_steps.py"),
     ("src", "listinglens", "tools", "notices_step.py"),
     ("src", "listinglens", "tools", "settle_step.py"),
     ("src", "listinglens", "tools", "warnings_step.py"),  # D87
@@ -203,15 +203,15 @@ def test_reader_holds_no_settling_phrase() -> None:
     assert settling_phrases(sample) == {"firm commitment basis", "trust account"}
 
 
-def test_only_the_tool_service_and_the_three_steps_import_the_reader() -> None:
+def test_only_the_route_steps_and_the_three_steps_import_the_reader() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_reader(text)}
-    assert importers == {  # D81's importer, D84's, D86's and D87's
-        "src/listinglens/tools/service.py",
+    assert importers == {  # D81's importer (moved by D96), D84's, D86's and D87's
+        "src/listinglens/tools/route_steps.py",
         "src/listinglens/tools/notices_step.py",
         "src/listinglens/tools/settle_step.py",
         "src/listinglens/tools/warnings_step.py",

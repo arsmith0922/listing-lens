@@ -2,8 +2,8 @@
 listinglens.core, listinglens.domain and itself, reads no clock, randomness or environment, and
 prints nothing. Its only form literals sit in issuer/forms.py, matched on the exact path parts.
 Ingestion holds none of the deciding forms (D14), and outside issuer/ only the tool projection,
-the tool service, the route layer (D78) and the flags layer (D82) import it, each matched on its
-exact path parts with sibling self-tests."""
+the tool service, the route steps (D96), the route layer (D78) and the flags layer (D82) import it,
+each matched on its exact path parts with sibling self-tests."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ FORMS_FILE = ("src", "listinglens", "issuer", "forms.py")
 IMPORTERS = (
     ("src", "listinglens", "tools", "project_structure.py"),
     ("src", "listinglens", "tools", "service.py"),
+    ("src", "listinglens", "tools", "route_steps.py"),
 )
 ROUTES_PACKAGE = ("src", "listinglens", "routes")  # every module in it, and no other package
 FLAGS_PACKAGE = ("src", "listinglens", "flags")  # likewise (D82)
@@ -143,7 +144,7 @@ def test_ingestion_holds_none_of_the_deciding_forms() -> None:
     assert {rel: forms for rel, forms in held.items() if forms} == {}
 
 
-def test_only_the_tool_projection_service_and_routes_import_issuer() -> None:
+def test_only_the_tool_projection_service_route_steps_and_routes_import_issuer() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
