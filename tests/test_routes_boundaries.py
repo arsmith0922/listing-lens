@@ -33,6 +33,7 @@ ROUTE_FORMS = frozenset(
         "CERTNYS", "CERTAMX", "CERTARCA", "CERTBATS", "CERTCSE", "8-A12G", "25", "25-NSE",
         "15-12B", "15-12G", "15-15D", "15F-12B", "15F-12G", "15F-15D", "RW", "425", "PREM14A",
         "DEFM14A", "8-K", "8-K12B", "8-K12G3", "10-K", "10-Q", "10KSB", "10QSB", "20-F", "40-F",
+        "SEC STAFF ACTION",
     }
 )  # fmt: skip
 ITEMS = frozenset({"2.01", "5.01", "5.06"})

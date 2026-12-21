@@ -16,7 +16,7 @@ class HitSource(BaseModel):
     form: str
     root_forms: list[str]
     file_date: IsoDate  # D28's ISO gate: a malformed date is MalformedPayload (D84)
-    period_ending: str
+    period_ending: str | None
     file_type: str
     file_description: str | None
     file_num: list[str]

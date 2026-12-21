@@ -26,6 +26,7 @@ WITHOUT_EXCHANGE: Final = "8-A12G"  # registers a class outside an exchange: nev
 DELISTINGS: Final = frozenset({"25", "25-NSE"})
 DEREGISTRATIONS: Final = frozenset({"15-12B", "15-12G", "15-15D", "15F-12B", "15F-12G", "15F-15D"})
 WITHDRAWAL: Final = "RW"
+STAFF_ACTION: Final = "SEC STAFF ACTION"  # an SEC order, most kinds of which are routine
 MERGER_COMMUNICATION: Final = "425"
 MERGER_PROXIES: Final = frozenset({"PREM14A", "DEFM14A"})
 CURRENT_REPORT: Final = "8-K"  # its /A never decides
