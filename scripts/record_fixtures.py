@@ -18,6 +18,8 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py companyfacts_routes  Coinbase's and Lotus's companyfacts (D88), exact bytes
     record_fixtures.py reading      the documents the reader reads (D94): pages, windows, wholes
     record_fixtures.py abandonment  searches for SEC orders (D96), Lafayette Energy's record
+    record_fixtures.py statements   index pages and typed statements (D97), Fitness Fanatics' record
+    record_fixtures.py wholes       the 12 whole prospectuses kept in .scratch/ (D97), no request
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -43,8 +45,10 @@ import record_pairs as pairs
 import record_reading as reading
 import record_routes as routes
 import record_settling as settling
+import record_statements as statements
 import record_trim
 import record_warnings as warning_docs
+import record_wholes as wholes
 from pydantic import JsonValue
 from record_companyfacts import record_companyfacts
 
@@ -76,6 +80,8 @@ RECORDERS = (
     "warnings",
     "companyfacts_routes",
     "abandonment",
+    "statements",
+    "wholes",
 )
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS, "reading")
 
@@ -127,12 +133,14 @@ def write_raw_fixture(
     filename: str, body: bytes, url: str, *, nasdaq: bool = False, fields: Fields | None = None
 ) -> None:
     """Write the exact response bytes, so the manifest hash verifies the fetch itself, or a cut of
-    them (D86), whose fields give the whole response's size and hash, and the entry says trimmed."""
+    them (D86), whose fields give the whole response's size and hash, and the entry says trimmed, or
+    all of them compressed (D97), whose fields say so and give the whole's size and hash."""
     (NASDAQ_DIR if nasdaq else FIXTURES_DIR).joinpath(filename).write_bytes(body)
     cut = fields is not None and "full_sha256" in fields
     entry = _manifest_entry(filename, url, hashlib.sha256(body).hexdigest(), cut)
     (NASDAQ_MANIFEST if nasdaq else MANIFEST).append({**entry, **(fields or {})})
-    print(f"wrote {filename} ({len(body)} bytes) [{'trimmed' if cut else 'raw'}]")
+    kind = "trimmed" if cut else (fields or {}).get("compression", "raw")
+    print(f"wrote {filename} ({len(body)} bytes) [{kind}]")
 
 
 def write_manifest() -> None:
@@ -209,6 +217,10 @@ def main(argv: Sequence[str] = ()) -> None:
         written = reading.record_reading(transport, write_raw_fixture, _committed)
     elif selector == "abandonment":
         written = abandonment.record_abandonment(transport, write_raw_fixture, _committed)
+    elif selector == "statements":
+        written = statements.record_statements(transport, write_raw_fixture, _committed)
+    elif selector == "wholes":  # makes no request, so it is never handed the transport
+        written = wholes.record_wholes(write_raw_fixture, _committed)
     else:
         chunk6.record_chunk6(transport, write_fixture)
     write_manifest()
