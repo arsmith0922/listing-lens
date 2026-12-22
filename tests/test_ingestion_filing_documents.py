@@ -1,4 +1,4 @@
-"""A filing's own document list (D97): each of the 22 recorded index pages through the repository
+"""A filing's own document list (D97): each of the 40 recorded index pages through the repository
 against its hand-read rows, from one request at the exact URL Austin's run fetched, under the
 company's own CIK and never the index.json. A page that is missing, cannot be read or fails is an
 error, never an empty list."""
@@ -15,29 +15,34 @@ from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from tests.conftest import EDGAR_FIXTURES_DIR, RepositoryFactory
 from tests.index_page_oracles import FIRST, FORMS, Row
+from tests.index_page_oracles import PAGES as ORACLE_PAGES
 
-# Each company's CIK, as its submissions record gives it.
+# Each company's CIK, as its submissions record gives it. CGL's is as its own two pages give it,
+# since no record of CGL is recorded.
 CIKS: Final = {
     "aacg": 1420529,
     "agmh": 1705402,
     "aixi": 1935172,
+    "amplitude": 1866692,
+    "cgl": 1934387,
     "cnfinance": 1733868,
+    "coinbase": 1679788,
     "ddc": 1808110,
+    "fitness_fanatics": 2065232,
     "guitar_group": 2127447,
     "hacker_interstellar": 2070237,
     "jingrui_wang_pu": 1998284,
     "lafayette_energy": 1936031,
     "luckin": 1767582,
+    "spotify": 1639920,
+    "trans_american": 1990446,
 }
 # Lafayette Energy's page (D96), read by hand: its first row at line 102, and its last numbered
 # row, 90, at line 725.
 LAFAYETTE: Final = "lafayette_energy_0001654954-25-003034"
 LAFAYETTE_FORM: Final = ("S-1/A", 90)
 LAFAYETTE_FIRST: Final = Row(1, "S-1/A", "lafa_s1a.htm", "FORM S-1/A")
-PAGES: Final = {
-    **{key: f"reading_indexpage_{key}.htm" for key in FORMS},
-    LAFAYETTE: f"abandonment_indexpage_{LAFAYETTE}.htm",
-}
+PAGES: Final = {**ORACLE_PAGES, LAFAYETTE: f"abandonment_indexpage_{LAFAYETTE}.htm"}
 ATA, AGM_GROUP = "aacg_0001145549-08-000165", "agmh_0001213900-18-002113"
 # The staff action's one document is typed ORDER, so its page types nothing as its form.
 STAFF_ACTION: Final = "jingrui_wang_pu_9999999997-26-001188"

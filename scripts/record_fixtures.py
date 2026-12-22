@@ -19,7 +19,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py reading      the documents the reader reads (D94): pages, windows, wholes
     record_fixtures.py abandonment  searches for SEC orders (D96), Lafayette Energy's record
     record_fixtures.py statements   index pages and typed statements (D97), Fitness Fanatics' record
-    record_fixtures.py wholes       the 12 whole prospectuses kept in .scratch/ (D97), no request
+    record_fixtures.py wholes       the 13 whole prospectuses kept in .scratch/ (D97), no request
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """

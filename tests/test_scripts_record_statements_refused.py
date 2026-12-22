@@ -205,6 +205,28 @@ def test_a_record_or_an_answer_that_disagrees_writes_nothing(
     assert why in BY_ANSWER or not any("/Archives/" in url for url in harness.asked())
 
 
+def test_each_filing_refused_in_one_run_prints_its_own_line_and_nothing_is_written(
+    run: Runner, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The run goes on past a refusal of either kind, a rule's or an unreadable page's."""
+    wrong = [BY_ANSWER[why] for why in ("types none", "another filing's page", "cgl types two")]
+
+    def change(bodies: Bodies, committed: Bodies) -> None:
+        for one, _ in wrong:
+            one(bodies, committed)
+
+    harness = run(change)
+    before = {name: (harness.edgar / name).read_bytes() for name in harness.held()}
+    with pytest.raises(SystemExit) as caught:
+        harness.module.main(["statements"])
+    out, err = capsys.readouterr()
+    assert (caught.value.code, out, len(err.splitlines())) == (1, "", 3)
+    for line, (_, told) in zip(err.splitlines(), wrong, strict=True):
+        assert line == told or ("MalformedPayload" in told and line.startswith(told))
+    assert {name: (harness.edgar / name).read_bytes() for name in harness.held()} == before
+    assert not (harness.edgar.parent / "scratch").exists()
+
+
 def test_a_whole_document_kept_already_writes_nothing(
     run: Runner, capsys: pytest.CaptureFixture[str]
 ) -> None:

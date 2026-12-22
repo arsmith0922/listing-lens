@@ -20,6 +20,7 @@ from tests.conftest import RepositoryFactory
 from tests.issuer_support import record_of
 from tests.routes_records import D, classify, hand, row, run
 from tests.routes_support import match, settlement
+from tests.statement_stack import FITNESS, FITNESS_RECORD, statement_routes, statement_url
 
 
 def test_a_follow_on_offering_never_becomes_the_route(
@@ -74,6 +75,26 @@ def test_offering_forms_alike_are_candidates_with_their_settling_phrases_and_doc
         match(statement, "direct listing", "coinbaseglobalincs-1a2.htm"),
     )
     assert settle(candidates, [named]) is None
+
+
+def test_fitness_fanatics_is_in_registration_on_its_second_statement_with_forms_alike(
+    repository_factory: RepositoryFactory,
+) -> None:
+    """Its first registration, 333-289484, took effect twice, on 2025-09-30 and, after a POS AM, on
+    2025-11-21, and was withdrawn on 2026-08-13, the day before the second began (D97)."""
+    repository, routed = repository_factory(statement_routes())
+    result = classify(repository.issuer_record(FITNESS), "2026-12-19")
+    assert routed.requested == [statement_url(FITNESS_RECORD)]
+    entry, candidates = result.registration, result.candidates
+    assert (result.outcome, result.stage) == ("candidates", "in_registration")
+    assert entry is not None and candidates is not None
+    began = entry.began
+    assert (entry.file_number, entry.amendments) == ("333-298340", 3)
+    assert (began.form_type, began.accession_no.dashed) == ("F-1", "0001493152-26-038172")
+    assert candidates.why == "offering_forms_alike"
+    assert [
+        (d.role, d.filing.accession_no.dashed, d.primary_document) for d in candidates.documents
+    ] == [("registration_statement", "0001493152-26-053883", "formf-1a.htm")]
 
 
 def test_a_blank_check_with_an_exchange_listing_is_a_spac_ipo(

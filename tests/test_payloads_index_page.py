@@ -1,4 +1,4 @@
-"""The index-page parser (D95): the 21 recorded pages against hand-copied rows, the reading rules
+"""The index-page parser (D95): the 39 recorded pages against hand-copied rows, the reading rules
 on hand-made pages, and every refusal on a hand-made page that breaks one rule."""
 
 from __future__ import annotations
@@ -12,17 +12,27 @@ from listinglens.domain.filing import ListedDocument
 from listinglens.domain.identifiers import AccessionNumber
 from listinglens.ingestion.payloads.index_page import index_page_name, parse_index_page
 from tests.conftest import EDGAR_FIXTURES_DIR
-from tests.index_page_oracles import AMPERSANDS, ATA, DATA_FILES, FEES, FIRST, FORMS, Row
+from tests.index_page_oracles import AMPERSANDS, ATA, DATA_FILES, FEES, FIRST, FORMS, PAGES, Row
 
 URL = "https://www.sec.gov/Archives/edgar/data/1234567/000123456726000001/x-index.htm"
 ACC = "0001234567-26-000001"
 FORMAT, DATA = "Document Format Files", "Data Files"
 HEAD = ("Seq", "Description", "Document", "Type", "Size")
+# The filings whose index.json was never recorded: D97's, but for the 11 that D86 recorded.
+NO_JSON = {
+    "cgl_0001493152-26-011571",
+    "cgl_0001493152-26-017168",
+    "cnfinance_0001193125-18-314099",
+    "fitness_fanatics_0001493152-26-038172",
+    "fitness_fanatics_0001493152-26-043668",
+    "fitness_fanatics_0001493152-26-049736",
+    "fitness_fanatics_0001493152-26-053883",
+}
 
 
 def _recorded(key: str) -> tuple[ListedDocument, ...]:
     accession = key.rsplit("_", 1)[1]
-    body = (EDGAR_FIXTURES_DIR / f"reading_indexpage_{key}.htm").read_bytes()
+    body = (EDGAR_FIXTURES_DIR / PAGES[key]).read_bytes()
     return parse_index_page(body, URL, AccessionNumber.parse(accession))
 
 
@@ -64,7 +74,7 @@ def test_an_encoded_ampersand_is_decoded(row: Row) -> None:
     assert listed[row.sequence - 1] == row
 
 
-@pytest.mark.parametrize("key", sorted(FORMS))
+@pytest.mark.parametrize("key", sorted(FORMS.keys() - NO_JSON))
 def test_every_parsed_name_is_listed_in_the_filings_index_json(key: str) -> None:
     """E2: the SEC's JSON listing of the same filing, as recorded, names every parsed file."""
     found = EDGAR_FIXTURES_DIR / f"reading_index_{key}.json"

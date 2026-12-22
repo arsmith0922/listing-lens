@@ -1,7 +1,8 @@
-"""The wholes selector (D97): the 12 whole prospectuses the earlier runs kept in .scratch/, each
+"""The wholes selector (D97): the 13 whole prospectuses the earlier runs kept in .scratch/, each
 checked against its committed window and, where the hash is of the same fetch, its recorded hash,
-then compressed, decompressed and compared before anything is written. It makes no request and is
-never handed the transport. Small stand-ins are packed here, and every expectation is written by
+then compressed, decompressed and compared before anything is written. A file committed already is
+skipped or refused by its recorded hash. The selector makes no request and is never handed the
+transport. Small stand-ins are packed here, and every expectation is written by
 hand."""
 
 from __future__ import annotations
@@ -20,10 +21,11 @@ from tests.statement_record_support import refused
 
 
 class Copy(NamedTuple):
-    folder: str  # in .scratch/, and its index page's prefix
+    folder: str  # in .scratch/
     window: str  # its committed window's prefix
     at: str  # its company and accession
     raw: str
+    pages: str = "reading"  # its index page's prefix
 
     @property
     def name(self) -> str:
@@ -35,7 +37,7 @@ class Copy(NamedTuple):
 
     @property
     def page(self) -> str:
-        return f"{self.folder}_indexpage_{self.at}.htm"
+        return f"{self.pages}_indexpage_{self.at}.htm"
 
     @property
     def url(self) -> str:
@@ -58,9 +60,22 @@ COPIES = (
     Copy("reading", "reading", "hacker_interstellar_0001213900-26-128116", "ea0243202-22.htm"),
     Copy("reading", "reading", "jingrui_wang_pu_0001104659-26-125497", "tm2611036d2_f1a.htm"),
     Copy("reading", "reading", "guitar_group_0001185185-26-005604", "guitarf1a1111726.htm"),
-    Copy("abandonment", "abandonment", "lafayette_energy_0001654954-25-003034", "lafa_s1a.htm"),
+    Copy(
+        "abandonment",
+        "abandonment",
+        "lafayette_energy_0001654954-25-003034",
+        "lafa_s1a.htm",
+        "abandonment",
+    ),
+    Copy(
+        "statements",
+        "statement",
+        "fitness_fanatics_0001493152-26-049736",
+        "formf-1a.htm",
+        "statement",
+    ),
 )
-AGM, GUITAR = COPIES[1], COPIES[10]
+AGM, GUITAR, FITNESS = COPIES[1], COPIES[10], COPIES[12]
 Files = dict[str, bytes]
 Entries = dict[str, dict[str, object]]
 Change = Callable[[Files, Files, Entries], None]
@@ -139,9 +154,9 @@ def test_one_run_packs_each_copy_and_makes_no_request(
     names = [f"whole_{c.name}.xz" for c in COPIES]
     assert harness.seen == [] and harness.held() == sorted([*before, *names])
     entries = json.loads((harness.edgar / "manifest.json").read_bytes())
-    assert len(entries) == 38 and entries[:2] == SEEDED
+    assert len(entries) == 41 and entries[:2] == SEEDED
     lines, total = [], 0
-    for c, name, entry in zip(COPIES, names, entries[26:], strict=True):
+    for c, name, entry in zip(COPIES, names, entries[28:], strict=True):
         packed, whole = (harness.edgar / name).read_bytes(), body(c)
         assert lzma.decompress(packed, format=lzma.FORMAT_XZ) == whole
         assert packed == lzma.compress(whole, preset=9 | lzma.PRESET_EXTREME)
@@ -162,9 +177,9 @@ def test_one_run_packs_each_copy_and_makes_no_request(
         )
         total += len(packed)
     out = captured.out.splitlines()
-    assert out[:12] == lines and out[12].startswith("wrote whole_aacg_")
-    assert out[12].endswith(" bytes) [xz]") and captured.err == "" and CONTACT not in captured.out
-    assert out[-1] == f"in all: 12 files, {total:,} bytes (the manifest not counted)"
+    assert out[:13] == lines and out[13].startswith("wrote whole_aacg_")
+    assert out[13].endswith(" bytes) [xz]") and captured.err == "" and CONTACT not in captured.out
+    assert out[-1] == f"in all: 13 files, {total:,} bytes (the manifest not counted)"
 
 
 GUITARS = hashlib.sha256(body(GUITAR)).hexdigest()
@@ -179,6 +194,24 @@ def lose(at: int, name: str) -> Change:
         del (kept, committed, entries)[at][name]
 
     return change
+
+
+def commit(*copies: Copy, whole: str | None = None) -> Change:
+    """The run with these copies' files committed, each entry with its copy's hash, or this one."""
+
+    def change(kept: Files, committed: Files, entries: Entries) -> None:
+        for c in copies:
+            name = f"whole_{c.name}.xz"
+            digest = hashlib.sha256(kept[f"{c.folder}/{c.name}"]).hexdigest()
+            committed[name] = b"packed " + c.at.encode()
+            entries[name] = _entry(name, c.url, c.fetched) | {"whole_sha256": whole or digest}
+
+    return change
+
+
+def committed_without_its_copy(kept: Files, committed: Files, entries: Entries) -> None:
+    commit(GUITAR)(kept, committed, entries)
+    del kept[f"reading/{GUITAR.name}"]
 
 
 REFUSED: dict[str, tuple[Change, str]] = {
@@ -206,6 +239,15 @@ REFUSED: dict[str, tuple[Change, str]] = {
         lambda _, committed, __: committed.update({THERE: b"held"}),
         f"{THERE} exists already",
     ),
+    "there from another copy": (commit(GUITAR, whole=LONGER), f"{THERE} exists already"),
+    "there without its copy": (
+        committed_without_its_copy,
+        f"not packed: .scratch/reading/{GUITAR.name} is not there",
+    ),
+    "nothing left": (
+        commit(*COPIES),
+        "nothing to pack: all 13 whole documents are committed already",
+    ),
 }
 
 
@@ -215,6 +257,26 @@ def test_a_copy_that_disagrees_writes_nothing(
 ) -> None:
     change, told = REFUSED[why]
     assert refused(run(change), capsys, "wholes") == told
+
+
+def test_copies_committed_already_are_skipped_and_only_the_one_left_is_packed(
+    run: Runner, capsys: pytest.CaptureFixture[str]
+) -> None:
+    harness = run(commit(*COPIES[:12]))
+    before = {name: (harness.edgar / name).read_bytes() for name in harness.held()}
+    harness.module.main(["wholes"])
+    out, name = capsys.readouterr().out.splitlines(), f"whole_{FITNESS.name}.xz"
+    assert harness.seen == [] and harness.held() == sorted([*before, name])
+    held = {file: (harness.edgar / file).read_bytes() for file in before}
+    was, now = (json.loads(files["manifest.json"]) for files in (before, held))
+    assert held | {"manifest.json": b""} == before | {"manifest.json": b""}
+    assert now[:-1] == was and (now[-1]["file"], now[-1]["url"]) == (name, FITNESS.url)
+    packed = (harness.edgar / name).read_bytes()
+    assert lzma.decompress(packed) == body(FITNESS)
+    assert out[0] == "skipped 12 whole documents committed already with the same hashes"
+    assert out[1].startswith(f"tests/fixtures/edgar/{name}: {len(packed):,} bytes, sha256 ")
+    assert [line.split()[1] for line in out[2:-1]] == [name, "edgar/manifest.json"]
+    assert out[-1] == f"in all: 1 files, {len(packed):,} bytes (the manifest not counted)"
 
 
 def test_a_copy_that_is_not_the_same_once_decompressed_writes_nothing(

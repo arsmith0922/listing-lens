@@ -86,13 +86,16 @@ def test_git_stores_every_fixture_as_exact_bytes_with_no_line_ending_conversion(
     paths = [str(p.relative_to(FIXTURES.parent.parent)) for f in ALL_FOLDERS for p in _files(f)]
     paths += [f"tests/fixtures/{scenario}/manifest.json" for scenario in SCENARIOS]
     paths += [f"tests/fixtures/{memo}/manifest.json" for memo in MEMO_FOLDERS]
-    out = subprocess.run(
-        ["git", "check-attr", "text", "--", *paths],
+    # The paths go in by standard input, as bytes with LF only: on one command line they are longer
+    # than the 32,767 characters Windows allows (D97), and in text mode it would end each with a CR.
+    done = subprocess.run(
+        ["git", "check-attr", "--stdin", "text"],
         cwd=FIXTURES.parent.parent,
+        input="".join(f"{path}\n" for path in paths).encode(),
         capture_output=True,
-        text=True,
         check=True,
-    ).stdout.splitlines()
+    )
+    out = done.stdout.decode().splitlines()
     assert len(out) == len(paths)
     assert all(line.endswith(": text: unset") for line in out), out
 
