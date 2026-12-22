@@ -15,6 +15,7 @@ from listinglens.domain.filing import (
     FilingDocument,
     FilingHeader,
     FilingRef,
+    ListedDocument,
     RawDocument,
     SourceText,
 )
@@ -28,6 +29,7 @@ from listinglens.ingestion.filing_rows import page_to_filing_refs
 from listinglens.ingestion.issuer_rows import issuer_record_of
 from listinglens.ingestion.payloads.archives import ArchivesIndex
 from listinglens.ingestion.payloads.header import header_document_name, parse_filing_header
+from listinglens.ingestion.payloads.index_page import index_page_name, parse_index_page
 from listinglens.ingestion.payloads.submissions import FilingIndexPage, SubmissionsDocument
 from listinglens.ingestion.payloads.tickers import CompanyTickersMap
 from listinglens.ingestion.responses import decode_json, ensure_success
@@ -126,6 +128,17 @@ class EdgarRepository:
         url = endpoints.filing_document_url(company.cik, accession, name)
         no_header = FilingNotFound(identifier=name, identifier_kind="document")
         return parse_filing_header(self._get_ok(url, not_found=no_header).content, url, accession)
+
+    def filing_documents(
+        self, company: ResolvedCompany, accession: AccessionNumber
+    ) -> tuple[ListedDocument, ...]:
+        """The documents the filing's own index page lists, each with the type the filing gives it
+        (D97): one request for {accession}-index.htm under the company's own CIK, never the
+        index.json, which types no file. A 404 is FilingNotFound and a page that cannot be read is
+        MalformedPayload."""
+        url = endpoints.filing_document_url(company.cik, accession, index_page_name(accession))
+        missing = FilingNotFound(identifier=accession.dashed, identifier_kind="accession_no")
+        return parse_index_page(self._get_ok(url, not_found=missing).content, url, accession)
 
     def primary_document(
         self, company: ResolvedCompany, accession: AccessionNumber, listed: str

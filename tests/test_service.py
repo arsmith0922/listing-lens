@@ -7,6 +7,7 @@ from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.ingestion import endpoints
 from tests.conftest import Route, ServiceFactory
+from tests.index_page_oracles import ATA, Row
 
 FixtureBytes = Callable[[str], bytes]
 
@@ -61,6 +62,21 @@ def test_fetch_document_delegates_to_the_repository(
     document = service.fetch_document(APPLE_COMPANY, ACCESSION, DOC_NAME)
     assert document.content.text == "<html>ok</html>"
     assert document.accession_no == ACCESSION
+
+
+def test_filing_documents_delegates_to_the_repository(
+    service_factory: ServiceFactory, edgar_fixture_bytes: FixtureBytes
+) -> None:
+    accession = AccessionNumber.parse("0001145549-08-000165")
+    cik = Cik.parse(1420529)
+    ata = ResolvedCompany(cik=cik, issuer_name="ATA Inc.", ref=CompanyRef(cik=cik))
+    name = "0001145549-08-000165-index.htm"
+    url = endpoints.filing_document_url(cik, accession, name)
+    page = edgar_fixture_bytes("reading_indexpage_aacg_0001145549-08-000165.htm")
+    service, routed = service_factory({url: page})
+    listed = service.filing_documents(ata, accession)
+    assert [Row(d.sequence, d.document_type, d.filename, d.description) for d in listed] == [*ATA]
+    assert routed.requested == [url]
 
 
 def test_search_delegates_to_the_search_repository(

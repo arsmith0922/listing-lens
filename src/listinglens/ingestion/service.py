@@ -4,7 +4,13 @@ from collections.abc import Sequence
 from datetime import date
 
 from listinglens.domain.company import CompanyRef, ResolvedCompany
-from listinglens.domain.filing import FilingDocument, FilingHeader, FilingRef, RawDocument
+from listinglens.domain.filing import (
+    FilingDocument,
+    FilingHeader,
+    FilingRef,
+    ListedDocument,
+    RawDocument,
+)
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.profile import CompanyProfile
@@ -40,6 +46,11 @@ class IngestionService:
 
     def filing_header(self, company: ResolvedCompany, accession: AccessionNumber) -> FilingHeader:
         return self._repository.filing_header(company, accession)
+
+    def filing_documents(
+        self, company: ResolvedCompany, accession: AccessionNumber
+    ) -> tuple[ListedDocument, ...]:
+        return self._repository.filing_documents(company, accession)
 
     def primary_document(
         self, company: ResolvedCompany, accession: AccessionNumber, listed: str
