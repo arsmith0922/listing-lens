@@ -15,9 +15,11 @@ from pydantic import BaseModel
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.pathway import Pathway
+from listinglens.routes.history import History, other_registrations
 from listinglens.routes.models import CitedFiling, RouteResult
 from listinglens.routes.removals import removal_to_check
 from listinglens.tools.echo import CompanyEcho, echo_of
+from listinglens.tools.models_abandonment import Abandonments
 from listinglens.tools.models_route import (
     ClassifyPathwayResult,
     CounterpartyLookupView,
@@ -26,11 +28,12 @@ from listinglens.tools.models_route import (
 )
 from listinglens.tools.models_settle import SettlementView
 from listinglens.tools.models_structure import SecRecordCitationView
+from listinglens.tools.project_abandonment import AbandonmentStep, abandonments_view
 from listinglens.tools.project_route import NOT_NEEDED, Form25Lookup, Lookup, cite, route_result
 from listinglens.tools.project_settle import settlement_view
 from listinglens.tools.settle_step import SettleStep, settle_step
 from tests.conftest import RepositoryFactory
-from tests.issuer_support import HAND, RECORDED
+from tests.issuer_support import HAND, RECORDED, record_of
 from tests.route_tool_literals import COINBASE
 from tests.routes_oracle_support import at
 from tests.routes_records import (
@@ -53,6 +56,7 @@ LCAA = Cik.parse(RECORDED["lcaa"])
 
 
 NOT_SETTLED: SettlementView = settlement_view(SettleStep("not_needed"))
+NO_OTHERS = Abandonments((), 0, ())  # no other registration and no search (D96)
 
 
 def company_of(stem: str) -> ResolvedCompany:
@@ -97,10 +101,23 @@ def settled_as_served(
     return done, ipo, party, step
 
 
+def history_of(factory: RepositoryFactory, stem: str, found: RouteResult) -> History:
+    """The registrations beside the answer's entry (D96). No company here is ever searched."""
+    entry = None if found.registration is None else found.registration.file_number
+    return other_registrations(record_of(factory, stem), D(TODAY), (), entry)
+
+
+def others_of(factory: RepositoryFactory, stem: str, found: RouteResult) -> Abandonments:
+    return abandonments_view(history_of(factory, stem, found), AbandonmentStep())
+
+
 def projected(factory: RepositoryFactory, stem: str) -> ClassifyPathwayResult:
     done, ipo, party, step = settled_as_served(factory, stem)
     form25 = form25_of(factory, stem)
-    return route_result(echo(stem), D(TODAY), done, ipo, party, form25, settlement_view(step))
+    others = others_of(factory, stem, done)
+    return route_result(
+        echo(stem), D(TODAY), done, ipo, party, form25, settlement_view(step), others
+    )
 
 
 def test_coinbase_on_the_tool_day_projects_to_the_hand_written_result(
@@ -111,8 +128,9 @@ def test_coinbase_on_the_tool_day_projects_to_the_hand_written_result(
     company = ResolvedCompany(cik=cik, issuer_name="Coinbase Global, Inc.", ref=CompanyRef(cik=cik))
     done, step = settle_step(RecordedDocuments(), company, found, NOT_NEEDED, ())
     result = route_result(
-        echo_of(company), D(TODAY), done, NOT_NEEDED, NOT_NEEDED, (), settlement_view(step)
-    )
+        echo_of(company), D(TODAY), done, NOT_NEEDED, NOT_NEEDED, (), settlement_view(step),
+        NO_OTHERS,
+    )  # fmt: skip
     dumped = result.model_dump(mode="json")
     assert dumped == COINBASE
     assert list(dumped) == list(COINBASE)  # the published order
@@ -165,12 +183,16 @@ def test_every_value_of_the_route_layer_s_answer_reaches_the_view(
     repository_factory: RepositoryFactory, stem: str
 ) -> None:
     found, ipo, party, step = settled_as_served(repository_factory, stem)
-    view = route_result(echo(stem), D(TODAY), found, ipo, party, (), settlement_view(step))
+    history = history_of(repository_factory, stem, found)
+    others = abandonments_view(history, AbandonmentStep())
+    view = route_result(echo(stem), D(TODAY), found, ipo, party, (), settlement_view(step), others)
     # settled_by is shown once, as the settlement's quotes (ruling 4), so it is not a view field.
     fields = [name for name in RouteResult.model_fields if name not in ("cik", "settled_by")]
     assert [leaves(getattr(view, name)) for name in fields] == [
         leaves(getattr(found, name)) for name in fields
     ]
+    assert leaves(view.other_registrations) == leaves(history.registrations)  # D96
+    assert (view.other_registrations_omitted, view.abandonment_lookups) == (history.omitted, ())
     assert (view.evaluated_on, view.cutoff, view.company.cik) == (
         date(2026, 10, 31),
         found.cutoff,
@@ -189,7 +211,7 @@ def test_a_shell_merger_s_successor_filing_reaches_the_view_cited() -> None:
     company = ResolvedCompany(cik=HAND, issuer_name="HAND-BUILT CO", ref=CompanyRef(cik=HAND))
     view = route_result(
         echo_of(company), D(TODAY), classify(hand(*shell), TODAY), NOT_NEEDED, NOT_NEEDED, (),
-        NOT_SETTLED,
+        NOT_SETTLED, NO_OTHERS,
     )  # fmt: skip
     assert view.route == Pathway.REVERSE_MERGER and view.shell is not None
     assert view.shell.successors == (

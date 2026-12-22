@@ -107,7 +107,15 @@ class LookupValue(_Value):
     type: Literal["lookup"] = "lookup"
     tool: v.LookupTool
     lookup: v.LookupName
-    error: v.LookupFailure
+    error: v.LookupReason
+
+    @model_validator(mode="after")
+    def _only_an_abandonment_search_has_a_limit(self) -> LookupValue:
+        """The limit's words are about the three searches for an SEC order (D96), so no other
+        lookup may give it. A Form 25 past its own limit writes no fact."""
+        if self.error == "limit_reached" and self.lookup != "abandonment":
+            raise _refuse(self.type, "only an abandonment search may be past the limit")
+        return self
 
 
 class FlagWindowValue(_Value):

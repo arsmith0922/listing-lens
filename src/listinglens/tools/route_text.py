@@ -8,7 +8,9 @@ SCOPE_NOTE: Final = (
     "Routes and stages are read from the SEC's submissions records (form types, dates, file "
     "numbers and 8-K items, and the company's SIC and former names), where needed one SEC filing "
     "header (CIKs and SIC codes only), up to three Form 25s (the classes each removed and the rule "
-    "box it marks) and the start of up to two prospectuses (fixed phrases only), and are not "
+    "box it marks), the start of up to two prospectuses (fixed phrases only) and up to three EDGAR "
+    "full-text searches for an SEC order declaring a registration abandoned (whether one matches, "
+    "never its text), and are not "
     "verified by ListingLens. This output is a risk signal, not investment advice and not a "
     "recommendation to buy or sell any security."
 )
@@ -35,20 +37,24 @@ LOOKED_FOR: Final = (
 )
 STAGE: Final = (
     "The furthest stage reached by the cutoff in the route's own order, the last of stages, or "
-    "null if none. It is not today's trading status: a stage once reached is kept, and a listing "
-    "after a delisting shows only in events."
+    "null if none. Also null when the last of stages is in_registration and the search for an SEC "
+    "order declaring the entry abandoned failed or was not made: the entry could be abandoned or "
+    "still in registration, and abandonment_lookups says why. It is not today's trading status: a "
+    "stage once reached is kept, and a listing after a delisting shows only in events."
 )
 STAGES: Final = (
     "Every stage reached, in the route's order, each with its day and the filings it rests on. "
     "An offering's order is in_registration, effective, final_prospectus, listed, "
-    "merger_pending, merger_completed, withdrawn, delisted, deregistered; a merger "
+    "merger_pending, merger_completed, withdrawn, abandoned, delisted, deregistered. A merger "
     "registration's is in_registration, merger_pending, merger_completed, listed, withdrawn, "
-    "delisted, deregistered; a shell merger's is merger_completed, listed, delisted, "
-    "deregistered; with no entry, listed, delisted, deregistered."
+    "abandoned, delisted, deregistered. A shell merger's is merger_completed, listed, delisted, "
+    "deregistered. With no entry, listed, delisted, deregistered."
 )
 REGISTRATION: Final = (
     "The entry: the registration the route rests on, or null for a shell merger or when no "
-    "entry is established. A later follow-on offering is never the entry."
+    "entry is established. It is the first that took effect and was not withdrawn, else the latest "
+    "neither withdrawn nor declared abandoned, else the latest. A later follow-on offering is "
+    "never the entry."
 )
 LISTING: Final = "The company's exchange listing, or null if the record shows none."
 EVENTS: Final = "Every filing the answer rests on, oldest first, each with what it is."
@@ -85,7 +91,9 @@ STAGE_NAME: Final = (
     "declared it effective. final_prospectus: the final prospectus was filed. listed: the "
     "exchange listing took effect. merger_pending: a merger was announced (the first Form 425 or "
     "merger proxy after the listing) or its registration took effect. merger_completed: the "
-    "merger's 8-K was filed. withdrawn: the registration was withdrawn. delisted: a Form 25 or "
+    "merger's 8-K was filed. withdrawn: the registration was withdrawn. abandoned: an "
+    "SEC order declared the registration abandoned under Rule 479 (abandonment_lookups shows the "
+    "search that found it). delisted: a Form 25 or "
     "25-NSE that is neither an exchange transfer nor a class removal was filed on or after the "
     "day the listing took effect: it removed common stock, ordinary shares or ADSs, or its class "
     "could not be read (form25_lookups says which). deregistered: a Form 15 or 15F was filed."
@@ -102,7 +110,8 @@ EVENT_KIND: Final = (
     "merger_prospectus, listing_registered (a Form 8-A12B), exchange_certified, "
     "registered_without_exchange (a Form 8-A12G, never an exchange listing), "
     "merger_communication (a Form 425), merger_proxy, merger_completed, shell_merger, withdrawn, "
-    "delisted, deregistered, counterparty_link (the company's first Form 425 as the "
+    "abandoned (the SEC order that declared the entry abandoned, as the company's record lists "
+    "it), delisted, deregistered, counterparty_link (the company's first Form 425 as the "
     "counterparty's record lists it), class_removed (a Form 25 that removed only warrants, units, "
     "rights, notes or preferred shares, so the listing did not end), or listing_transferred: a "
     "Form 25 with a new 8-A12B filed "
@@ -118,8 +127,10 @@ FILE_NUMBER: Final = (
 )
 BEGAN: Final = "Its first public registration statement (S-1, F-1, SB-2, S-4 or F-4)."
 DRAFTS: Final = (
-    "How many confidential drafts were submitted before that statement. They count only once it "
-    "is filed, because the SEC publishes drafts later."
+    "How many confidential drafts were submitted before that statement and after any earlier "
+    "registration's first statement: drafts before an earlier registration are its own, in "
+    "other_registrations. They count only once it is filed, because the SEC publishes drafts "
+    "later."
 )
 FIRST_DRAFT: Final = "The first draft's filing date, or null if there were none."
 AMENDMENTS: Final = (

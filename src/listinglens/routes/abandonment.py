@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import date
 from typing import Final, NamedTuple
 
+from listinglens.core.errors import InputValidationError
 from listinglens.domain.abandonment import Abandonment
 from listinglens.domain.filing import FilingRef
 from listinglens.domain.identifiers import Cik
@@ -91,3 +92,29 @@ def abandonment_found(check: AbandonmentCheck, hits: Sequence[FullTextHit]) -> A
         order=order,
         document=None if order is None else min(named[order.accession_no.dashed]),
     )
+
+
+def with_abandonments(
+    record: IssuerRecord,
+    cutoff: date,
+    regs: Sequence[rg.Registration],
+    found: Sequence[Abandonment] | None,
+) -> tuple[rg.Registration, ...]:
+    """The registrations, each with what its search found. None is a caller that made no search,
+    and then nothing is known of any. Findings are exactly one for each registration the plan
+    names, in its order, so an empty tuple says the plan names none and is refused when it names
+    one. An order is one of that registration's own window rows, or it is refused too."""
+    if found is None:
+        return tuple(regs)
+    plan = abandonment_to_check(record, cutoff)
+    checks = (*plan.to_search, *plan.limit_reached)
+    fits = [item.file_number for item in found] == [check.file_number for check in checks] and all(
+        item.order is None or item.order in check.staff_actions
+        for item, check in zip(found, checks, strict=True)
+    )
+    if not fits:
+        raise InputValidationError(
+            field="abandonments", value=",".join(item.file_number for item in found)
+        )
+    named = {item.file_number: item for item in found}
+    return tuple(reg._replace(abandonment=named.get(reg.file_number)) for reg in regs)

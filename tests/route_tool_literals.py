@@ -65,9 +65,10 @@ COINBASE = {
     "scope_note": "Routes and stages are read from the SEC's submissions records (form types, "
     "dates, file numbers and 8-K items, and the company's SIC and former names), where needed "
     "one SEC filing header (CIKs and SIC codes only), up to three Form 25s (the classes each "
-    "removed and the rule box it marks) and the start of up to two prospectuses (fixed phrases "
-    "only), and are not verified by ListingLens. This output is a risk signal, not investment "
-    "advice and not a recommendation to buy or sell any security.",
+    "removed and the rule box it marks), the start of up to two prospectuses (fixed phrases only) "
+    "and up to three EDGAR full-text searches for an SEC order declaring a registration abandoned "
+    "(whether one matches, never its text), and are not verified by ListingLens. This output is a "
+    "risk signal, not investment advice and not a recommendation to buy or sell any security.",
     "cutoff": "2026-10-31",
     "outcome": "route",
     "route": "direct_listing",
@@ -117,7 +118,11 @@ COINBASE = {
         "first_draft": "2020-10-09",
         "amendments": 2,  # S-1/A rows 189 and 186
         "post_effective_amendments": 1,  # POS AM row 95, 2021-07-01
+        "abandonment": "not_needed",  # it took effect (D96)
+        "abandoned_by": None,
     },
+    "other_registrations": [],  # its later S-3ASRs are shelves, which never count (D96)
+    "other_registrations_omitted": 0,
     "listing": {"registered": L8A, "certified": CERT, "effective_on": "2021-04-01"},
     "events": [
         {"kind": "registration_filed", "filing": S1},
@@ -129,6 +134,7 @@ COINBASE = {
     "counterparty": None,
     "spac_evidence": None,
     "shell": None,
+    "abandonment_lookups": [],
     "ipo_header_lookup": NOT_NEEDED,
     "counterparty_lookup": {
         "status": "not_needed",

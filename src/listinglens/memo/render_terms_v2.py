@@ -80,6 +80,10 @@ _OWN: Final[dict[tuple[str, str], str]] = {
     ("route.stage", "withdrawn"): (
         "Of the furthest stage the route reached: the registration was withdrawn."
     ),
+    ("route.stage", "abandoned"): (
+        "Of the furthest stage the route reached: an SEC order declared the registration "
+        "abandoned under Rule 479."
+    ),
     ("route.stage", "delisted"): (
         "Of the furthest stage the route reached: a Form 25 or 25-NSE that is neither an "
         "exchange transfer nor a class removal was filed on or after the day the listing took "
@@ -121,6 +125,10 @@ _OWN: Final[dict[tuple[str, str], str]] = {
         "Of a lookup that failed: the main document of a filing, read for a fixed phrase that "
         "can settle the route."
     ),
+    ("lookup.lookup", "abandonment"): (
+        "Of a lookup that failed: an EDGAR full-text search for an SEC order declaring a "
+        "registration abandoned."
+    ),
     ("lookup.error", "filing_not_found"): (
         "Why a lookup failed: the SEC did not serve the filing asked for."
     ),
@@ -141,6 +149,9 @@ _OWN: Final[dict[tuple[str, str], str]] = {
     ),
     ("lookup.error", "too_many_redirects"): (
         "Why a lookup failed: the SEC passed the request on through too many redirects."
+    ),
+    ("lookup.error", "limit_reached"): (
+        "Why a lookup failed: it was past the three searches one call makes, so it was not made."
     ),
 }
 DEFINITIONS_V2: Final[dict[tuple[str, str], str]] = {**_OWN, **DEFINITIONS_FLAGS}

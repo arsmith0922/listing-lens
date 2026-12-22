@@ -33,7 +33,7 @@ from tests.routes_records import FORM25, classify, hand, run, run_as_served
 from tests.server_support import recorded_server, text_of
 from tests.settle_stack import settle_url
 from tests.test_routes_spac_evidence import LISTED, MERGER_ENTRY, TALK
-from tests.test_tools_route_projection import NOT_SETTLED, TODAY, echo, projected
+from tests.test_tools_route_projection import NO_OTHERS, NOT_SETTLED, TODAY, echo, projected
 from tests.tools_stack import form25_url, recorded_service
 
 LUCID, LOTUS, LCAA = (Cik.parse(RECORDED[stem]) for stem in ("lucid", "lotus", "lcaa"))
@@ -171,8 +171,7 @@ def test_the_tool_takes_exactly_one_company_and_no_date(extra: dict[str, str]) -
 
 def test_the_cutoff_is_always_evaluated_on(repository_factory: RepositoryFactory) -> None:
     found = run(repository_factory, "lcaa", TODAY)
-    route_result(echo("lcaa"), date(2026, 10, 31), found, NOT_NEEDED, NOT_NEEDED, (), NOT_SETTLED)
+    parts = (found, NOT_NEEDED, NOT_NEEDED, (), NOT_SETTLED, NO_OTHERS)
+    route_result(echo("lcaa"), date(2026, 10, 31), *parts)
     with pytest.raises(InputValidationError):
-        route_result(
-            echo("lcaa"), date(2026, 11, 1), found, NOT_NEEDED, NOT_NEEDED, (), NOT_SETTLED
-        )
+        route_result(echo("lcaa"), date(2026, 11, 1), *parts)

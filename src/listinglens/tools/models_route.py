@@ -7,9 +7,17 @@ from pydantic import BaseModel, Field, model_validator
 
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.pathway import Pathway
+from listinglens.tools import abandonment_text as at
 from listinglens.tools import route_settle_text as st
 from listinglens.tools import route_text as t
 from listinglens.tools.echo import TOOL_CONFIG, ResultBase
+from listinglens.tools.models_abandonment import (
+    UNREAD,
+    AbandonmentLookupView,
+    AbandonmentState,
+    OtherRegistrationView,
+    check_order,
+)
 from listinglens.tools.models_removal import Form25LookupView
 from listinglens.tools.models_settle import PhraseStatus, Role, SettlementView
 from listinglens.tools.models_structure import FormerNameView, SecRecordCitationView
@@ -26,6 +34,7 @@ Stage = Literal[
     "merger_pending",
     "merger_completed",
     "withdrawn",
+    "abandoned",
     "delisted",
     "deregistered",
 ]
@@ -43,6 +52,7 @@ EventKind = Literal[
     "merger_completed",
     "shell_merger",
     "withdrawn",
+    "abandoned",
     "delisted",
     "deregistered",
     "counterparty_link",
@@ -95,6 +105,13 @@ class RouteRegistrationView(BaseModel):
     first_draft: date | None = Field(description=t.FIRST_DRAFT)
     amendments: int = Field(description=t.AMENDMENTS)
     post_effective_amendments: int = Field(description=t.POST_EFFECTIVE)
+    abandonment: AbandonmentState = Field(description=at.ABANDONMENT)
+    abandoned_by: Cite | None = Field(description=at.ABANDONED_BY)
+
+    @model_validator(mode="after")
+    def _order_fits(self) -> RouteRegistrationView:
+        check_order(self.abandonment, self.abandoned_by)
+        return self
 
 
 class RouteListingView(BaseModel):
@@ -212,11 +229,18 @@ class ClassifyPathwayResult(ResultBase):
     stage: Stage | None = Field(description=t.STAGE)
     stages: tuple[RouteStageView, ...] = Field(description=t.STAGES)
     registration: RouteRegistrationView | None = Field(description=t.REGISTRATION)
+    other_registrations: tuple[OtherRegistrationView, ...] = Field(
+        description=at.OTHER_REGISTRATIONS
+    )
+    other_registrations_omitted: int = Field(description=at.OTHER_REGISTRATIONS_OMITTED)
     listing: RouteListingView | None = Field(description=t.LISTING)
     events: tuple[RouteEventView, ...] = Field(description=t.EVENTS)
     counterparty: CounterpartyView | None = Field(description=t.COUNTERPARTY)
     spac_evidence: SpacEvidenceView | None = Field(description=t.SPAC_EVIDENCE)
     shell: ShellMergerView | None = Field(description=t.SHELL)
+    abandonment_lookups: tuple[AbandonmentLookupView, ...] = Field(
+        description=at.ABANDONMENT_LOOKUPS
+    )
     ipo_header_lookup: IpoHeaderLookupView = Field(description=t.IPO_HEADER_LOOKUP)
     counterparty_lookup: CounterpartyLookupView = Field(description=t.COUNTERPARTY_LOOKUP)
     form25_lookups: tuple[Form25LookupView, ...] = Field(description=t.FORM25_LOOKUPS)
@@ -226,6 +250,17 @@ class ClassifyPathwayResult(ResultBase):
     def _cutoff_is_evaluated_on(self) -> ClassifyPathwayResult:
         if self.cutoff != self.evaluated_on:  # no tool takes a date (D46)
             raise InputValidationError(field="cutoff", value=self.cutoff.isoformat())
+        return self
+
+    @model_validator(mode="after")
+    def _stage_is_withheld_only_when_unknown(self) -> ClassifyPathwayResult:
+        """Null with no stage, and null beside stages exactly when the last is in_registration and
+        the entry's own abandonment search did not read (D96)."""
+        entry = self.registration
+        unread = entry is not None and entry.abandonment in UNREAD
+        withheld = not self.stages or (unread and self.stages[-1].stage == "in_registration")
+        if (self.stage is None) != withheld:
+            raise InputValidationError(field="stage", value=str(self.stage))
         return self
 
     @model_validator(mode="after")

@@ -9,7 +9,9 @@ from listinglens.ingestion.service import IngestionService
 from listinglens.ingestion.throttle import Clock
 from listinglens.issuer.build import build_issuer_structure
 from listinglens.routes.classify import classify_route, link_to_check
+from listinglens.routes.history import other_registrations
 from listinglens.standards.ruleset import Ruleset
+from listinglens.tools.abandonment_step import abandonment_step
 from listinglens.tools.args import (
     CheckStandardsArgs,
     ClassifyPathwayArgs,
@@ -33,6 +35,7 @@ from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import GetIssuerStructureResult
 from listinglens.tools.notices_step import notice_step
+from listinglens.tools.project_abandonment import abandonments_view
 from listinglens.tools.project_financials import filing_view, fiscal_year_view, snapshot_views
 from listinglens.tools.project_flags import flags_result
 from listinglens.tools.project_route import route_result
@@ -133,7 +136,8 @@ class ToolService:
 
     def classify_pathway(self, args: ClassifyPathwayArgs) -> ClassifyPathwayResult:
         """How the company entered, or is entering, the US public markets as of today (D80, D81),
-        in this order: the shared step (the IPO header, then the Form 25s); then the SEC header of
+        in this order: the abandonment searches (D96), whose findings every step below is given;
+        the shared step (the IPO header, then the Form 25s); then the SEC header of
         the 425 link_to_check names, asked of the result with every reading in place, and the
         record of the company it names, which never changes which Form 25 sets the stage. The two
         header lookups never both apply: the first needs an offering entry, the second a merger
@@ -143,14 +147,27 @@ class ToolService:
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
-        found = removal_step(self._ingestion, company, record, facts, today)
+        searched = abandonment_step(self._ingestion, record, today)
+        findings = searched.findings()
+        found = removal_step(self._ingestion, company, record, facts, today, findings)
         result = found.result
         given, party = counterparty_lookup(self._ingestion, company, link_to_check(result), today)
         if given is not None:
-            result = classify_route(record, facts, today, given, found.header, found.readings)
+            result = classify_route(
+                record, facts, today, given, found.header, found.readings, findings
+            )
         result, step = settle_step(self._ingestion, company, result, found.ipo, found.form25)
+        entry = None if result.registration is None else result.registration.file_number
+        history = other_registrations(record, today, findings, entry)
         return route_result(
-            echo_of(company), today, result, found.ipo, party, found.form25, settlement_view(step)
+            echo_of(company),
+            today,
+            result,
+            found.ipo,
+            party,
+            found.form25,
+            settlement_view(step),
+            abandonments_view(history, searched),
         )
 
     def list_red_flags(self, args: ListRedFlagsArgs) -> ListRedFlagsResult:
@@ -162,7 +179,7 @@ class ToolService:
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
-        found = removal_step(self._ingestion, company, record, facts, today)
+        found = removal_step(self._ingestion, company, record, facts, today, None)
         notices = notice_step(self._ingestion, company, record, today)
         auditor = auditor_step(self._ingestion, company, record, today)
         concern = going_concern_step(self._ingestion, company, record, today)

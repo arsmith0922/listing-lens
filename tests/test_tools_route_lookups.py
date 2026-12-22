@@ -29,7 +29,7 @@ from tests.conftest import EDGAR_FIXTURES_DIR, RepositoryFactory, Route
 from tests.issuer_support import RECORDED
 from tests.routes_oracle_support import at
 from tests.routes_records import FORM25, D, reading_of, run
-from tests.test_tools_route_projection import TODAY, echo
+from tests.test_tools_route_projection import TODAY, echo, others_of
 from tests.tools_stack import form25_url, recorded_service
 
 LUCID, LOTUS, LCAA = (Cik.parse(RECORDED[stem]) for stem in ("lucid", "lotus", "lcaa"))
@@ -59,7 +59,8 @@ def without(factory: RepositoryFactory, stem: str, status: SettleStatus) -> dict
     found = run(factory, stem, TODAY, readings=readings)
     assert found.candidates is not None
     settlement = settlement_view(SettleStep(status, found.candidates.settle_by))
-    view = route_result(echo(stem), D(TODAY), found, NOT_NEEDED, NOT_NEEDED, (), settlement)
+    others = others_of(factory, stem, found)
+    view = route_result(echo(stem), D(TODAY), found, NOT_NEEDED, NOT_NEEDED, (), settlement, others)
     return _answer(view)
 
 

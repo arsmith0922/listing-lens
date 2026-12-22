@@ -134,6 +134,8 @@ def test_a_lookup_id_names_its_tool_and_lookup_and_a_listed_one_its_place() -> N
     assert lookup_id(header, None) == "lookup.list_red_flags.ipo_header"
     assert lookup_id(form25, 2) == "lookup.classify_pathway.form25.2"
     assert lookup_id(document, 1) == "lookup.classify_pathway.settlement_document.1"
-    for value, place in ((header, 1), (form25, None), (form25, 0)):
+    order = LookupValue(tool="classify_pathway", lookup="abandonment", error="limit_reached")
+    assert lookup_id(order, 4) == "lookup.classify_pathway.abandonment.4"  # D96
+    for value, place in ((header, 1), (form25, None), (form25, 0), (order, None)):
         with pytest.raises(FactInvalid):
             lookup_id(value, place)

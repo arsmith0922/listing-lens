@@ -28,6 +28,7 @@ from listinglens.routes.models import (
 NotReadReason = Literal[
     "no_entry",
     "entry_withdrawn",
+    "entry_abandoned",
     "not_settled",
     "route_not_read",
     "no_main_document",
@@ -97,7 +98,7 @@ class MainDocument(BaseModel):
 
 
 class NotRead(BaseModel):
-    """Nothing read, for one reason of the closed six. The filing is cited only when its own
+    """Nothing read, for one reason of the closed seven. The filing is cited only when its own
     document list named no main document or more than one."""
 
     model_config = STRICT
@@ -127,11 +128,13 @@ def role_document(candidates: CandidateSet) -> SettlingDocument:
 
 
 def _gate(result: RouteResult) -> NotReadReason | None:
-    """The first of the four reasons about the route that holds, in the closed order."""
+    """The first of the five reasons about the route that holds, in the closed order."""
     if result.outcome == "not_established":
         return "no_entry"
     if any(fact.stage == "withdrawn" for fact in result.stages):
         return "entry_withdrawn"
+    if any(fact.stage == "abandoned" for fact in result.stages):
+        return "entry_abandoned"
     if result.outcome == "candidates":
         return "not_settled"
     if result.route != Pathway.TRADITIONAL_IPO:

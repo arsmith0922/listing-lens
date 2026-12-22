@@ -1,6 +1,7 @@
 """The reading recordings (D95) as routes: each of the seven windows at the URL it was recorded
 from, as the manifest lists it, and the three in-registration companies' submissions records at
-their submissions URLs. They are overrides only, never in the recorded routes, so no oracle that
+their submissions URLs, with Jingrui Wang Pu's two abandonment searches (D96), so its answer
+rests on the real search. They are overrides only, never in the recorded routes, so no oracle that
 reads those routes moves. Also each recorded index page, and the two days the pins are read on."""
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import Final
 
 from listinglens.domain.identifiers import Cik
 from listinglens.ingestion.endpoints import submissions_url
+from tests.abandonment_stack import search_routes
 from tests.conftest import EDGAR_FIXTURES_DIR, Route
 from tests.notice_stack import NOTICE_CIKS
 
@@ -61,8 +63,9 @@ def record_routes() -> dict[str, bytes]:
 
 
 def reading_routes() -> dict[str, Route]:
-    """The windows and the three records, as overrides of the recorded routes."""
-    return {**window_routes(), **record_routes()}
+    """The windows, the three records and Jingrui Wang Pu's searches, as overrides of the recorded
+    routes."""
+    return {**window_routes(), **record_routes(), **search_routes("jingrui_wang_pu")}
 
 
 def index_page(stem: str, accession: str) -> bytes:

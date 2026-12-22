@@ -29,6 +29,7 @@ from listinglens.routes.models import (
     SpacEvidence,
 )
 from listinglens.tools.echo import CompanyEcho
+from listinglens.tools.models_abandonment import Abandonments
 from listinglens.tools.models_removal import Form25LookupView, Form25Status
 from listinglens.tools.models_route import (
     ClassifyPathwayResult,
@@ -173,6 +174,8 @@ def _registration(entry: Registration) -> RouteRegistrationView:
         first_draft=entry.first_draft,
         amendments=entry.amendments,
         post_effective_amendments=entry.post_effective_amendments,
+        abandonment=entry.abandonment,
+        abandoned_by=_maybe(entry.abandoned_by),
     )
 
 
@@ -226,6 +229,7 @@ def route_result(
     party: Lookup,
     form25: Sequence[Form25Lookup],
     settlement: SettlementView,
+    abandonments: Abandonments,
 ) -> ClassifyPathwayResult:
     return ClassifyPathwayResult(
         company=company,
@@ -240,11 +244,14 @@ def route_result(
             RouteStageView(stage=s.stage, on=s.on, filings=_cites(s.filings)) for s in result.stages
         ),
         registration=None if result.registration is None else _registration(result.registration),
+        other_registrations=abandonments.others,
+        other_registrations_omitted=abandonments.omitted,
         listing=None if result.listing is None else _listing(result.listing),
         events=tuple(RouteEventView(kind=e.kind, filing=cite(e.filing)) for e in result.events),
         counterparty=None if result.counterparty is None else _counterparty(result.counterparty),
         spac_evidence=None if result.spac_evidence is None else _spac(result.spac_evidence),
         shell=None if result.shell is None else _shell(result.shell),
+        abandonment_lookups=abandonments.lookups,
         ipo_header_lookup=ipo_lookup_view(ipo),
         counterparty_lookup=counterparty_lookup_view(party),
         form25_lookups=tuple(form25_lookup_view(lookup) for lookup in form25),

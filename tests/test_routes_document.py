@@ -223,7 +223,7 @@ def hand_read(rows: tuple[FilingRef, ...], cutoff: str) -> tuple[object, ...]:
 
 
 # Jingrui Wang Pu's shape: a first registration never effective and never withdrawn, an SEC STAFF
-# ACTION row, then a second registration. D78 reads no staff action: only an RW ends one.
+# ACTION row, then a second registration. With no findings given (D96), only an RW ends one.
 JINGRUI = (
     row(1, "F-1", "2025-03-18", "333-1", doc="s1.htm"),
     row(2, "F-1/A", "2025-05-02", "333-1", doc="s2.htm"),

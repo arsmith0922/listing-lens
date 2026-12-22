@@ -21,6 +21,7 @@ Stage = Literal[
     "merger_pending",
     "merger_completed",
     "withdrawn",
+    "abandoned",
     "delisted",
     "deregistered",
 ]
@@ -80,7 +81,10 @@ SettledBy = Literal["forms", "phrase"]
 WindowMark = Literal["in", "before"]
 SearchName = Literal["notice", "auditor", "going_concern"]
 LookupTool = Literal["classify_pathway", "list_red_flags"]
-LookupName = Literal["ipo_header", "counterparty", "form25", "settlement_document"]
+LookupName = Literal["ipo_header", "counterparty", "form25", "settlement_document", "abandonment"]
+# Why a lookup fact exists: one of the tools' failures, or a search past the limit of one call,
+# which leaves the route's stage unknown as a failure does (D96).
+LookupReason = Literal[LookupFailure, "limit_reached"]
 # The flag kinds each search reads, so the kinds it did not look for when it failed (D84, D87).
 SEARCH_KINDS: Final = MappingProxyType(
     {

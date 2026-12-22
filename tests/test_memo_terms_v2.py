@@ -1,6 +1,7 @@
-"""The v2 term definitions (D88, ruling 20, the 67 approved in commit 5b's build instruction): each
-equal to its independent copy, total over every member a v2 term can show with no other, each the
-tool's own words where it is tagged so, and the AGM Group page's Terms in reading order."""
+"""The v2 term definitions (D88, ruling 20, the 67 approved in commit 5b's build instruction, and
+D96's three): each equal to its independent copy, total over every member a v2 term can show with
+no other, each the tool's own words where it is tagged so, and the AGM Group page's Terms in
+reading order."""
 
 from __future__ import annotations
 
@@ -51,7 +52,7 @@ TERM_FIELDS_V2: Final = {
     "route.stage": v.Stage,
     "route_question.relation": v.Relation,
     "lookup.lookup": v.LookupName,
-    "lookup.error": v.LookupFailure,
+    "lookup.error": v.LookupReason,
     "flag.flag": v.FlagKind,
     "flag.severity": v.Severity,
     "flag.detail": v.Detail,
@@ -90,11 +91,11 @@ def test_the_definitions_are_total_over_every_member_a_v2_term_can_show_and_hold
     terms = {key for key, rule in NEW_RULES.items() if rule in ("term", "term_list")}
     assert terms == set(TERM_FIELDS_V2)
     pairs = {(key, member) for key, lit in TERM_FIELDS_V2.items() for member in get_args(lit)}
-    assert set(DEFINITIONS_V2) == pairs and len(pairs) == 91
+    assert set(DEFINITIONS_V2) == pairs and len(pairs) == 94
     assert not set(DEFINITIONS_V2) & set(DEFINITIONS)
     v1_terms = {key for key, rule in RULES_V2.items() if rule == "term"} - terms
     assert v1_terms == {key for key, _ in DEFINITIONS}
-    assert sorted(TEXTS) == list(range(1, 68))
+    assert sorted(TEXTS) == list(range(1, 71))
 
 
 def test_each_definition_is_its_approved_text_typed_fresh() -> None:
@@ -107,7 +108,7 @@ def test_each_text_is_ascii_with_a_final_period_no_semicolon_no_em_dash_and_its_
         assert text.isascii() and text.endswith("."), number
         assert chr(0x3B) not in text and chr(0x2014) not in text, number
         assert len(text) == LENGTHS[number], number
-    assert len({text for text in DEFINITIONS_V2.values()}) == 67
+    assert len({text for text in DEFINITIONS_V2.values()}) == 70
 
 
 def _sentences(number: int) -> list[str]:
@@ -139,7 +140,7 @@ def test_each_reused_text_is_the_tools_own_words_after_its_context(number: int) 
 def test_no_definition_says_the_cutoff_which_the_page_never_defines() -> None:
     assert not [text for text in DEFINITIONS_V2.values() if "cutoff" in text]
     assert {1, 57, 61} == ADAPTED
-    assert len(REUSED) == 37 and len(TEXTS) - len(REUSED) == 30
+    assert len(REUSED) == 38 and len(TEXTS) - len(REUSED) == 32
 
 
 def test_a_flag_kinds_one_text_serves_its_three_fields() -> None:

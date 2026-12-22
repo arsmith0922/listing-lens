@@ -90,7 +90,7 @@ def test_the_three_agmh_calls_are_made_in_the_memos_order_and_each_is_read_and_m
     tools = ["get_issuer_structure", "classify_pathway", "list_red_flags"]
     assert sent == [(tool, {"cik": "1705402"}) for tool in tools]
     assert [label for label, *_ in rep.rows] == [f"AGMH {tool}" for tool in tools]
-    assert [wire for _, _, wire, _ in rep.rows] == [6_294, 21_512, 79_711]  # the suite's wire_bytes
+    assert [wire for _, _, wire, _ in rep.rows] == [6_294, 25_018, 79_711]  # the suite's wire_bytes
     assert (rep.failures, rep.findings) == ([], [])
     printed = capsys.readouterr().out
     assert printed.count("  PASS  AGMH ") == 3 and "FINDING" not in printed
@@ -110,5 +110,5 @@ def test_an_overrun_on_a_newer_call_is_a_finding_never_a_failure(
     asyncio.run(go())
     assert rep.failures == []
     assert rep.findings == [
-        ("R4", "new", "AGMH classify_pathway: 21,512 bytes on the wire against the 100 ceiling")
+        ("R4", "new", "AGMH classify_pathway: 25,018 bytes on the wire against the 100 ceiling")
     ]

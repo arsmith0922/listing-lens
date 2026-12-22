@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date
 
+from listinglens.domain.abandonment import Abandonment
 from listinglens.domain.filing import FilingHeader, FilingRef, HeaderParty
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.issuer.forms import BLANK_CHECK_SIC
 from listinglens.issuer.models import IssuerStructure
+from listinglens.routes import abandonment as ab
 from listinglens.routes import events as ev
 from listinglens.routes import forms
 from listinglens.routes import registrations as rg
@@ -68,18 +70,23 @@ def _merger_signal(
 
 
 def ipo_header_to_check(
-    record: IssuerRecord, facts: IssuerStructure, cutoff: date
+    record: IssuerRecord,
+    facts: IssuerStructure,
+    cutoff: date,
+    abandonments: Sequence[Abandonment] | None = None,
 ) -> CitedFiling | None:
     """The one filing whose SEC header a caller fetches (its index and its header): the entry's
     first statement, and only when the answer can change. The record serves an SIC other than
     6770; at the cutoff the entry is an offering registration; and the record as served shows
     that registration's listing took effect and a merger signal on or after it. The listing and
     the signal are read on the whole record, as the SIC they correct is: only filings on or
-    before the cutoff, and the header dated by its filing, decide the answer."""
+    before the cutoff, and the header dated by its filing, decide the answer. The abandonment
+    findings are the classifier's own (D96), so both name the same entry."""
     industry = facts.industry
     if industry is not None and industry.blank_check:
         return None
-    entry = rg.entry_of(rg.registrations(ev.counted(record, cutoff)))
+    known = rg.registrations(ev.counted(record, cutoff))
+    entry = rg.entry_of(ab.with_abandonments(record, cutoff, known, abandonments))
     if entry is None or entry.kind != "offering":
         return None
     served = ev.counted(record, date.max)

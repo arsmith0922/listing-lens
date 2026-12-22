@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Final, Literal
 
@@ -11,6 +12,7 @@ from listinglens.domain.issuer import FormerName
 from listinglens.domain.pathway import Pathway
 from listinglens.domain.settling import PhraseMatch
 from listinglens.routes.models_registration import STRICT as STRICT
+from listinglens.routes.models_registration import UNREAD
 from listinglens.routes.models_registration import CitedFiling as CitedFiling
 from listinglens.routes.models_registration import Listing as Listing
 from listinglens.routes.models_registration import Registration as Registration
@@ -28,6 +30,7 @@ Stage = Literal[
     "merger_pending",
     "merger_completed",
     "withdrawn",
+    "abandoned",
     "delisted",
     "deregistered",
 ]
@@ -45,6 +48,7 @@ EventKind = Literal[
     "merger_completed",
     "shell_merger",
     "withdrawn",
+    "abandoned",
     "delisted",
     "deregistered",
     "counterparty_link",
@@ -90,6 +94,14 @@ class StageFact(BaseModel):
     stage: Stage
     on: date
     filings: tuple[CitedFiling, ...]
+
+
+def furthest(stages: Sequence[StageFact], registration: Registration | None) -> Stage | None:
+    """The last stage reached. Null with none, and null when it is in_registration and the search
+    for an order declaring the entry abandoned did not read (D96): either could be true."""
+    last = stages[-1].stage if stages else None
+    unread = registration is not None and registration.abandonment in UNREAD
+    return None if unread and last == "in_registration" else last
 
 
 class SpacEvidence(BaseModel):
@@ -220,7 +232,7 @@ class RouteResult(BaseModel):
             (self.outcome == "route") == (self.route is not None)
             and (self.outcome == "candidates" or settled) == (self.candidates is not None)
             and self.looked_for == (LOOKED_FOR if none else ())
-            and self.stage == (self.stages[-1].stage if self.stages else None)
+            and self.stage == furthest(self.stages, self.registration)
             and (self.counterparty is None or self.route == Pathway.DE_SPAC)
             and (self.shell is not None) == (self.route == Pathway.REVERSE_MERGER)
             and (self.registration is None) == (none or self.shell is not None)

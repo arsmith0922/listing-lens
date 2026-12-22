@@ -85,7 +85,10 @@ def test_the_memo_owned_v2_vocabularies_are_pinned_as_literals() -> None:
         "counterparty",
         "form25",
         "settlement_document",
+        "abandonment",
     )
+    # Why a lookup fact exists: a tool's own failure, or a search past the limit of one call (D96).
+    assert members(vocab_v2.LookupReason) == (*members(vocab_v2.LookupFailure), "limit_reached")
 
 
 def test_the_severity_of_each_kind_is_the_flag_layers_own_in_order() -> None:

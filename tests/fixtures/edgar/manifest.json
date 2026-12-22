@@ -3395,5 +3395,45 @@
     "file": "reading_indexpage_guitar_group_0001185185-26-005201.htm",
     "sha256": "3a3a9c04f0df6c2f66401b8af4f04996a8128d4f3eef60683200fb6a50f4f069",
     "url": "https://www.sec.gov/Archives/edgar/data/2127447/000118518526005201/0001185185-26-005201-index.htm"
+  },
+  {
+    "fetched_at": "2026-12-22T02:01:39.215141+00:00",
+    "file": "submissions_lafayette_energy.json",
+    "sha256": "10660117055007a2c8f3349380e1cff234a7ce1fdc30fd4927d3b4c3ddc6ea43",
+    "url": "https://data.sec.gov/submissions/CIK0001936031.json"
+  },
+  {
+    "fetched_at": "2026-12-22T02:01:39.216140+00:00",
+    "file": "abandonment_search_jingrui_wang_pu_333-285871.json",
+    "sha256": "69ebd4ec358e19579f34baac9861f63ced32a4949d3ba4edf0b01021e99bee32",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22declared+abandoned%22+%22333-285871%22&forms=SEC+STAFF+ACTION&ciks=0001998284"
+  },
+  {
+    "fetched_at": "2026-12-22T02:01:39.217143+00:00",
+    "file": "abandonment_search_jingrui_wang_pu_333-298785.json",
+    "sha256": "abb4f9b34ab873c5fd98f49094d3deb8bd5167ae5a11f01eb558791777fec1ba",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22declared+abandoned%22+%22333-298785%22&forms=SEC+STAFF+ACTION&ciks=0001998284"
+  },
+  {
+    "fetched_at": "2026-12-22T02:01:39.219143+00:00",
+    "file": "abandonment_search_lafayette_energy_333-276319.json",
+    "sha256": "804901b92139dd06719780c9627caecb7609c7bf83dcef8166cdde9338deb2da",
+    "url": "https://efts.sec.gov/LATEST/search-index?q=%22declared+abandoned%22+%22333-276319%22&forms=SEC+STAFF+ACTION&ciks=0001936031"
+  },
+  {
+    "fetched_at": "2026-12-22T02:01:39.220138+00:00",
+    "file": "abandonment_indexpage_lafayette_energy_0001654954-25-003034.htm",
+    "sha256": "07d651a87a94f8c3ff101c92bea8c8130fb53f24d03936fa8825ec79a9f89556",
+    "url": "https://www.sec.gov/Archives/edgar/data/1936031/000165495425003034/0001654954-25-003034-index.htm"
+  },
+  {
+    "fetched_at": "2026-12-22T02:01:39.221140+00:00",
+    "file": "abandonment_lafayette_energy_0001654954-25-003034_lafa_s1a.htm",
+    "full_sha256": "9fb7358ca6ea838c3b83e2056a007d7d18cb68919245948ded74bc407459f2f8",
+    "full_size": 2148521,
+    "note": "sha256 verifies the committed (trimmed) file, not a fresh fetch of url",
+    "sha256": "0d3817241dafe163a0902b64bcc357d1fa3ea7d35adb05137ca8f1d226f15a1c",
+    "trimmed": true,
+    "url": "https://www.sec.gov/Archives/edgar/data/1936031/000165495425003034/lafa_s1a.htm"
   }
 ]

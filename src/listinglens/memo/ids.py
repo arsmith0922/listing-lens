@@ -84,7 +84,7 @@ def _condition(value: ConditionValue) -> str:
 
 
 # The lookups a tool may list more than once, so their ids carry a place (D88, ruling 4).
-LISTED_LOOKUPS: Final = frozenset({"form25", "settlement_document"})
+LISTED_LOOKUPS: Final = frozenset({"form25", "settlement_document", "abandonment"})
 
 
 def flag_id(value: FlagValue, accession_no: str) -> str:

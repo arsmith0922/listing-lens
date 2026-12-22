@@ -1,4 +1,5 @@
-"""Independent copies of the approved v2 term definitions 1 to 36 (D88, commit 5b)."""
+"""Independent copies of the approved v2 term definitions 1 to 36 (D88, commit 5b) and 68 to 70
+(D96, commit 5)."""
 
 from __future__ import annotations
 
@@ -43,6 +44,9 @@ KEYS: Final[dict[int, tuple[str, str]]] = {
     34: ("lookup.error", "rate_limited"),
     35: ("lookup.error", "response_too_large"),
     36: ("lookup.error", "too_many_redirects"),
+    68: ("route.stage", "abandoned"),
+    69: ("lookup.lookup", "abandonment"),
+    70: ("lookup.error", "limit_reached"),
 }
 TEXTS: Final[dict[int, str]] = {
     1: (
@@ -141,6 +145,15 @@ TEXTS: Final[dict[int, str]] = {
     34: "Why a lookup failed: the SEC turned the request away because too many were sent.",
     35: "Why a lookup failed: the SEC's answer was larger than ListingLens reads.",
     36: "Why a lookup failed: the SEC passed the request on through too many redirects.",
+    68: (
+        "Of the furthest stage the route reached: an SEC order declared the registration "
+        "abandoned under Rule 479."
+    ),
+    69: (
+        "Of a lookup that failed: an EDGAR full-text search for an SEC order declaring a "
+        "registration abandoned."
+    ),
+    70: "Why a lookup failed: it was past the three searches one call makes, so it was not made.",
 }
 LENGTHS: Final[dict[int, int]] = {
     1: 204,
@@ -179,6 +192,9 @@ LENGTHS: Final[dict[int, int]] = {
     34: 80,
     35: 72,
     36: 78,
+    68: 105,
+    69: 103,
+    70: 87,
 }
 # The definitions whose words after the context are a tool's own: the constant each sentence comes
 # from, one name for every sentence when they share it. ADAPTED ones say the day of this memo
@@ -196,5 +212,6 @@ REUSED: Final[dict[int, tuple[str, ...]]] = {
     18: ("route_text.STAGE_NAME",),
     19: ("route_text.STAGE_NAME", "route_text.STAGE"),
     20: ("route_text.STAGE_NAME",),
+    68: ("route_text.STAGE_NAME",),
 }
 ADAPTED: Final = frozenset({1})

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import date
 from typing import NamedTuple
 
+from listinglens.domain.abandonment import Abandonment
 from listinglens.domain.filing import FilingRef
 from listinglens.routes import forms
 from listinglens.routes.events import Kind, effectiveness, first, since
@@ -25,6 +26,7 @@ class Registration(NamedTuple):
     prospectus: FilingRef | None
     withdrawal: FilingRef | None
     post_effective: int
+    abandonment: Abandonment | None = None  # what its search found, when one was made (D96)
 
 
 def _registration(filings: Sequence[FilingRef], number: str) -> Registration:
@@ -58,13 +60,19 @@ def registrations(filings: Sequence[FilingRef]) -> tuple[Registration, ...]:
     return tuple(_registration(filings, number) for number in numbers)
 
 
+def order_of(reg: Registration) -> FilingRef | None:
+    """The SEC order that declared the registration abandoned (D96), when its search found one."""
+    return None if reg.abandonment is None else reg.abandonment.order
+
+
 def entry_of(regs: Sequence[Registration]) -> Registration | None:
     """The first registration that became effective and was not withdrawn; with none, the latest
-    not withdrawn (an entry in progress); with every one withdrawn, the latest."""
+    neither withdrawn nor declared abandoned (an entry in progress); with none of those, the
+    latest."""
     done = [reg for reg in regs if reg.effect is not None and reg.withdrawal is None]
     if done:
         return done[0]
-    going = [reg for reg in regs if reg.withdrawal is None] or list(regs)
+    going = [r for r in regs if r.withdrawal is None and order_of(r) is None] or list(regs)
     return going[-1] if going else None
 
 

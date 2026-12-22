@@ -27,6 +27,7 @@ from listinglens.routes.models import (
     SpacEvidence,
     Stage,
     StageFact,
+    furthest,
 )
 from listinglens.routes.phrases import BECAUSE, PHRASES, ROUTES
 
@@ -141,7 +142,7 @@ def build(
         route=route,
         candidates=candidates,
         looked_for=LOOKED_FOR if outcome == "not_established" else (),
-        stage=stages[-1].stage if stages else None,
+        stage=furthest(stages, registration),
         stages=stages,
         registration=registration,
         listing=view,
@@ -155,7 +156,7 @@ def build(
 def registration_of(
     filings: Sequence[FilingRef], regs: Sequence[rg.Registration], entry: rg.Registration
 ) -> Registration:
-    drafts = rg.drafts_of(filings, regs, entry)
+    drafts, order = rg.drafts_of(filings, regs, entry), rg.order_of(entry)
     return Registration(
         file_number=entry.file_number,
         began=ev.cite(entry.statements[0]),
@@ -163,6 +164,8 @@ def registration_of(
         first_draft=drafts[0].filed_date if drafts else None,
         amendments=sum(1 for ref in entry.statements if ref.form_type in forms.AMENDMENTS),
         post_effective_amendments=entry.post_effective,
+        abandonment="not_needed" if entry.abandonment is None else entry.abandonment.status,
+        abandoned_by=None if order is None else ev.cite(order),
     )
 
 

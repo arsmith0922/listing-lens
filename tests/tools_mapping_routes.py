@@ -16,6 +16,7 @@ from listinglens.routes.models import (
     SpacEvidence,
     StageFact,
 )
+from listinglens.routes.models_registration import OtherRegistration
 
 # The route part of the field mapping (D45, D80): every field of every route-layer model that
 # classify_pathway's views read, and the view field it becomes. It is merged into MAPPING in
@@ -38,6 +39,22 @@ ROUTE_MAPPING: dict[type[BaseModel], dict[str, str]] = {
         "first_draft",
         "amendments",
         "post_effective_amendments",
+        "abandonment",
+        "abandoned_by",
+    ),
+    OtherRegistration: _same(
+        "OtherRegistrationView",
+        "file_number",
+        "kind",
+        "began_on",
+        "latest_on",
+        "statements",
+        "drafts",
+        "first_draft",
+        "effective",
+        "withdrawn",
+        "abandonment",
+        "abandoned_by",
     ),
     Listing: _same("RouteListingView", "registered", "certified", "effective_on"),
     SpacEvidence: _same("SpacEvidenceView", "cik", "sic", "as_of", "source", "filing"),

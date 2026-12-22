@@ -10,14 +10,15 @@ from listinglens.memo.collect import Collector, Rank
 from listinglens.memo.ids import lookup_id
 from listinglens.memo.results_v2 import ToolResultsV2
 from listinglens.memo.values_v2 import LookupValue, RouteQuestionValue, RouteValue
-from listinglens.tools.models_route import ClassifyPathwayResult, LookupFailure
+from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import SecRecordCitationView
 
 # The route to market (D88, decision 5), from classify_pathway: the route the filings show, its
 # stage and how it was settled, how the pathway check_standards was asked about compares with it,
-# and each lookup that failed. The route cites the list of filings, the current stage's filings,
-# each settlement document's filing and the counterparty's link (ruling 1 of 3b), and the
-# question cites what the route cites, since it rests on it alone.
+# and each lookup that failed, or that was past the limit of one call (D96). The route cites the
+# list of filings, the current stage's filings, each settlement document's filing and the
+# counterparty's link (ruling 1 of 3b), and the question cites what the route cites, since it
+# rests on it alone.
 REPEATED_STAGE = "two stages of the route share the current stage's name"
 
 
@@ -26,10 +27,11 @@ def add_lookup(
     rank: Rank,
     where: tuple[v.LookupTool, v.LookupName, int | None],
     filing: SecRecordCitationView | None,
-    error: LookupFailure | None,
+    error: v.LookupReason | None,
 ) -> None:
-    """A lookup fact exactly when the lookup failed, citing the filing it could not read. Every
-    failed lookup names its filing (the tool models' own rule), so none is left uncited."""
+    """A lookup fact exactly when the lookup failed or was past its limit (D96), citing the filing
+    it could not read, or for an abandonment search the first staff action that made it needed.
+    Every such lookup names its filing (the tool models' own rule), so none is left uncited."""
     if error is None:
         return
     tool, name, place = where
@@ -116,3 +118,8 @@ def add_route_facts(c: Collector, results: ToolResultsV2) -> None:
             place,
         )
         add_lookup(c, ROUTE_V2, where, document.filing, document.error)
+    for place, search in enumerate(route.abandonment_lookups, start=1):
+        reason: v.LookupReason | None = (
+            "limit_reached" if search.status == "limit_reached" else search.error
+        )
+        add_lookup(c, ROUTE_V2, (tool, "abandonment", place), search.staff_actions[0], reason)

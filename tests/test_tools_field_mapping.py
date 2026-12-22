@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from listinglens.domain.directory import NasdaqListing
 from listinglens.tools import (
     echo,
+    models_abandonment,
     models_basic,
     models_check,
     models_financials,
@@ -38,6 +39,7 @@ MODULES: tuple[ModuleType, ...] = (
     models_flags,
     models_notices,
     models_warnings,  # D87
+    models_abandonment,  # D96
 )
 
 
@@ -84,7 +86,7 @@ def test_every_destination_names_a_real_view_field_and_every_omission_says_why(
 
 def test_the_table_covers_the_models_the_views_read_and_nothing_else() -> None:
     names = sorted(m.__name__ for m in MAPPING)
-    assert len(names) == len(set(names)) == 69  # D87's two readings and the note's two models
+    assert len(names) == len(set(names)) == 70  # D96's OtherRegistration
     for expected in ("TierResult", "MeasuredResult", "NotEvaluableResult", "StandardRule"):
         assert expected in names
 

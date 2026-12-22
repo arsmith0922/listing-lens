@@ -17,11 +17,14 @@ ClassifyPathwayResult.looked_for | dropped: what the route layer looked for, the
 ClassifyPathwayResult.stage | fact route stage
 ClassifyPathwayResult.stages | nested: the current stage's view found by its name
 ClassifyPathwayResult.registration | dropped: file number and counts, detail beside the stage
+ClassifyPathwayResult.other_registrations | dropped: registrations beside the entry, not its route
+ClassifyPathwayResult.other_registrations_omitted | dropped: how many of those are not listed
 ClassifyPathwayResult.listing | dropped: the listing's filings, cited through the current stage
 ClassifyPathwayResult.events | dropped: the route's events, which the route and its stage sum up
 ClassifyPathwayResult.counterparty | nested
 ClassifyPathwayResult.spac_evidence | dropped: the SPAC evidence, which the route's outcome states
 ClassifyPathwayResult.shell | dropped: a shell merger's detail, the route states it
+ClassifyPathwayResult.abandonment_lookups | nested: and a lookup fact for each not read
 ClassifyPathwayResult.ipo_header_lookup | nested: and a lookup fact when it failed
 ClassifyPathwayResult.counterparty_lookup | nested: and a lookup fact when it failed
 ClassifyPathwayResult.form25_lookups | nested: and a lookup fact for each that failed
@@ -37,6 +40,25 @@ RouteRegistrationView.drafts | dropped: registration detail, beside the stage
 RouteRegistrationView.first_draft | dropped: registration detail, beside the stage
 RouteRegistrationView.amendments | dropped: registration detail, beside the stage
 RouteRegistrationView.post_effective_amendments | dropped: registration detail, beside the stage
+RouteRegistrationView.abandonment | dropped: the route's stage states it, and its lookup when unread
+RouteRegistrationView.abandoned_by | dropped: the SEC order, cited through the current stage
+OtherRegistrationView.file_number | dropped: a registration beside the entry, not its route
+OtherRegistrationView.kind | dropped: a registration beside the entry, not its route
+OtherRegistrationView.began_on | dropped: a registration beside the entry, not its route
+OtherRegistrationView.latest_on | dropped: a registration beside the entry, not its route
+OtherRegistrationView.statements | dropped: a registration beside the entry, not its route
+OtherRegistrationView.drafts | dropped: a registration beside the entry, not its route
+OtherRegistrationView.first_draft | dropped: a registration beside the entry, not its route
+OtherRegistrationView.effective | dropped: a registration beside the entry, not its route
+OtherRegistrationView.withdrawn | dropped: a registration beside the entry, not its route
+OtherRegistrationView.abandonment | dropped: a registration beside the entry, not its route
+OtherRegistrationView.abandoned_by | dropped: a registration beside the entry, not its route
+AbandonmentLookupView.file_number | dropped: the file number searched for, beside the lookup fact
+AbandonmentLookupView.status | fact lookup error limit_reached, when the search was past the limit
+AbandonmentLookupView.staff_actions | citation of the lookup fact, the first that made it needed
+AbandonmentLookupView.order | dropped: the SEC order, cited through the current stage
+AbandonmentLookupView.document | dropped: the matched document's file name, never fetched
+AbandonmentLookupView.error | fact lookup error, a fact exactly when set, n its place in the list
 RouteListingView.registered | dropped: the listing's filings, cited through the current stage
 RouteListingView.certified | dropped: the listing's filings, cited through the current stage
 RouteListingView.effective_on | dropped: the listing's filings, cited through the current stage

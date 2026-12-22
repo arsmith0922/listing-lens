@@ -23,6 +23,8 @@ from listinglens.core.errors import (
     UpstreamError,
 )
 from listinglens.routes import models as rm
+from listinglens.routes import models_registration as rr
+from listinglens.tools import models_abandonment as ma
 from listinglens.tools import models_route as mr
 from listinglens.tools import models_settle as ms
 from listinglens.tools.echo import TOOL_CONFIG
@@ -106,11 +108,14 @@ def test_each_literal_is_the_route_layer_s_own() -> None:
         "PhraseStatus": (ms.PhraseStatus, rm.PhraseStatus),
         "LookedFor": (mr.LookedFor, rm.LookedFor),
         "as_of": (mr.SpacAsOf, rm.SpacEvidence.model_fields["as_of"].annotation),
+        "AbandonmentState": (ma.AbandonmentState, rr.AbandonmentState),  # D96
+        "RegistrationKind": (ma.RegistrationKind, rr.RegistrationKind),
         "source": (mr.SpacSource, rm.SpacEvidence.model_fields["source"].annotation),
     }
     for name, (view, route) in pairs.items():
         assert get_args(view) == get_args(route), name
     assert get_args(mr.LookedFor) == rm.LOOKED_FOR
+    assert ma.UNREAD == rr.UNREAD == {"unavailable", "limit_reached"}
 
 
 def test_every_filing_cites_the_record_that_lists_it(repository_factory: RepositoryFactory) -> None:

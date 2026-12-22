@@ -5,12 +5,14 @@ from datetime import date
 from typing import NamedTuple
 
 from listinglens.core.errors import InputValidationError
+from listinglens.domain.abandonment import Abandonment
 from listinglens.domain.filing import FilingHeader, FilingRef
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.pathway import Pathway
 from listinglens.domain.removal import RemovalReading
 from listinglens.issuer.models import IssuerStructure
+from listinglens.routes import abandonment as ab
 from listinglens.routes import events as ev
 from listinglens.routes import forms
 from listinglens.routes import registrations as rg
@@ -97,6 +99,7 @@ def _offering(
         *rs.step("merger_pending", merger.pending),
         *rs.step("merger_completed", merger.done),
         *rs.step("withdrawn", entry.withdrawal),
+        *rs.step("abandoned", rg.order_of(entry)),
         *rs.ending(end),
     ]
     pairs: list[rs.Pair] = [
@@ -104,6 +107,7 @@ def _offering(
         ("effective", entry.effect),
         ("final_prospectus", entry.prospectus),
         ("withdrawn", entry.withdrawal),
+        ("abandoned", rg.order_of(entry)),
         ("merger_communication", merger.talk),
         ("merger_proxy", merger.proxy),
         ("merger_prospectus", prospectus),
@@ -139,7 +143,9 @@ def _evidence(
 ) -> tuple[Counterparty, FilingRef, FilingRef | None] | None:
     """The counterparty, the first 425 as its own record lists it, and its merger 8-K, when the
     SEC header of the company's first 425 names it, the same 425 appears in its record, and its
-    record classifies as a SPAC IPO at the cutoff. Otherwise there is no evidence."""
+    record classifies as a SPAC IPO at the cutoff. Otherwise there is no evidence. Its record is
+    classified with no abandonment findings (D96), which can leave its evidence out and never add
+    it: an entry that took effect and was not withdrawn is the entry with them or without."""
     if given is None or talk is None or given.header.accession_no != talk.accession_no:
         return None
     named = named_counterparty(given.header, record.cik)
@@ -184,6 +190,7 @@ def _merger(
         *rs.step("merger_completed", done),
         *rs.listed(listing),
         *rs.step("withdrawn", entry.withdrawal),
+        *rs.step("abandoned", rg.order_of(entry)),
         *rs.ending(end),
     ]
     pairs: list[rs.Pair] = [
@@ -194,6 +201,7 @@ def _merger(
         ("merger_prospectus", entry.prospectus),
         ("merger_completed", done),
         ("withdrawn", entry.withdrawal),
+        ("abandoned", rg.order_of(entry)),
         *rs.closing(filings, listing, end),
     ]
     registration = rs.registration_of(filings, regs, entry)
@@ -221,16 +229,18 @@ def classify_route(
     counterparty: CounterpartyRecord | None = None,
     ipo_header: FilingHeader | None = None,
     readings: Sequence[RemovalReading] = (),
+    abandonments: Sequence[Abandonment] | None = None,
 ) -> RouteResult:
     """How the company entered, or is entering, the US public markets as of the cutoff. The IPO
     header, when a caller supplies it, is the one ipo_header_to_check names (D79). A Form 25 read
     as a class removal (D81) is taken out of the filings the rules read and cited as
-    class_removed; every other Form 25 stays an end."""
+    class_removed; every other Form 25 stays an end. The findings of the abandonment searches
+    (D96) say which registrations an SEC order ended. None is a caller that made no search."""
     if facts.cik != record.cik or facts.cutoff != cutoff:
         raise InputValidationError(field="facts", value=f"{facts.cik.padded} {facts.cutoff}")
     counted = ev.counted(record, cutoff)
     filings, removed = rm.split(counted, readings)
-    regs = rg.registrations(filings)
+    regs = ab.with_abandonments(record, cutoff, rg.registrations(filings), abandonments)
     entry = rg.entry_of(regs)
     spac = sp.spac_evidence(record, facts, entry, ipo_header)
     shell = ev.shell_merger(filings, regs)

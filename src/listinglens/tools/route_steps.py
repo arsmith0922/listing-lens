@@ -4,9 +4,11 @@ ingestion service the tool service holds, which calls them in the order its docs
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Final, NamedTuple
 
+from listinglens.domain.abandonment import Abandonment
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.filing import FilingHeader
 from listinglens.domain.issuer import IssuerRecord
@@ -41,13 +43,18 @@ def removal_step(
     record: IssuerRecord,
     facts: IssuerStructure,
     today: date,
+    abandonments: Sequence[Abandonment] | None,
 ) -> Removals:
     """The step classify_pathway and list_red_flags share (D82), so both read the same Form
     25s: the IPO header ipo_header_to_check names, which can change the delisted stage
-    through the absorbed-SPAC rule, then the Form 25s the delisted stage rests on."""
-    named = ipo_header_to_check(record, facts, today)
+    through the absorbed-SPAC rule, then the Form 25s the delisted stage rests on. The abandonment
+    findings are the caller's (D96) and choose the entry. classify_pathway gives its searches',
+    and list_red_flags, which makes no search, gives None."""
+    named = ipo_header_to_check(record, facts, today, abandonments)
     header, ipo = _ipo_header_lookup(ingestion, company, named)
-    result, readings, lookups = _form25_lookups(ingestion, company, record, facts, today, header)
+    result, readings, lookups = _form25_lookups(
+        ingestion, company, record, facts, today, header, abandonments
+    )
     return Removals(header, ipo, result, readings, lookups)
 
 
@@ -58,13 +65,14 @@ def _form25_lookups(
     facts: IssuerStructure,
     today: date,
     header: FilingHeader | None,
+    abandonments: Sequence[Abandonment] | None,
 ) -> tuple[RouteResult, list[RemovalReading], list[Form25Lookup]]:
     """Each Form 25 removal_to_check names, read in filing order: a later one becomes the
     delisted stage only once the one before it reads as a class removal. At most three are
     fetched. A fourth is limit_reached and stays an end, as an unread Form 25 does."""
     readings: list[RemovalReading] = []
     lookups: list[Form25Lookup] = []
-    result = classify_route(record, facts, today, ipo_header=header)
+    result = classify_route(record, facts, today, ipo_header=header, abandonments=abandonments)
     while (
         named := removal_to_check(result, {done.filing.accession_no for done in lookups})
     ) is not None:
@@ -75,7 +83,7 @@ def _form25_lookups(
         lookups.append(lookup)
         if lookup.reading is not None:
             readings.append(lookup.reading)
-            result = classify_route(record, facts, today, ipo_header=header, readings=readings)
+            result = classify_route(record, facts, today, None, header, readings, abandonments)
     return result, readings, lookups
 
 

@@ -25,6 +25,7 @@ from listinglens.routes.models import (
     SpacEvidence,
     StageFact,
 )
+from listinglens.routes.models_registration import AbandonmentState, OtherRegistration
 from tests.routes_support import HAND, candidates, cited, document
 
 S1 = cited(1, "S-1", "2021-02-22")
@@ -48,6 +49,31 @@ def test_a_registration_s_drafts_and_first_draft_fit() -> None:
     for drafts, first in ((0, D("2021-01-21")), (2, None)):
         with pytest.raises(InputValidationError):
             build(drafts, first)
+
+
+ORDER = cited(9, "SEC STAFF ACTION", "2026-08-07")
+
+
+def test_a_registration_names_its_order_exactly_when_it_was_abandoned() -> None:
+    """D96, on the entry and on every other registration, whose drafts fit as the entry's do."""
+    entry = {**dict(REGISTERED), "abandonment": "not_needed", "abandoned_by": None}
+    other = {
+        "file_number": "333-253334", "kind": "offering", "began_on": D("2021-02-22"),
+        "latest_on": D("2021-02-22"), "statements": 1, "drafts": 0, "first_draft": None,
+        "effective": None, "withdrawn": None, "abandonment": "not_needed", "abandoned_by": None,
+    }  # fmt: skip
+    unknown: tuple[AbandonmentState, ...] = ("not_needed", "not_found", "unavailable")
+    for model, parts in ((Registration, entry), (OtherRegistration, other)):
+        model.model_validate({**parts, "abandonment": "abandoned", "abandoned_by": ORDER})
+        with pytest.raises(InputValidationError):
+            model.model_validate({**parts, "abandonment": "abandoned"})
+        for state in (*unknown, "limit_reached"):
+            model.model_validate({**parts, "abandonment": state})
+            with pytest.raises(InputValidationError):
+                model.model_validate({**parts, "abandonment": state, "abandoned_by": ORDER})
+    for change in ({"drafts": 2}, {"first_draft": D("2021-01-21")}):
+        with pytest.raises(InputValidationError):
+            OtherRegistration.model_validate({**other, **change})
 
 
 def test_a_listing_takes_effect_only_with_its_certification_and_never_before_it() -> None:
@@ -171,6 +197,25 @@ def test_a_route_result_s_parts_fit_its_outcome(fields: dict[str, object]) -> No
         RouteResult.model_validate(fields)
 
 
+def test_a_stage_is_withheld_exactly_when_the_entry_in_registration_is_unread() -> None:
+    """D96: the last stage in_registration and the entry's search failed or never made."""
+    began = StageFact(stage="in_registration", on=D("2021-02-22"), filings=(S1,))
+    ended = StageFact(stage="deregistered", on=D("2022-02-22"), filings=(S1,))
+    for state in ("unavailable", "limit_reached"):
+        entry = Registration.model_validate({**dict(REGISTERED), "abandonment": state})
+        fields = {**ROUTED, "registration": entry, "listing": None}
+        withheld = {**fields, "stage": None, "stages": (began,)}
+        assert RouteResult.model_validate(withheld).stage is None
+        later = {**fields, "stage": "deregistered", "stages": (began, ended)}
+        assert RouteResult.model_validate(later).stage == "deregistered"
+        for unfit in ({**withheld, "stage": "in_registration"}, {**later, "stage": None}):
+            with pytest.raises(InputValidationError):
+                RouteResult.model_validate(unfit)
+    known = {**ROUTED, "listing": None, "stage": None, "stages": (began,)}
+    with pytest.raises(InputValidationError):
+        RouteResult.model_validate(known)
+
+
 def test_spac_evidence_s_source_filing_and_timing_fit() -> None:
     # The record as served, uncited; or the IPO header (D79), as of the cutoff and cited.
     header = SpacEvidence(
@@ -197,7 +242,7 @@ def test_every_route_model_is_frozen_strict_and_closed() -> None:
         and issubclass(value, BaseModel)
         and value.__module__ == module.__name__
     ]
-    assert len(kinds) == 13
+    assert len(kinds) == 14
     for kind in kinds:
         config = kind.model_config
         assert (config["frozen"], config["strict"], config["extra"]) == (True, True, "forbid")

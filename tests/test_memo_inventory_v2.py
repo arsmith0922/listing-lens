@@ -10,6 +10,7 @@ import inspect
 from pydantic import BaseModel
 
 from listinglens.tools import (
+    models_abandonment,
     models_flags,
     models_notices,
     models_removal,
@@ -24,6 +25,7 @@ from tests.test_memo_inventory import WORDS
 MODULES = (
     models_structure,
     models_route,
+    models_abandonment,
     models_removal,
     models_settle,
     models_flags,
@@ -64,12 +66,12 @@ def test_every_field_of_the_three_results_has_a_line_and_every_line_a_field() ->
     table = set(lines())
     assert sorted(actual - table) == [], "a field without a decision"
     assert sorted(table - actual) == [], "a line for a field that is gone"
-    assert len(actual) == 306
+    assert len(actual) == 328
 
 
 def test_each_tool_has_its_own_table_and_a_shared_model_its_lines_once() -> None:
     sizes = [len(keys(table)) for table in TABLES]
-    assert sizes == [53, 112, 141]
+    assert sizes == [53, 134, 141]
     models = [{key.split(".")[0] for key in keys(table)} for table in TABLES]
     assert not (models[0] & models[1] or models[0] & models[2] or models[1] & models[2])
     assert {"SecRecordCitationView", "FormerNameView"} <= models[0]
