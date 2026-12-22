@@ -51,9 +51,8 @@ WITHDRAWN: Final = "The company's withdrawal (RW) on its file number, or null."
 # AbandonmentLookupView
 SEARCHED: Final = "The file number searched for."
 STATUS: Final = (
-    "read: the search ran, and the registration's abandonment says what it found. unavailable: it "
-    "failed, and the answer is given without it. limit_reached: not searched, past the three one "
-    "call makes."
+    "read: the search ran, and order says what it found. unavailable: it failed, and the answer is "
+    "given without it. limit_reached: not searched, past the three one call makes."
 )
 STAFF_ACTIONS: Final = (
     "The SEC STAFF ACTION filings in the company's record after the registration's latest "

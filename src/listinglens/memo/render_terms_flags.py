@@ -40,6 +40,10 @@ FLAG_KINDS: Final[dict[str, str]] = {
         "ability to continue as a going concern, in an auditor's report under PCAOB AS 2415 or "
         "in the company's own words under FASB ASC 205-40."
     ),
+    "registration_abandoned": (
+        "Of a flag: an SEC order declared one of the company's registrations abandoned under Rule "
+        "479, found by an EDGAR full-text search and never read."
+    ),
     "late_filing_notice": (
         "Of a flag: a notice that a periodic report will be filed late (NT 10-K, NT 10-Q or NT "
         "20-F)."

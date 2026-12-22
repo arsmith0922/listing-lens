@@ -1,6 +1,7 @@
 """The memo's facts from the abandonment searches (D96): the stage abandoned, dated and cited by
 the SEC order. A search that failed, or one past the three a call makes, is a lookup fact with its
 place, citing the first staff action that made it needed, so a missing stage is always explained.
+Each tool makes its own searches, so each has its own facts, and an order is one flag fact.
 Only an abandonment search may be past the limit."""
 
 from __future__ import annotations
@@ -14,13 +15,23 @@ from listinglens.core.errors import FactInvalid
 from listinglens.memo.build import build_fact_set_v2
 from listinglens.memo.citations import SecRecordCite
 from listinglens.memo.facts import FactSet
-from listinglens.memo.values_v2 import LookupValue, RouteValue
+from listinglens.memo.values_v2 import FlagValue, LookupValue, RouteValue
 from listinglens.memo.vocab_v2 import LookupName, LookupReason
-from tests.abandonment_stack import BUSY, LAFAYETTE, lafayette_routes, recorded_search
+from tests.abandonment_stack import (
+    BUSY,
+    HAND_ORDER,
+    LAFAYETTE,
+    four_registrations,
+    lafayette_routes,
+    recorded_search,
+)
 from tests.memo_results_v2 import assemble_v2, texts_v2, texts_with
 
 ORDER = "9999999997-26-001309"
+FLAG = f"flag.registration_abandoned.2026-08-07.{ORDER}"
 PLACE = "lookup.classify_pathway.abandonment"
+FLAGS = "lookup.list_red_flags.abandonment"
+UNREAD = ("abandonment", "upstream_error", [ORDER])
 
 
 def built(texts: dict[str, str]) -> FactSet:
@@ -48,6 +59,10 @@ def lookups(facts: FactSet) -> dict[str, tuple[str, LookupReason, list[str]]]:
     return told
 
 
+def flag_ids(facts: FactSet) -> list[str]:
+    return [fact.id for fact in facts.facts if isinstance(fact.value, FlagValue)]
+
+
 def test_an_abandoned_entry_is_the_routes_stage_cited_by_the_order() -> None:
     facts = built(texts_with(LAFAYETTE, lafayette_routes()))
     route = route_of(facts)
@@ -60,12 +75,25 @@ def test_an_abandoned_entry_is_the_routes_stage_cited_by_the_order() -> None:
     cites = [facts.citations[key] for key in fact.citations]
     assert ORDER in [c.accession_no for c in cites if isinstance(c, SecRecordCite)]
     assert lookups(facts) == {}
+    assert flag_ids(facts) == [FLAG]
 
 
 def test_a_failed_search_withholds_the_stage_and_is_a_lookup_fact() -> None:
     facts = built(failed_texts())
     assert (route_of(facts).stage, route_of(facts).stage_on) == (None, None)
-    assert lookups(facts) == {f"{PLACE}.1": ("abandonment", "upstream_error", [ORDER])}
+    assert lookups(facts) == {f"{PLACE}.1": UNREAD, f"{FLAGS}.1": UNREAD}
+    assert flag_ids(facts) == []
+
+
+def test_each_tool_s_own_failed_search_is_its_own_fact() -> None:
+    """The two tools search separately, so one can fail while the other reads."""
+    read, failed = texts_with(LAFAYETTE, lafayette_routes()), failed_texts()
+    flags = built({**read, "flags": failed["flags"]})
+    assert (route_of(flags).stage, flag_ids(flags)) == ("abandoned", [])
+    assert lookups(flags) == {f"{FLAGS}.1": UNREAD}
+    route = built({**read, "route": failed["route"]})
+    assert (route_of(route).stage, flag_ids(route)) == (None, [FLAG])
+    assert lookups(route) == {f"{PLACE}.1": UNREAD}
 
 
 def test_a_lookup_fact_cites_only_the_first_of_two_staff_actions() -> None:
@@ -78,7 +106,7 @@ def test_a_lookup_fact_cites_only_the_first_of_two_staff_actions() -> None:
     later["index_url"] = first["index_url"].replace("26001309", "26001400")
     failed["staff_actions"] = [first, later]
     facts = built({**texts, "route": json.dumps(route)})
-    assert lookups(facts) == {f"{PLACE}.1": ("abandonment", "upstream_error", [ORDER])}
+    assert lookups(facts) == {f"{PLACE}.1": UNREAD, f"{FLAGS}.1": UNREAD}
 
 
 def test_each_unread_search_is_a_fact_with_its_own_place_and_the_limit_is_one() -> None:
@@ -94,9 +122,20 @@ def test_each_unread_search_is_a_fact_with_its_own_place_and_the_limit_is_one() 
     facts = built({**texts, "route": json.dumps(route)})
     assert route_of(facts).stage is None
     assert lookups(facts) == {
-        f"{PLACE}.2": ("abandonment", "upstream_error", [ORDER]),
+        f"{PLACE}.2": UNREAD,
         f"{PLACE}.3": ("abandonment", "limit_reached", [ORDER]),
+        f"{FLAGS}.1": UNREAD,
     }
+
+
+def test_one_order_for_three_registrations_is_one_flag_fact_and_both_tools_state_the_limit() -> (
+    None
+):
+    routes, _ = four_registrations()
+    facts = built(texts_with(LAFAYETTE, routes))
+    assert flag_ids(facts) == [f"flag.registration_abandoned.2020-06-01.{HAND_ORDER}"]
+    past = ("abandonment", "limit_reached", [HAND_ORDER])
+    assert lookups(facts) == {f"{PLACE}.4": past, f"{FLAGS}.4": past}
 
 
 @pytest.mark.parametrize("name", ["ipo_header", "counterparty", "form25", "settlement_document"])
@@ -111,4 +150,6 @@ def test_no_other_lookup_may_be_past_the_limit(name: LookupName) -> None:
 
 def test_no_memo_company_has_an_abandonment_fact() -> None:
     for label, texts in texts_v2().items():
-        assert not [key for key in lookups(built(texts)) if key.startswith(PLACE)], label
+        facts = built(texts)
+        assert not [key for key in lookups(facts) if key.startswith((PLACE, FLAGS))], label
+        assert not [key for key in flag_ids(facts) if "abandoned" in key], label

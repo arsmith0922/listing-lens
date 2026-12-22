@@ -4,15 +4,16 @@ from typing import Final, get_args
 
 from listinglens.memo import vocab_v2 as v
 from listinglens.memo.build_issuer import FLAGS_V2, filing_list, sec_cite
-from listinglens.memo.build_route import add_lookup
+from listinglens.memo.build_route import add_abandonment_lookups, add_lookup
 from listinglens.memo.collect import Collector
 from listinglens.memo.results_v2 import ToolResultsV2
 from listinglens.memo.values_v2 import AuditorNoteValue, DeadlinesValue, SearchValue
 
 # The rest of the red flags (D88, decision 3): the tool's own numbers of the older flags and of the
 # context entries, which count no fact and cite the list of filings, then the deadline check, the
-# three searches in the tool's order, the lookups that failed and the auditor note when the tool
-# gives one. Context entries and mentions are counted only, never facts (3c rulings 3, 4 and 7).
+# three searches in the tool's order, the lookups that failed, or an abandonment search past the
+# limit (D96), and the auditor note when the tool gives one. Context entries and mentions are
+# counted only, never facts (3c rulings 3, 4 and 7).
 BEFORE_COUNTS, CONTEXT_COUNTS, DEADLINES, SEARCHES, LOOKUPS, NOTE = 4, 5, 6, 7, 8, 9
 WHEN: Final = ("window", "before")
 # The parts the three searches share, copied as the tool gives them.
@@ -124,4 +125,5 @@ def add_search_facts(c: Collector, results: ToolResultsV2) -> None:
     add_lookup(c, rank, (tool, "ipo_header", None), ipo.filing, ipo.error)
     for place, form25 in enumerate(flags.form25_lookups, start=1):
         add_lookup(c, rank, (tool, "form25", place), form25.filing, form25.error)
+    add_abandonment_lookups(c, rank, tool, flags)
     _auditor_note(c, results)

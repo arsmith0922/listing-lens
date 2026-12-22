@@ -70,9 +70,14 @@ def _lookup(lookup: AbandonmentLookup) -> AbandonmentLookupView:
     )
 
 
+def abandonment_lookups(step: AbandonmentStep) -> tuple[AbandonmentLookupView, ...]:
+    """Each search as both tools show it, in the plan's order."""
+    return tuple(_lookup(lookup) for lookup in step.lookups)
+
+
 def abandonments_view(history: History, step: AbandonmentStep) -> Abandonments:
     return Abandonments(
         others=tuple(_other(reg) for reg in history.registrations),
         omitted=history.omitted,
-        lookups=tuple(_lookup(lookup) for lookup in step.lookups),
+        lookups=abandonment_lookups(step),
     )

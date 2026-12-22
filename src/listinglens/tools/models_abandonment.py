@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Final, Literal, NamedTuple
 
@@ -72,6 +73,22 @@ class AbandonmentLookupView(BaseModel):
         if not fits:
             raise InputValidationError(field="abandonment_lookups", value=self.status)
         return self
+
+
+def orders_fit(
+    lookups: Sequence[AbandonmentLookupView],
+    flagged: int,
+    shown: Mapping[str | None, tuple[str, ...]],
+) -> bool:
+    """Each order the searches found is one flag, however many registrations it was found for,
+    and each flag shown, by its order's accession, names them all, oldest first: the lookups come
+    newest first."""
+    named: dict[str | None, tuple[str, ...]] = {}
+    for lookup in reversed(lookups):
+        if lookup.order is not None:
+            accession = lookup.order.accession_no
+            named[accession] = (*named.get(accession, ()), lookup.file_number)
+    return flagged == len(named) and all(named.get(key) == held for key, held in shown.items())
 
 
 class Abandonments(NamedTuple):

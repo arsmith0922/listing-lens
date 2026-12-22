@@ -10,6 +10,7 @@ from listinglens.memo.collect import Collector, Rank
 from listinglens.memo.ids import lookup_id
 from listinglens.memo.results_v2 import ToolResultsV2
 from listinglens.memo.values_v2 import LookupValue, RouteQuestionValue, RouteValue
+from listinglens.tools.models_flags import ListRedFlagsResult
 from listinglens.tools.models_route import ClassifyPathwayResult
 from listinglens.tools.models_structure import SecRecordCitationView
 
@@ -49,6 +50,18 @@ def _stage_on(route: ClassifyPathwayResult) -> tuple[date | None, list[SecRecord
     if not views:
         return None, []
     return views[0].on, list(views[0].filings)
+
+
+def add_abandonment_lookups(
+    c: Collector, rank: Rank, tool: v.LookupTool, result: ClassifyPathwayResult | ListRedFlagsResult
+) -> None:
+    """One fact, with its place, for each abandonment search of the tool that failed or was past
+    the limit (D96), citing the first staff action that made it needed."""
+    for place, search in enumerate(result.abandonment_lookups, start=1):
+        reason: v.LookupReason | None = (
+            "limit_reached" if search.status == "limit_reached" else search.error
+        )
+        add_lookup(c, rank, (tool, "abandonment", place), search.staff_actions[0], reason)
 
 
 def _phrase(route: ClassifyPathwayResult) -> str | None:
@@ -118,8 +131,4 @@ def add_route_facts(c: Collector, results: ToolResultsV2) -> None:
             place,
         )
         add_lookup(c, ROUTE_V2, where, document.filing, document.error)
-    for place, search in enumerate(route.abandonment_lookups, start=1):
-        reason: v.LookupReason | None = (
-            "limit_reached" if search.status == "limit_reached" else search.error
-        )
-        add_lookup(c, ROUTE_V2, (tool, "abandonment", place), search.staff_actions[0], reason)
+    add_abandonment_lookups(c, ROUTE_V2, tool, route)

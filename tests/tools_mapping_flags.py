@@ -29,7 +29,7 @@ FLAGS_MAPPING: dict[type[BaseModel], dict[str, str]] = {
         "kind": "FlagView.kind, FlagCountView.kind",
         "severity": "FlagView.severity, FlagCountView.severity",
         "on": "FlagView.on, FlagCountView.in_window, FlagCountView.before_window",
-        **_same("FlagView", "filing", "item", "period", "report", "detail"),
+        **_same("FlagView", "filing", "item", "period", "report", "detail", "file_numbers"),
     },
     ContextEntry: {
         "kind": "ContextKindView.kind, ContextKindView.in_window, ContextKindView.before_window",

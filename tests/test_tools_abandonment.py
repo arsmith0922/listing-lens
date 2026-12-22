@@ -1,6 +1,7 @@
 """classify_pathway with the abandonment searches (D96), over the recorded stack. Jingrui Wang Pu
 and Lafayette Energy on each day of their hand oracles, whole, with every request made. A company
-with no staff action to explain asks for nothing more, and list_red_flags searches for none yet.
+with no staff action to explain asks for nothing more. list_red_flags has its own file,
+tests/test_tools_flags_abandoned.py.
 Each of the seven failures is shown by its kind, and no other error is caught. The findings reach
 every step and a fourth search is never made, on three recorded records edited in memory for the
 shapes no company has. The views refuse what does not fit, and every text is the approved one."""
@@ -18,7 +19,7 @@ from listinglens.domain.identifiers import Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.ingestion.endpoints import submissions_url
 from listinglens.tools.abandonment_step import abandonment_step
-from listinglens.tools.args import ClassifyPathwayArgs, ListRedFlagsArgs
+from listinglens.tools.args import ClassifyPathwayArgs
 from listinglens.tools.echo import TOOL_CONFIG
 from listinglens.tools.models_abandonment import AbandonmentLookupView, OtherRegistrationView
 from listinglens.tools.models_route import (
@@ -31,11 +32,14 @@ from tests.abandonment_stack import (
     BUSY,
     JINGRUI,
     LAFAYETTE,
+    LUCID,
     SEARCHED,
     STAFF,
     Added,
     edited_record,
+    four_registrations,
     lafayette_routes,
+    lucid_with_an_abandoned_registration,
     order_page,
     recorded_search,
     search_url,
@@ -107,15 +111,6 @@ def test_no_other_recorded_company_is_searched_for(tmp_path: Path, stem: str) ->
     assert [url for url in asked if url.startswith(SEARCH_HOST)] == []
 
 
-def test_list_red_flags_makes_no_abandonment_search_yet(tmp_path: Path) -> None:
-    routes = {**reading_routes(), **lafayette_routes()}
-    start = datetime(2026, 12, 19, 12, tzinfo=UTC)
-    with recorded_service(tmp_path, overrides=routes, start=start) as (service, routed, _):
-        for cik in COMPANIES.values():
-            service.list_red_flags(ListRedFlagsArgs(cik=str(cik)))
-    assert not {recorded_search(stem) for stem in SEARCHED} & set(routed.requested)
-
-
 class Failing:
     """An ingestion service whose every search raises the error."""
 
@@ -153,7 +148,7 @@ def test_an_error_outside_the_seven_is_never_caught(
             abandonment_step(service._ingestion, _searched_record(), datetime(2026, 12, 19).date())
 
 
-LOTUS, LUCID = ROUTE_CIKS["lotus"], ROUTE_CIKS["lucid"]
+LOTUS = ROUTE_CIKS["lotus"]
 
 
 def test_the_findings_reach_the_answer_given_after_the_counterparty_is_read(tmp_path: Path) -> None:
@@ -179,41 +174,17 @@ def test_the_findings_reach_the_answer_given_after_the_counterparty_is_read(tmp_
 
 
 def test_the_findings_choose_the_entry_whose_header_is_read(tmp_path: Path) -> None:
-    """Lucid's record with only its IPO registration, withdrawn, and an older one the SEC declared
-    abandoned. Its IPO is then the entry, so its header is asked for and shows the blank check."""
-    first, order = "333-1", Added("9999999997-20-000001", "2020-06-01", STAFF)
-    others = ("S-1", "S-1/A", "S-4", "S-4/A", "POS AM", "EFFECT")
-    record = edited_record(
-        "lucid",
-        lambda r: r["form"] not in others or r["fileNumber"] == "333-239856",
-        [
-            Added("0001234567-20-000001", "2020-05-01", "S-1", first),
-            order,
-            Added("0001234567-20-000002", "2020-09-01", "RW", "333-239856"),
-        ],
-    )
-    routes: dict[str, Route] = {
-        submissions_url(Cik.parse(LUCID)): record,
-        search_url(LUCID, first): order_page(LUCID, order.accession),
-    }
-    result, _ = classified(tmp_path, LUCID, routes)
+    result, _ = classified(tmp_path, LUCID, lucid_with_an_abandoned_registration())
     assert result.ipo_header_lookup.status == "read"
     assert result.route is not None and result.route.value == "de_spac"
-    assert [o.file_number for o in result.other_registrations] == [first]
+    assert [o.file_number for o in result.other_registrations] == ["333-1"]
 
 
 def test_a_fourth_registration_is_never_searched_and_as_the_entry_hides_the_stage(
     tmp_path: Path,
 ) -> None:
     """Lafayette's record with four S-1s only, and one order found for each of the newest three."""
-    order = Added("9999999997-20-000001", "2020-06-01", STAFF)
-    filed = [
-        Added(f"0001234567-1{n}-000001", f"201{n}-03-01", "S-1", f"333-{n}") for n in range(1, 5)
-    ]
-    record = edited_record("lafayette_energy", lambda _: False, [*filed, order])
-    searches = [search_url(LAFAYETTE, number) for number in ("333-4", "333-3", "333-2")]
-    routes: dict[str, Route] = dict.fromkeys(searches, order_page(LAFAYETTE, order.accession))
-    routes[submissions_url(Cik.parse(LAFAYETTE))] = record
+    routes, searches = four_registrations()
     result, asked = classified(tmp_path, LAFAYETTE, routes)
     assert [url for url in asked if url.startswith(SEARCH_HOST)] == searches
     done = [(lookup.file_number, lookup.status) for lookup in result.abandonment_lookups]

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from listinglens.core.errors import InputValidationError
+from listinglens.domain.abandonment import Abandonment
 from listinglens.domain.filing import FilingRef
 from listinglens.domain.identifiers import AccessionNumber
 from listinglens.domain.issuer import IssuerRecord
@@ -11,6 +12,7 @@ from listinglens.domain.notice import NoticeReading
 from listinglens.domain.removal import Provision, RemovalReading
 from listinglens.domain.warning import AuditorReading, GoingConcernReading
 from listinglens.flags import forms as ff
+from listinglens.flags.abandonment import from_abandonments
 from listinglens.flags.deadlines import deadlines
 from listinglens.flags.items import Key, ends_of, entry, flag, from_items
 from listinglens.flags.models import ContextEntry, ContextKind, Flag, RedFlags, first_day
@@ -30,6 +32,7 @@ from listinglens.routes import removals as rm
 # the same Form 25s as the 3.01s; a stray notice reading is refused there, never applied. The
 # auditor-change and going-concern readings (D87), one per filing, give theirs through
 # flags/warnings.py, and the auditor note comes from the facts and the flags (flags/note.py).
+# The abandonment findings (D96) give theirs through flags/abandonment.py, one for each order.
 FORM_CONTEXT: tuple[tuple[frozenset[str], ContextKind], ...] = (
     (ff.AMENDED_PERIODIC, "amended_periodic_report"),
     (frozenset({ff.COMMENT_LETTER}), "comment_letter"),
@@ -60,6 +63,7 @@ def red_flags(
     notices: Sequence[NoticeReading] = (),
     auditor: Sequence[AuditorReading] = (),
     concern: Sequence[GoingConcernReading] = (),
+    abandonments: Sequence[Abandonment] = (),
 ) -> RedFlags:
     """Every red flag and context filing of the company as of the cutoff (D82)."""
     if facts.cik != record.cik or facts.cutoff != cutoff:
@@ -78,6 +82,7 @@ def red_flags(
     concern_flags, concern_context = from_going_concern(counted, concern, record.cik)
     flags += concern_flags
     context += concern_context
+    flags += from_abandonments(counted, abandonments)
     flags += [
         flag("late_filing_notice", ref) for ref in counted if ref.form_type in ff.LATE_NOTICES
     ]

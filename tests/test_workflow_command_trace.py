@@ -38,8 +38,8 @@ KEYS = (
 HOST = "Trace not sent: LISTINGLENS_LANGFUSE_HOST is not one of Langfuse's cloud hosts."
 TIMEOUT = "Trace not sent: Langfuse did not answer in time."
 CONNECTION = "Trace not sent: the connection to Langfuse failed."
-ONE = "3b657951535543d93823d8100945c01ee68f28ff2c54ddbdcd1cee7c737f2658"
-RETRIED = "d43adaf4b1419f208445a105f43c51f0693437060aec1ba8bf338991948c60ea"
+ONE = "4499e90538bb515c10abe75c82f8c01775b68f1eac652b05b32c2c14531b8eb4"
+RETRIED = "ecfda01c4fb9c3bc34d3bf01fad3c26c545e92e3214b55a2a21b9749b05704f8"
 FAILURE = "9ef85aee3afaf9c7ca87d3e840c67ece5a03482b316e98be2ed1437c107080ac"
 
 

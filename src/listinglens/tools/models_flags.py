@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from listinglens.core.errors import InputValidationError
 from listinglens.tools import flags_text as t
 from listinglens.tools.echo import TOOL_CONFIG, ResultBase
+from listinglens.tools.models_abandonment import AbandonmentLookupView, orders_fit
 from listinglens.tools.models_notices import MentionView, NoticeSearchView
 from listinglens.tools.models_removal import Form25LookupView, QuoteView
 from listinglens.tools.models_route import IpoHeaderLookupView
@@ -28,7 +29,8 @@ from listinglens.tools.models_warnings import (
 # projection and the service may import flags/; a test pins each one to the layer's. Since D84 the
 # 6-K kinds carry the quote of the reading they come from, and the notice search is shown whole;
 # since D87 the auditor-change and going-concern kinds carry a passage quote and a detail, their
-# searches are shown, and the auditor note sits beside them.
+# searches are shown, and the auditor note sits beside them. Since D96 the abandonment searches
+# are shown too, and each order they found is one flag.
 FlagKind = Literal[
     "listing_notice",
     "non_reliance",
@@ -38,6 +40,7 @@ FlagKind = Literal[
     "exchange_deficiency_notice",
     "exchange_delisting_step",
     "going_concern_doubt",
+    "registration_abandoned",
     "late_filing_notice",
     "auditor_change",
     "reported_auditor_change",
@@ -121,15 +124,17 @@ class FlagView(BaseModel):
     detail: Detail | None = Field(description=t.DETAIL)
     auditor_letter: str | None = Field(description=t.AUDITOR_LETTER)
     quote: Quote | None = Field(description=t.FLAG_QUOTE)
+    file_numbers: tuple[str, ...] = Field(description=t.FILE_NUMBERS)
 
     @model_validator(mode="after")
     def _quote_fits(self) -> FlagView:
-        """The quote its kind takes, the detail its kind allows, and a letter only beside a
-        reported auditor change (D87)."""
+        """The quote its kind takes, the detail its kind allows, a letter only beside a reported
+        auditor change (D87), and file numbers exactly for an abandoned registration (D96)."""
         allowed = DETAILS.get(self.kind)
         fits = _quoted(self.quote, self.filing, FLAG_QUOTES.get(self.kind))
         fits = fits and (self.detail is None if allowed is None else self.detail in allowed)
         fits = fits and (self.auditor_letter is None or self.kind == "reported_auditor_change")
+        fits = fits and bool(self.file_numbers) == (self.kind == "registration_abandoned")
         if not fits:
             raise _refuse("flags", self.kind)
         return self
@@ -221,6 +226,9 @@ class ListRedFlagsResult(ResultBase):
     deadlines: DeadlinesView = Field(description=t.DEADLINES)
     ipo_header_lookup: IpoHeaderLookupView = Field(description=t.IPO_HEADER_LOOKUP)
     form25_lookups: tuple[Form25LookupView, ...] = Field(description=t.FORM25_LOOKUPS)
+    abandonment_lookups: tuple[AbandonmentLookupView, ...] = Field(
+        description=t.ABANDONMENT_LOOKUPS
+    )
     mentions: tuple[MentionView, ...] = Field(description=t.MENTIONS)
     notice_search: NoticeSearchView = Field(description=t.NOTICE_SEARCH)
     auditor_search: AuditorSearchView = Field(description=t.AUDITOR_SEARCH)
@@ -242,7 +250,8 @@ class ListRedFlagsResult(ResultBase):
             == len(self.history) + self.history_omitted
             and self.history_omitted >= 0
         )
-        if not fits or not self._notices_fit() or not self._warnings_fit():
+        fits = fits and self._notices_fit() and self._warnings_fit() and self._orders_fit()
+        if not fits:
             raise _refuse("list_red_flags", self.cutoff.isoformat())
         return self
 
@@ -257,6 +266,7 @@ class ListRedFlagsResult(ResultBase):
         failed = {
             "reported_auditor_change": self.auditor_search.status == "unavailable",
             "going_concern_doubt": self.going_concern_search.status == "unavailable",
+            "registration_abandoned": any(s.status != "read" for s in self.abandonment_lookups),
         } | dict.fromkeys(QUOTED_FLAGS, self.notice_search.status == "unavailable")
         if any(c.looked_for == failed.get(c.kind, False) for c in self.flag_counts):
             return False
@@ -279,3 +289,9 @@ class ListRedFlagsResult(ResultBase):
         fits = fits and concern_fits(self.going_concern_search, doubted, alleviated)
         note = self.auditor_note
         return fits and (note is None or note.covers == flagged + self._total("auditor_change"))
+
+    def _orders_fit(self) -> bool:
+        """Each order the abandonment searches found is one flag, counted once (D96)."""
+        flags = [f for f in (*self.flags, *self.history) if f.kind == "registration_abandoned"]
+        shown = {flag.filing.accession_no: flag.file_numbers for flag in flags}
+        return orders_fit(self.abandonment_lookups, self._total("registration_abandoned"), shown)

@@ -1,4 +1,5 @@
-"""Independent copies of the approved v2 term definitions 37 to 67 (D88, commit 5b)."""
+"""Independent copies of the approved v2 term definitions 37 to 67 (D88, commit 5b), and
+71 (D96)."""
 
 from __future__ import annotations
 
@@ -38,6 +39,7 @@ KEYS: Final[dict[int, tuple[str, str]]] = {
     65: ("search.status", "not_needed"),
     66: ("search.status", "read"),
     67: ("search.status", "unavailable"),
+    71: ("flag.flag", "registration_abandoned"),
 }
 TEXTS: Final[dict[int, str]] = {
     37: (
@@ -140,6 +142,10 @@ TEXTS: Final[dict[int, str]] = {
         "Of a search's status: it failed, so no document was read and its flag kinds were "
         "not looked for."
     ),
+    71: (
+        "Of a flag: an SEC order declared one of the company's registrations abandoned under "
+        "Rule 479, found by an EDGAR full-text search and never read."
+    ),
 }
 LENGTHS: Final[dict[int, int]] = {
     37: 191,
@@ -173,6 +179,7 @@ LENGTHS: Final[dict[int, int]] = {
     65: 132,
     66: 37,
     67: 96,
+    71: 144,
 }
 # The definitions whose words after the context are a tool's own: the constant each sentence comes
 # from, one name for every sentence when they share it. ADAPTED ones say the day of this memo

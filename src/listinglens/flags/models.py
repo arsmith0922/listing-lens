@@ -17,7 +17,8 @@ from listinglens.routes.models import CitedFiling
 # annual-report deadlines were checked. The company's own delisting is the outcome, never a flag.
 # The 6-K exchange notices (D84) are two more flag kinds and two more context kinds, and the
 # auditor changes and going-concern doubt (D87) two more flag kinds, with a detail, and one more
-# context kind, with the auditor note beside them.
+# context kind, with the auditor note beside them. A registration an SEC order declared abandoned
+# (D96) is one more flag kind, naming every registration the order was found for.
 STRICT = ConfigDict(frozen=True, strict=True, extra="forbid")
 FlagKind = Literal[
     "listing_notice",
@@ -28,6 +29,7 @@ FlagKind = Literal[
     "exchange_deficiency_notice",
     "exchange_delisting_step",
     "going_concern_doubt",
+    "registration_abandoned",
     "late_filing_notice",
     "auditor_change",
     "reported_auditor_change",
@@ -61,6 +63,7 @@ FLAG_KINDS: Final[tuple[FlagKind, ...]] = (
     "exchange_deficiency_notice",
     "exchange_delisting_step",
     "going_concern_doubt",
+    "registration_abandoned",
     "late_filing_notice",
     "auditor_change",
     "reported_auditor_change",
@@ -85,6 +88,7 @@ SEVERITY: Final[dict[FlagKind, Severity]] = {
     "exchange_deficiency_notice": "high",
     "exchange_delisting_step": "high",
     "going_concern_doubt": "high",
+    "registration_abandoned": "high",
     "late_filing_notice": "medium",
     "auditor_change": "medium",
     "reported_auditor_change": "medium",
@@ -133,6 +137,7 @@ class Flag(BaseModel):
     period: date | None
     report: CitedFiling | None
     detail: Detail | None = None
+    file_numbers: tuple[str, ...] = ()  # the registrations an order was found for (D96)
 
     @model_validator(mode="after")
     def _parts_fit(self) -> Flag:
@@ -142,6 +147,8 @@ class Flag(BaseModel):
             self.severity == SEVERITY[self.kind]
             and (self.detail is None if allowed is None else self.detail in allowed)
             and (self.item is not None) == (self.kind in ITEM_KINDS)
+            and bool(self.file_numbers) == (self.kind == "registration_abandoned")
+            and len(set(self.file_numbers)) == len(self.file_numbers)
             and (self.period is None or self.kind in PERIOD_KINDS)
             and (self.period is not None or not missed)
             and (self.report is None or missed)

@@ -43,13 +43,13 @@ def removal_step(
     record: IssuerRecord,
     facts: IssuerStructure,
     today: date,
-    abandonments: Sequence[Abandonment] | None,
+    abandonments: Sequence[Abandonment],
 ) -> Removals:
     """The step classify_pathway and list_red_flags share (D82), so both read the same Form
     25s: the IPO header ipo_header_to_check names, which can change the delisted stage
     through the absorbed-SPAC rule, then the Form 25s the delisted stage rests on. The abandonment
-    findings are the caller's (D96) and choose the entry. classify_pathway gives its searches',
-    and list_red_flags, which makes no search, gives None."""
+    findings are the caller's (D96) and choose the entry: each tool makes its own searches first
+    and gives what they found."""
     named = ipo_header_to_check(record, facts, today, abandonments)
     header, ipo = _ipo_header_lookup(ingestion, company, named)
     result, readings, lookups = _form25_lookups(
@@ -65,7 +65,7 @@ def _form25_lookups(
     facts: IssuerStructure,
     today: date,
     header: FilingHeader | None,
-    abandonments: Sequence[Abandonment] | None,
+    abandonments: Sequence[Abandonment],
 ) -> tuple[RouteResult, list[RemovalReading], list[Form25Lookup]]:
     """Each Form 25 removal_to_check names, read in filing order: a later one becomes the
     delisted stage only once the one before it reads as a class removal. At most three are

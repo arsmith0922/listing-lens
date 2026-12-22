@@ -48,9 +48,8 @@ _OTHER = {
 }
 _LOOKUP = {
     "file_number": "The file number searched for.",
-    "status": "read: the search ran, and the registration's abandonment says what it found. "
-    "unavailable: it failed, and the answer is given without it. limit_reached: not searched, "
-    "past the three one call makes.",
+    "status": "read: the search ran, and order says what it found. unavailable: it failed, and the "
+    "answer is given without it. limit_reached: not searched, past the three one call makes.",
     "staff_actions": "The SEC STAFF ACTION filings in the company's record after the "
     "registration's latest statement and by the cutoff: what made the search needed. Most such "
     "orders are routine.",

@@ -19,6 +19,7 @@ from listinglens.issuer.models import FilesAs
 from listinglens.tools import models_flags as mf
 from listinglens.tools.echo import TOOL_CONFIG
 from listinglens.tools.models_flags import DeadlinesView, ListRedFlagsResult
+from listinglens.tools.project_abandonment import AbandonmentStep
 from listinglens.tools.project_flags import flags_result
 from listinglens.tools.project_notices import NOT_SEARCHED
 from listinglens.tools.project_route import NOT_NEEDED
@@ -35,7 +36,11 @@ VIEWS = {
     if issubclass(model, BaseModel) and model.__module__ == mf.__name__
 }
 DAY = date(2026, 11, 25)
-UNSEARCHED: tuple[AuditorStep, ConcernStep] = (WarningStep("not_needed"), WarningStep("not_needed"))
+UNSEARCHED: tuple[AuditorStep, ConcernStep, AbandonmentStep] = (
+    WarningStep("not_needed"),
+    WarningStep("not_needed"),
+    AbandonmentStep(),
+)
 
 
 def project(factory: RepositoryFactory, stem: str) -> ListRedFlagsResult:

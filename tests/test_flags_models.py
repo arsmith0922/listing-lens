@@ -29,6 +29,7 @@ from tests.routes_support import HAND, cited
 
 D = date.fromisoformat
 NOTICE = cited(1, "8-K", "2025-03-03")
+ORDER = cited(5, "SEC STAFF ACTION", "2025-03-04")
 REPORT = cited(2, "10-K", "2025-03-01")
 NONE = Deadlines(
     status="no_annual_report",
@@ -56,6 +57,7 @@ def test_every_kind_is_listed_once_in_its_fixed_order() -> None:
         "exchange_deficiency_notice",
         "exchange_delisting_step",
         "going_concern_doubt",
+        "registration_abandoned",
     ]
     assert [kind for kind in FLAG_KINDS if SEVERITY[kind] == "medium"] == [
         "late_filing_notice",
@@ -63,7 +65,7 @@ def test_every_kind_is_listed_once_in_its_fixed_order() -> None:
         "reported_auditor_change",
         "obligation_triggered",
     ]
-    assert (len(FLAG_KINDS), len(CONTEXT_KINDS)) == (12, 8)  # D87's two kinds and one context
+    assert (len(FLAG_KINDS), len(CONTEXT_KINDS)) == (13, 8)  # D96's kind is the last high one
     assert CONTEXT_KINDS[-1] == "going_concern_alleviated"
     assert {
         "listing_notice",
@@ -118,6 +120,23 @@ def test_a_flag_fits_its_kind() -> None:
             _flag(**wrong)
     with pytest.raises((InputValidationError, ValidationError)):
         _flag(kind="missed_annual_report", item=None, on=D("2025-04-29"), filing=REPORT)
+
+
+def test_a_flag_names_registrations_exactly_when_an_order_abandoned_them() -> None:
+    fields: dict[str, object] = {"kind": "registration_abandoned", "item": None}
+    fields |= {"filing": ORDER, "on": ORDER.filed_date}
+    for numbers in (("333-1",), ("333-1", "333-2")):
+        assert _flag(**fields, file_numbers=numbers).file_numbers == numbers
+    assert _flag().file_numbers == ()
+    for wrong in (
+        fields,
+        {**fields, "file_numbers": ("333-1", "333-1")},
+        {**fields, "file_numbers": ("333-1",), "severity": "medium"},
+        {**fields, "file_numbers": ("333-1",), "item": "3.01"},
+        {"file_numbers": ("333-1",)},  # an 8-K names none
+    ):
+        with pytest.raises((InputValidationError, ValidationError)):
+            _flag(**wrong)
 
 
 def test_a_context_entry_names_a_form_25_exactly_when_matched() -> None:

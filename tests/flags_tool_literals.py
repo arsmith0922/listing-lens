@@ -6,7 +6,8 @@ counts list the two 6-K kinds and the context the two 6-K kinds, all zero for a 
 which files no 6-K, so its record is never searched: every kind looked for, no quote, no mention,
 and the notice search not_needed. Since D87 the counts list the auditor-change and going-concern
 kinds and the context the alleviated doubt, all zero: the trimmed record holds no 6-K and no annual
-report, so neither search runs, both are not_needed, and there is no auditor note."""
+report, so neither search runs, both are not_needed, and there is no auditor note. Since D96 the
+counts list the abandoned registration, zero: the record holds no registration to search for."""
 
 from __future__ import annotations
 
@@ -86,6 +87,7 @@ GE = {
                 "exchange_deficiency_notice",
                 "exchange_delisting_step",
                 "going_concern_doubt",
+                "registration_abandoned",
             )
         ),
         *(
@@ -136,6 +138,7 @@ GE = {
     },
     "ipo_header_lookup": {"status": "not_needed", "filing": None, "error": None},
     "form25_lookups": [],
+    "abandonment_lookups": [],
     "mentions": [],
     "notice_search": {
         "status": "not_needed",

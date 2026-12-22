@@ -63,7 +63,11 @@ def ends_of(
 
 
 def flag(
-    kind: FlagKind, ref: FilingRef, item: str | None = None, detail: Detail | None = None
+    kind: FlagKind,
+    ref: FilingRef,
+    item: str | None = None,
+    detail: Detail | None = None,
+    file_numbers: tuple[str, ...] = (),
 ) -> tuple[Key, Flag]:
     """A flag dated by its own filing. A late-filing notice's period, and an annual report's
     going-concern doubt's (D87), is the record's report date; a 6-K's doubt has none."""
@@ -78,6 +82,7 @@ def flag(
         period=ref.report_date if dated else None,
         report=None,
         detail=detail,
+        file_numbers=file_numbers,
     )
     return (ref.filed_date, ev.order(ref)), found
 

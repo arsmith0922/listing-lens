@@ -172,19 +172,30 @@ class ToolService:
 
     def list_red_flags(self, args: ListRedFlagsArgs) -> ListRedFlagsResult:
         """The red flags in the company's own filings as of today (D82), from the record, its
-        issuer facts, the Form 25 readings of the shared step, then the 6-K notice readings (D84)
-        and the auditor-change and going-concern readings (D87). The counterparty is never asked
-        for: it never changes which Form 25 is read."""
+        issuer facts, what classify_pathway's abandonment searches find, made here too (D96), the
+        Form 25 readings of the shared step, then the 6-K notice readings (D84) and the
+        auditor-change and going-concern readings (D87). The counterparty is never asked for: it
+        never changes which Form 25 is read."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
         facts = build_issuer_structure(record, today)
-        found = removal_step(self._ingestion, company, record, facts, today, None)
+        searched = abandonment_step(self._ingestion, record, today)
+        findings = searched.findings()
+        found = removal_step(self._ingestion, company, record, facts, today, findings)
         notices = notice_step(self._ingestion, company, record, today)
         auditor = auditor_step(self._ingestion, company, record, today)
         concern = going_concern_step(self._ingestion, company, record, today)
         readings = (found.readings, notices.readings(), auditor.readings(), concern.readings())
-        flags = red_flags(record, facts, today, *readings)
+        flags = red_flags(record, facts, today, *readings, abandonments=findings)
         return flags_result(
-            echo_of(company), today, flags, found.ipo, found.form25, notices, auditor, concern
+            echo_of(company),
+            today,
+            flags,
+            found.ipo,
+            found.form25,
+            notices,
+            auditor,
+            concern,
+            searched,
         )

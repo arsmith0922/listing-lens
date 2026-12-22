@@ -34,6 +34,7 @@ from listinglens.tools.models_flags import (
 from listinglens.tools.models_removal import QuoteView
 from listinglens.tools.models_structure import SecRecordCitationView
 from listinglens.tools.models_warnings import AuditorNoteView, NoteFactView, PassageQuoteView
+from listinglens.tools.project_abandonment import AbandonmentStep, abandonment_lookups
 from listinglens.tools.project_notices import (
     NoticeStep,
     mention_views,
@@ -108,6 +109,7 @@ def _flag(flag: Flag, joined: Joined) -> FlagView:
         detail=flag.detail,
         auditor_letter=letter,
         quote=joined.quote(flag.kind, accession),
+        file_numbers=flag.file_numbers,
     )
 
 
@@ -190,6 +192,7 @@ def flags_result(
     notices: NoticeStep,
     auditor: AuditorStep,
     concern: ConcernStep,
+    searched: AbandonmentStep,
 ) -> ListRedFlagsResult:
     window = [flag for flag in found.flags if found.counted(flag.on)]
     history = [flag for flag in found.flags if not found.counted(flag.on)]
@@ -203,6 +206,7 @@ def flags_result(
     failed: dict[FlagKind, bool] = dict.fromkeys(QUOTED_FLAGS, notices.status == "unavailable")
     failed["reported_auditor_change"] = auditor.status == "unavailable"
     failed["going_concern_doubt"] = concern.status == "unavailable"
+    failed["registration_abandoned"] = any(done.status != "read" for done in searched.lookups)
     return ListRedFlagsResult(
         company=company,
         evaluated_on=today,
@@ -225,6 +229,7 @@ def flags_result(
         deadlines=_deadlines(found.deadlines),
         ipo_header_lookup=ipo_lookup_view(ipo),
         form25_lookups=tuple(form25_lookup_view(lookup) for lookup in form25),
+        abandonment_lookups=abandonment_lookups(searched),
         mentions=mention_views(notices),
         notice_search=notice_search_view(notices),
         auditor_search=auditor_search_view(auditor),

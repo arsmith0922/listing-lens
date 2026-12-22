@@ -19,6 +19,7 @@ ListRedFlagsResult.context | nested
 ListRedFlagsResult.deadlines | nested
 ListRedFlagsResult.ipo_header_lookup | nested: and a lookup fact when it failed
 ListRedFlagsResult.form25_lookups | nested: and a lookup fact for each that failed
+ListRedFlagsResult.abandonment_lookups | nested: and a lookup fact for each not read
 ListRedFlagsResult.mentions | fact search mentions of the notice search, their number
 ListRedFlagsResult.notice_search | nested
 ListRedFlagsResult.auditor_search | nested
@@ -36,6 +37,7 @@ FlagView.report | fact flag report_filed, and citation of the late report's row
 FlagView.detail | fact flag detail
 FlagView.auditor_letter | fact flag letter, whether a letter is attached, never its name
 FlagView.quote | nested: the flag's entry in the quote table
+FlagView.file_numbers | dropped: the registrations the order was found for, the order is cited
 FlagCountView.kind | fact count flags.window.kind, its name and flag, in the tool's kind order
 FlagCountView.severity | fact count flags.before.high and flags.before.medium
 FlagCountView.in_window | check the window counted whole, by the tool's model
