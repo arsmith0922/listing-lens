@@ -34,14 +34,13 @@ class Found(NamedTuple):
 
 def _event_date(sentence: str) -> date | None:
     """The first date written "on Month D, YYYY", or None; a date that cannot be is None."""
-    for found in nw.DATE.finditer(sentence):
-        if nw.ON_BEFORE.search(sentence[: found.start()]):
-            month = nw.MONTHS.index(found.group(1)) + 1
-            try:
-                return date(int(found.group(3)), month, int(found.group(2)))
-            except ValueError:
-                return None
-    return None
+    found = nw.EVENT_DATE.search(sentence)
+    if found is None:
+        return None
+    try:
+        return date(int(found.group(3)), nw.MONTHS.index(found.group(1)) + 1, int(found.group(2)))
+    except ValueError:
+        return None
 
 
 def _retold(sentence: str, filed: date) -> bool:

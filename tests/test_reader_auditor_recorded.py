@@ -89,11 +89,10 @@ def test_a_filing_with_a_cover_and_a_release_is_decided_by_its_cover(
 
 
 def _event(sentence: str) -> date | None:
-    for found in nw.DATE.finditer(sentence):
-        if nw.ON_BEFORE.search(sentence[: found.start()]):
-            month = nw.MONTHS.index(found.group(1)) + 1
-            return date(int(found.group(3)), month, int(found.group(2)))
-    return None
+    found = nw.EVENT_DATE.search(sentence)
+    if found is None:
+        return None
+    return date(int(found.group(3)), nw.MONTHS.index(found.group(1)) + 1, int(found.group(2)))
 
 
 def test_the_retelling_window_lies_far_from_both_recorded_groups() -> None:

@@ -97,6 +97,26 @@ def test_each_word_and_rule_reads_as_built(
     assert said(read(sentence)) == expected
 
 
+RETOLD, OWN = "January 2, 2024", "October 1, 2024"
+
+
+@pytest.mark.parametrize(
+    ("dates", "outcome"),
+    [
+        (f"dated {RETOLD}", "change"),  # no "on" before it
+        (f"dated {RETOLD}, on {OWN},", "change"),
+        (f"dated {OWN}, on {RETOLD},", "retelling"),
+        (f"upon {RETOLD}", "change"),
+        (f"upon {OWN} and on {RETOLD}", "retelling"),
+        (f"on {OWN} and on {RETOLD}", "change"),  # the first of two
+        (f"on {RETOLD} and on {OWN}", "retelling"),
+        (f"on September 31, 2024 and on {RETOLD}", "change"),  # one that cannot be ends the search
+    ],
+)
+def test_the_event_date_is_the_first_that_on_stands_right_before(dates: str, outcome: str) -> None:
+    assert read(f"The Company, by a letter {dates} dismissed its {FIRM}.").outcome == outcome
+
+
 def test_who_ended_it_comes_from_the_deciding_sentence_alone() -> None:
     reading = read(
         f"(i) {_on(14)}, X LLP, the {FIRM}, notified the Company of its decision to resign as "

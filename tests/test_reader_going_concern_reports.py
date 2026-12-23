@@ -15,7 +15,10 @@ from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.warning import GoingConcernReading
 from listinglens.reader import going_concern_words as w
 from listinglens.reader.going_concern import read_going_concern
+from listinglens.reader.going_concern_reports import Report, report_of, reports
+from listinglens.reader.passage_text import Passage
 from listinglens.reader.quotes import passage_text
+from listinglens.reader.sentences import sentence_spans
 
 CIK = Cik.parse(1990446)
 FILING = AccessionNumber.parse("0001683168-25-005173")
@@ -115,6 +118,49 @@ def test_a_doubt_belongs_to_the_report_it_lies_in() -> None:
     assert read(*paragraphs).outcome == "earlier_report"
     own_doubt = (opinion("December 31, 2023"), TENURE, opinion(), DOUBT, TENURE)
     assert said(read(*own_doubt)) == ("existing", "auditor_report")
+
+
+FIRST, SECOND, THIRD = (Report(a, z, None) for a, z in ((10, 20), (20, 30), (40, 50)))
+
+
+@pytest.mark.parametrize(
+    ("at", "report"),
+    [
+        (0, None), (9, None),  # before the first opinion
+        (10, None),  # the opinion itself
+        (11, FIRST), (15, FIRST), (19, FIRST),  # inside, to its last character
+        (20, None),  # its end, where the next opinion starts
+        (21, SECOND), (29, SECOND), (30, None), (35, None), (40, None),
+        (41, THIRD), (49, THIRD), (50, None), (99, None),  # and past the last
+    ],
+)  # fmt: skip
+def test_a_place_is_in_the_report_it_lies_inside_and_no_other(
+    at: int, report: Report | None
+) -> None:
+    assert report_of((FIRST, SECOND, THIRD), at) == report
+    assert report_of((), at) is None
+
+
+def _ends(*lines: str) -> list[int]:
+    """Where each report of these lines ends: the number of the line that starts there, or the
+    number of lines for the text's end."""
+    text = "\n".join(lines)
+    starts = [sum(len(line) + 1 for line in lines[:at]) for at in range(len(lines))]
+    found = reports(Passage(0, len(text), text, tuple(sentence_spans(text))))
+    assert [report.start for report in found] == [
+        start for start, line in zip(starts, lines, strict=True) if line == opinion()
+    ]
+    return [[*starts, len(text)].index(report.end) for report in found]
+
+
+def test_a_report_ends_at_the_first_tenure_sentence_after_its_opinion_and_before_the_next() -> None:
+    own, note = opinion(), "Note 2 follows."
+    assert _ends(own, note, TENURE, note) == [2]
+    assert _ends(own, TENURE, note, TENURE) == [1]  # the first of two
+    assert _ends(TENURE, own, note) == [3]  # one before the opinion ends nothing
+    assert _ends(own, note, own, TENURE) == [2, 3]  # nor does one after the next opinion
+    assert _ends(TENURE, own, TENURE, note, own, note, TENURE, TENURE) == [2, 6]
+    assert _ends(TENURE, TENURE, note) == []
 
 
 def _described(distance: int) -> list[str]:

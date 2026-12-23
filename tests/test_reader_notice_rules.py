@@ -12,7 +12,7 @@ import pytest
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.notice import NoticeReading
 from listinglens.flags.forms import NOTICE_PHRASES
-from listinglens.reader.notices import phrase_pattern, read_notice
+from listinglens.reader.notices import counted, phrase_pattern, read_notice
 
 CIK = Cik.parse(1705402)
 FILING = AccessionNumber.parse("0001234567-25-000001")
@@ -58,6 +58,24 @@ MARKERS = (
 def test_a_marker_before_the_decisive_words_makes_them_conditional(marker: str) -> None:
     assert outcome(f"{LETTER} {marker} {DEFICIENT}.") == "not_a_notice"
     assert outcome(f"{LETTER} {DEFICIENT}, {marker} it acts.") == "deficiency"
+
+
+@pytest.mark.parametrize("marker", MARKERS)
+def test_a_marker_that_touches_the_decisive_words_makes_them_conditional(marker: str) -> None:
+    assert outcome(f"{LETTER} {marker}{DEFICIENT[6:]}.") == "not_a_notice"
+    assert outcome(f"{LETTER} x{marker}{DEFICIENT[6:]}.") == "deficiency"  # no word by itself
+
+
+def test_a_marker_counts_for_the_phrases_after_it_alone() -> None:
+    two = "Nasdaq notified us: not in compliance, {} below compliance."
+    for text, found in (
+        (two.format("may be"), ["not in compliance"]),
+        (two.format("May"), ["not in compliance", "below compliance"]),
+        (two.replace(": not", ": ifnot"), ["below compliance"]),  # a word to the first alone
+        ("If ever Nasdaq notified us: below compliance, it may act.", []),  # the first of two
+        ("It may be that Nasdaq notified us: below compliance, if it acts.", []),
+    ):
+        assert [text[f.at : f.to] for f in counted(text, [(0, len(text))], FILED)] == found
 
 
 def test_the_until_sentence_recorded_counts_its_extension() -> None:
@@ -117,6 +135,15 @@ def test_a_date_that_cannot_be_leaves_the_sentence_undated() -> None:
     assert outcome(sentence) == "deficiency"
 
 
+def test_the_event_date_is_the_first_that_on_stands_right_before() -> None:
+    old, new = "January 2, 2024", "June 5, 2025"
+    retold = (f"dated {new} on {old}", f"upon {new} on {old}", f"on {old} and on {new}")
+    fresh = (f"dated {old} on {new}", f"upon {old}", f"on {new} and on {old}")
+    for dates in (*retold, *fresh, f"on June 31, 2025 and on {old}"):  # which cannot be
+        found = outcome(f"Nasdaq notified the Company {dates} that {DEFICIENT}.")
+        assert found == ("not_a_notice" if dates in retold else "deficiency"), dates
+
+
 def test_the_precedence_a_step_then_a_deficiency_then_regained() -> None:
     assert outcome(NOTICE, STEP) == outcome(STEP, NOTICE) == "delisting_step"
     assert outcome(REGAINED, NOTICE) == outcome(NOTICE, REGAINED) == "deficiency"
@@ -144,6 +171,13 @@ def test_the_panel_rule_a_condition_is_a_step_and_a_compliance_finding_is_regain
     )
     no_finding = "The Hearings Panel issued a decision granting the minimum bid price request."
     assert outcome(no_finding) == "delisting_step"
+
+
+def test_a_panel_condition_is_looked_for_in_every_panel_sentence() -> None:
+    free = "Nasdaq said the Panel granted it time and the Hearings Panel issued a decision."
+    held = free.replace(".", " subject to conditions.")
+    assert outcome(free, free, REGAINED) == "regained"
+    assert outcome(held, free, REGAINED) == outcome(free, held, REGAINED) == "delisting_step"
 
 
 @pytest.mark.parametrize(

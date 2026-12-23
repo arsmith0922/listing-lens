@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from datetime import date
 from typing import NamedTuple
 
@@ -11,7 +12,8 @@ from listinglens.reader.passage_text import Passage
 # that opens "In our opinion" and says the statements present fairly, to its tenure sentence
 # ("served as the Company's auditor"), or for want of one REPORT_REACH characters, and never past
 # the next opinion. A doubt sentence inside a report is the auditor's; any other is the company's.
-# A report's period is the first date after "as of" in its opinion, else after "ended".
+# A report's period is the first date after "as of" in its opinion, else after "ended". The reports
+# are in order and never overlap, and so are the sentences, so each is found by bisection.
 
 
 class Report(NamedTuple):
@@ -42,15 +44,17 @@ def reports(passage: Passage) -> tuple[Report, ...]:
     found: list[Report] = []
     for at, (start, end) in enumerate(opinions):
         bound = opinions[at + 1][0] if at + 1 < len(opinions) else len(text)
-        tenure = next((t for t in tenures if start < t < bound), None)
-        stop = tenure if tenure is not None else min(start + w.REPORT_REACH + 1, bound)
+        after = bisect_right(tenures, start)
+        tenure = tenures[after] if after < len(tenures) else bound
+        stop = tenure if tenure < bound else min(start + w.REPORT_REACH + 1, bound)
         found.append(Report(start, stop, _period(text[start:end])))
     return tuple(found)
 
 
 def report_of(found: tuple[Report, ...], at: int) -> Report | None:
     """The report a sentence starting at this character lies in, if any."""
-    return next((report for report in found if report.start < at < report.end), None)
+    before = bisect_left(found, at, key=lambda report: report.start)
+    return found[before - 1] if before and at < found[before - 1].end else None
 
 
 def earlier(report: Report, own_period: date | None) -> bool:

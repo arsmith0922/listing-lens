@@ -51,25 +51,27 @@ EVENT: Final = re.compile(
 # A retelling opens with one of these, or its event date, the first date written "on Month D,
 # YYYY", is more than RETELLING_DAYS before the filing. A date after "dated" is a letter's own.
 OPENER: Final = re.compile(r"As previously (?:disclosed|reported|announced)\b", re.IGNORECASE)
-DATE: Final = re.compile(rf"\b({'|'.join(MONTHS)})\s+(\d{{1,2}}),?\s+(\d{{4}})")
-ON_BEFORE: Final = re.compile(r"\b(?:on|On)\s+$")
+EVENT_DATE: Final = re.compile(rf"\b(?:on|On)\s+({'|'.join(MONTHS)})\s+(\d{{1,2}}),?\s+(\d{{4}})")
 
 # A decisive phrase is conditional when one of these comes before it in its sentence. "may" is
 # matched in lower case only: "May" and "MAY" are the month.
-MARKER: Final = re.compile(
-    r"\b(?:if|unless|until|in the event|should|provided that|could|would|will provide|"
-    r"there can be no assurance)\b",
-    re.IGNORECASE,
+_MARKERS: Final = (
+    "if|unless|until|in the event|should|provided that|could|would|will provide|"
+    "there can be no assurance"
 )
+MARKER: Final = re.compile(rf"\b(?:{_MARKERS})\b", re.IGNORECASE)
 MAY: Final = re.compile(r"\bmay\b")
+MARKER_LENGTH: Final = max(map(len, _MARKERS.split("|")))  # the most characters a marker has
 
 # The decisive phrases of each outcome. The order of these is the precedence: a delisting step,
-# then a deficiency, then regained compliance.
+# then a deficiency, then regained compliance. After the stems withdr, commence, initiate and grant
+# at most 20 letters may follow, so that one long word that repeats a stem is read in linear time.
+# A word with more letters than that after its stem does not count, and no such word exists.
 STEP: Final = re.compile(
     r"determined to delist|determination to delist|Staff Determination|delisting determination|"
     r"additional basis for delisting|Delisting Notice|"
-    r"withdr\w* (?:of )?its request for (?:a |the )?(?:Nasdaq )?[Hh]earing|will be suspended|"
-    r"will file a Form 25|(?:commence|initiate)\w* (?:suspension and )?delisting "
+    r"withdr\w{0,20} (?:of )?its request for (?:a |the )?(?:Nasdaq )?[Hh]earing|will be suspended|"
+    r"will file a Form 25|(?:commence|initiate)\w{0,20} (?:suspension and )?delisting "
     r"(?:procedures|proceedings)"
 )
 PANEL: Final = re.compile(
@@ -84,7 +86,7 @@ DEFICIENCY: Final = re.compile(
     r"is below (?:the )?(?:\w+.s )?continued listing standards?|[Ff]ailure to [Ss]atisfy|"
     r"[Nn][Oo][Nn]-?[Cc][Oo][Mm][Pp][Ll][Ii][Aa][Nn][Cc][Ee] (?:[Nn][Oo][Tt][Ii][Cc][Ee]|"
     r"[Nn]otification)|[Dd]eficiency (?:[Nn]otices?|[Nn]otifications?|[Ll]etters?)|"
-    r"(?:received|grant\w*|approved) (?:the Company |our |its )?(?:an? )?(?:additional )?"
+    r"(?:received|grant\w{0,20}|approved) (?:the Company |our |its )?(?:an? )?(?:additional )?"
     r"(?:\w+[- ]calendar[- ]day )?(?:extension|exception)|"
     r"accepted (?:the Company.s |its )?(?:compliance )?[Pp]lan|"
     r"approved our application to extend"

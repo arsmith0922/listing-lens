@@ -37,14 +37,13 @@ class Found(NamedTuple):
 
 def _event_date(sentence: str) -> date | None:
     """The first date written "on Month D, YYYY", or None; a date that cannot be is None."""
-    for found in w.DATE.finditer(sentence):
-        if w.ON_BEFORE.search(sentence[: found.start()]):
-            month = w.MONTHS.index(found.group(1)) + 1
-            try:
-                return date(int(found.group(3)), month, int(found.group(2)))
-            except ValueError:
-                return None
-    return None
+    found = w.EVENT_DATE.search(sentence)
+    if found is None:
+        return None
+    try:
+        return date(int(found.group(3)), w.MONTHS.index(found.group(1)) + 1, int(found.group(2)))
+    except ValueError:
+        return None
 
 
 def _retelling(sentence: str, filed: date) -> bool:
@@ -54,13 +53,22 @@ def _retelling(sentence: str, filed: date) -> bool:
     return told is not None and (filed - told).days > w.RETELLING_DAYS
 
 
-def _conditional(before: str) -> bool:
-    return w.MARKER.search(before) is not None or w.MAY.search(before) is not None
+def _marker_end(sentence: str) -> int:
+    """Where the sentence's first conditional marker ends, or past the sentence for none."""
+    hits = (pattern.search(sentence) for pattern in (w.MARKER, w.MAY))
+    return min((hit.end() for hit in hits if hit is not None), default=len(sentence) + 1)
+
+
+def _touched(sentence: str, at: int) -> bool:
+    """Whether a marker touches the phrase that starts here, as in "ifnot in compliance". The
+    sentence is cut at the phrase, so the marker is a whole word before it."""
+    near = max(at - w.MARKER_LENGTH, 0)
+    return any(pattern.search(sentence, near, at) for pattern in (w.MARKER, w.MAY))
 
 
 def counted(text: str, spans: Sequence[tuple[int, int]], filed: date) -> list[Found]:
     """Every decisive phrase that counts: in an event sentence that is no retelling, with no
-    conditional marker before it."""
+    conditional marker before it. A sentence's first marker is found once for all its phrases."""
     found: list[Found] = []
     for start, end in spans:
         sentence = text[start:end]
@@ -68,12 +76,20 @@ def counted(text: str, spans: Sequence[tuple[int, int]], filed: date) -> list[Fo
             continue
         if _retelling(sentence, filed):
             continue
+        marker_end = _marker_end(sentence)
         for kind, pattern in KINDS:
             for phrase in pattern.finditer(sentence):
-                if not _conditional(sentence[: phrase.start()]):
+                if marker_end > phrase.start() and not _touched(sentence, phrase.start()):
                     at = start + phrase.start()
                     found.append(Found(kind, start, end, at, start + phrase.end()))
     return found
+
+
+def _holding(text: str, found: Sequence[Found], pattern: re.Pattern[str]) -> list[Found]:
+    """Those whose sentence holds the pattern. Each sentence is read once, however many phrases
+    it has."""
+    held = {span for span in {(f.start, f.end) for f in found} if pattern.search(text, *span)}
+    return [item for item in found if (item.start, item.end) in held]
 
 
 def decide(text: str, found: Sequence[Found]) -> tuple[NoticeOutcome, Found] | None:
@@ -88,8 +104,7 @@ def decide(text: str, found: Sequence[Found]) -> tuple[NoticeOutcome, Found] | N
         outcome, deciding = "delisting_step", ("step", "panel")
     elif "panel" in kinds:
         panels = [item for item in found if item.kind == "panel"]
-        conditioned = any(w.PANEL_CONDITION.search(text[p.start : p.end]) for p in panels)
-        if "regained" in kinds and not conditioned:
+        if "regained" in kinds and not _holding(text, panels, w.PANEL_CONDITION):
             outcome, deciding = "regained", ("regained",)
         else:
             outcome, deciding = "delisting_step", ("panel",)
@@ -100,8 +115,7 @@ def decide(text: str, found: Sequence[Found]) -> tuple[NoticeOutcome, Found] | N
     else:
         return None
     chosen = [item for item in found if item.kind in deciding]
-    ended = [item for item in chosen if w.ENDS_SENTENCE.search(text[item.start : item.end])]
-    return outcome, (ended or chosen)[0]
+    return outcome, (_holding(text, chosen, w.ENDS_SENTENCE) or chosen)[0]
 
 
 def phrase_pattern(phrases: Sequence[str]) -> re.Pattern[str]:

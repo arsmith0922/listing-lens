@@ -122,6 +122,34 @@ def test_passages_that_overlap_or_touch_merge_and_the_order_of_hits_does_not_mat
     assert passages(body, [18, 4, 11], 0, 0) == ((3, 24),)  # and so does the third
 
 
+def test_each_end_is_carried_on_to_the_next_hit_until_a_nearer_one_is_there() -> None:
+    body = b"aaaa>bbbb>cccc>dddd"  # a ">" at 4, 9 and 14, and 19 bytes
+    assert passages(body, [1, 2], 0, 0) == ((0, 5),)  # both before the first
+    assert passages(body, [6, 8], 0, 0) == ((5, 10),)  # two hits in one passage
+    assert passages(body, [1, 12], 0, 0) == ((0, 5), (10, 15))  # the second has nearer ones
+    assert passages(body, [4, 5], 0, 0) == ((5, 10),) == passages(body, [5], 0, 0)
+    assert passages(body, [9, 9], 0, 0) == ((10, 10),)  # a cut at the hit is both its ends
+    assert passages(body, [16, 18], 0, 0) == ((15, 19),)  # none after them: the body's end
+    assert passages(body, [6, 12], 2, 2) == ((5, 15),)  # looked for from 4 and 8, from 10 and 14
+    assert passages(body, [6, 12], 3, 1) == ((0, 15),)  # and from 3 and 9
+
+
+@pytest.mark.parametrize(
+    ("body", "found"),
+    [
+        (b"x" * 20, ((0, 20),)),  # none at all
+        (b">" + b"x" * 19, ((1, 20),)),  # one before every hit
+        (b"x" * 19 + b">", ((0, 20),)),  # one after every hit
+        (b"xx>" + b"x" * 14 + b">xx", ((3, 18),)),  # and both
+    ],
+)
+def test_hits_with_no_cut_between_them_share_one_passage(
+    body: bytes, found: tuple[tuple[int, int], ...]
+) -> None:
+    for before, after in ((0, 0), (1, 1), (2, 0), (0, 5)):
+        assert passages(body, [5, 9, 12], before, after) == found
+
+
 def test_negative_margins_are_refused() -> None:
     with pytest.raises(InputValidationError):
         passages(b"<a>", [0], -1, 0)

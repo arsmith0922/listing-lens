@@ -1,10 +1,11 @@
 """The time and the memory of the readers on hostile pages (D97): each reader reads each page within
 one bound, and the memory of many open elements stays under another. The pages are the ones whose
 cost once grew with the square of their size: elements that never close, a long line of sentences,
-and one phrase used many times in a sentence. Every page is really read: its reader finds in it
-what was put there. The bounds are far above what the readers take and far below what they took.
-Not yet linear, so not among the pages: a date, or for read_notice a decisive phrase, many times
-in one sentence that names an event."""
+one phrase used many times in a sentence, a date, a decisive phrase or a stem many times in a
+sentence that names an event, many reports and doubts, and many hits with no tag between them. Where
+a page of this size does not show such a cost well, the part that had it is called by itself on
+more. Every page is really read: its reader finds in it what was put there. The bounds are far
+above what the readers take and far below what they took."""
 
 from __future__ import annotations
 
@@ -22,7 +23,11 @@ from listinglens.reader.exhibit_only import exhibit_note
 from listinglens.reader.form25 import read_form25
 from listinglens.reader.form25_fields import ADDRESS_LABEL, CLASS_LABEL
 from listinglens.reader.going_concern import read_going_concern
-from listinglens.reader.notices import read_notice
+from listinglens.reader.going_concern_reports import Report, report_of, reports
+from listinglens.reader.notices import Found, Kind, counted, decide, read_notice
+from listinglens.reader.passage_text import Passage
+from listinglens.reader.passage_words import RECORD_AFTER, RECORD_BEFORE
+from listinglens.reader.passages import passages
 from listinglens.reader.sections import read_sections
 from listinglens.reader.settling import read_settling
 from listinglens.reader.settling_words import READ_BUDGET
@@ -32,6 +37,8 @@ FILED = date(2026, 1, 2)
 SECONDS: Final = 1.0  # the bound on one read
 OPEN: Final = 40_000  # the bytes of a page of open elements
 LINE: Final = 100_000  # and of any other, the most the settling reader reads
+TIMES: Final = 20_000  # how many reports, sentences or phrases
+BODY: Final = 4_000_000  # the bytes of a body with no tag, and a hit at every 32nd
 AROUND: Final = 1_000  # what is kept of a page's bytes for what stands before and after it
 MIB: Final = 2**20
 
@@ -42,6 +49,10 @@ MARK = (
     f"about the {SEARCHED}. "
 )
 MANY = f"{PHRASE}, an auditor dismissed, substantial doubt, {SEARCHED}, "
+DATE = "May 1, 2025 "
+OPINION = "In our opinion it presents fairly."
+TENURE = "We served as the Company's auditor."
+DOUBT = "Substantial doubt about our ability to continue as a going concern exists."
 
 
 def _fill(unit: str, size: int) -> str:
@@ -53,6 +64,11 @@ def _tags(unit: str, size: int) -> str:
     only the bytes near a word."""
     parts = size // 5_000 + 1
     return (_fill(unit, size // parts - len(MARK)) + MARK) * parts
+
+
+def _event(unit: str, size: int) -> str:
+    """One sentence that names an event, with the unit over and over and one phrase that counts."""
+    return f"Nasdaq notified us of our auditor dismissed {_fill(unit, size)} not in compliance."
 
 
 PAGES: Final[dict[str, tuple[int, Callable[[int], str]]]] = {
@@ -70,6 +86,14 @@ PAGES: Final[dict[str, tuple[int, Callable[[int], str]]]] = {
     "one_phrase_many_times": (LINE, lambda size: _fill(f"{PHRASE} ", size)),
     "every_phrase_many_times": (LINE, lambda size: _fill(MANY, size)),
     "many_initials": (LINE, lambda size: _fill("A. ", size)),
+    "one_date_many_times": (LINE, lambda size: _event(DATE, size)),
+    "one_deficiency_many_times": (LINE, lambda size: _event("not in compliance ", size)),
+    "one_panel_decision_many_times": (LINE, lambda size: _event("Panel granted ", size)),
+    "withdr_in_one_long_word": (LINE, lambda size: _event("withdr", size)),
+    "commence_in_one_long_word": (LINE, lambda size: _event("commence", size)),
+    "grant_in_one_long_word": (LINE, lambda size: _event("grant", size)),
+    "many_opinions_and_doubts": (LINE, lambda size: _fill(f"{OPINION} {DOUBT} ", size)),
+    "many_hits_with_no_tag": (LINE, lambda size: _fill("our auditor in substantial doubt ", size)),
 }
 
 
@@ -160,6 +184,76 @@ def test_each_reader_reads_each_hostile_page_within_the_bound(reader: str, page:
     spent = time.perf_counter() - started
     assert read  # it found what was put there
     assert spent < SECONDS
+
+
+def _counts(unit: str) -> bool:
+    text = _event(unit, 2 * LINE)
+    return len(counted(text, [(0, len(text))], FILED)) == 1
+
+
+def _decides(kind: Kind, outcome: str) -> bool:
+    """A sentence with many phrases of one kind, in a document that finds compliance too."""
+    text = _event(DATE, 2 * LINE)
+    found = [Found(kind, 0, len(text), at, at + 1) for at in range(TIMES)]
+    decided = decide(text, [*found, Found("regained", 0, len(text), 0, 1)])
+    return decided is not None and decided[0] == outcome
+
+
+def _report_for_each_doubt() -> bool:
+    found = tuple(Report(at, at + 5, None) for at in range(0, 10 * TIMES, 10))
+    return all(report_of(found, report.start + 1) == report for report in found)
+
+
+def _tenure_for_each_opinion() -> bool:
+    text = f"{TENURE}\n" * TIMES + f"{OPINION}\n" * TIMES
+    long, first = len(TENURE) + 1, (len(TENURE) + 1) * TIMES
+    spans = [(at, at + long - 1) for at in range(0, first, long)]
+    spans += [(at, at + len(OPINION)) for at in range(first, len(text), len(OPINION) + 1)]
+    return len(reports(Passage(0, len(text), text, tuple(spans)))) == TIMES
+
+
+def _ends_for_each_hit() -> bool:
+    found = passages(b"x" * BODY, range(0, BODY, 32), RECORD_BEFORE, RECORD_AFTER)
+    return found == ((0, BODY),)
+
+
+PARTS: Final[dict[str, Callable[[], bool]]] = {
+    "the_event_date_of_a_notice": lambda: _counts(DATE),
+    "the_event_date_of_an_auditor_change": lambda: _auditor(_event(DATE, 2 * LINE)),
+    "withdr": lambda: _counts("withdr"),
+    "commence": lambda: _counts("commence"),
+    "initiate": lambda: _counts("initiate"),
+    "grant": lambda: _counts("grant"),
+    "the_condition_of_a_panel_decision": lambda: _decides("panel", "regained"),
+    "how_a_sentence_ends": lambda: _decides("deficiency", "deficiency"),
+    "the_report_of_each_doubt": _report_for_each_doubt,
+    "the_tenure_of_each_opinion": _tenure_for_each_opinion,
+    "the_ends_of_each_passage": _ends_for_each_hit,
+}
+
+
+@pytest.mark.parametrize("part", list(PARTS))
+def test_each_part_that_once_took_the_square_of_its_input_is_within_the_bound(part: str) -> None:
+    started = time.perf_counter()
+    read = PARTS[part]()
+    spent = time.perf_counter() - started
+    assert read  # it found what was put there
+    assert spent < SECONDS
+
+
+@pytest.mark.parametrize(
+    ("stem", "after"),
+    [
+        ("withdr", "its request for a hearing"),
+        ("commence", "delisting proceedings"),
+        ("initiate", "delisting procedures"),
+        ("grant", "an extension"),
+    ],
+)
+def test_at_most_twenty_letters_follow_a_stem(stem: str, after: str) -> None:
+    for letters, found in ((0, 1), (20, 1), (21, 0)):
+        text = f"Nasdaq notified us: {stem}{'e' * letters} {after}."
+        assert len(counted(text, [(0, len(text))], FILED)) == found, letters
 
 
 def test_each_page_is_as_long_as_it_says_and_none_is_past_what_is_read() -> None:
