@@ -6,7 +6,9 @@ search's phrases (D84), which reach the notice reader as an argument. The notice
 sit in reader/notice_words.py alone: its two other modules hold no word literal. The settling
 reading's words (D86) sit in reader/settling_words.py alone, and no module holds a settling phrase,
 which reaches the settling reader as an argument too. The passage anchors and margins (D87) sit in
-reader/passage_words.py alone, and reader/ holds none of the D87 searches' phrases. Outside reader/
+reader/passage_words.py alone, with the bytes of the alternate-page mark (D97), and reader/ holds
+none of the D87 searches' phrases. The titles a prospectus's contents are read by (D97) sit in
+reader/section_words.py alone, and nothing in src/ calls its sections yet. Outside reader/
 only the route steps (D81, moved out of the tool service by D96),
 the 6-K notice step (D84) and the settle step (D86) import it, each matched on its exact path parts
 with sibling self-tests."""
@@ -49,6 +51,10 @@ SEARCH = frozenset(  # the searches' phrases and forms (D84, D87), never the rea
 )
 PASSAGE_WORDS = (*PACKAGE, "passage_words.py")
 PASSAGE_MODULES = ((*PACKAGE, "passages.py"), (*PACKAGE, "passage_text.py"))
+SECTION_WORDS = (*PACKAGE, "section_words.py")
+SECTION_MODULES = ((*PACKAGE, "contents.py"), (*PACKAGE, "sections.py"))
+STATEMENT = "listinglens.domain.statement"
+SECTIONS = {f"listinglens.reader.{name}" for name in ("contents", "section_words", "sections")}
 
 
 def find_unapproved_imports(text: str) -> set[str]:
@@ -176,7 +182,42 @@ def test_the_passage_anchors_sit_only_in_passage_words() -> None:
     held = {rel: byte_words(text) for rel, text in files.items() if byte_words(text)}
     assert set(held) == {"/".join(PASSAGE_WORDS)}
     assert held["/".join(PASSAGE_WORDS)] >= {b"substantial", b"doubt", b"presents?", b"fairly"}
+    assert held["/".join(PASSAGE_WORDS)] >= {rb"\[alternat(?:e|ive)", b"page"}  # D97
     assert byte_words('X = (b"auditor", b">", b" ")\n') == {b"auditor"}
+
+
+def test_the_titles_of_the_sections_sit_only_in_section_words() -> None:
+    files = dict(_sources(*PACKAGE))
+    named = {rel for rel in files if PurePosixPath(rel).name.startswith(("section", "content"))}
+    assert named == {"/".join(SECTION_WORDS), *("/".join(m) for m in SECTION_MODULES)}
+    for module in (files["/".join(m)] for m in SECTION_MODULES):
+        assert word_literals(module) == set() and byte_words(module) == set()
+    home = word_literals(files["/".join(SECTION_WORDS)])
+    assert home >= {"Cover", "table of contents", "risk factors", "the offering"}
+    assert word_literals('X = "experts"\nY = "the offering"\n') == {"the offering"}
+
+
+def imports_the_sections(text: str) -> bool:
+    """Whether the source imports the sections or their models, by module or from a package."""
+    names = _imported(text)
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.ImportFrom):
+            names |= {f"{node.module}.{alias.name}" for alias in node.names}
+    return bool(names & {STATEMENT, *SECTIONS})
+
+
+def test_nothing_in_src_calls_the_sections_yet() -> None:
+    own = {"/".join(parts) for parts in (SECTION_WORDS, *SECTION_MODULES)}
+    importers = {rel for rel, text in _sources("src") if imports_the_sections(text)}
+    assert importers == own  # each of the three imports another, or the models
+    for text in (
+        "from listinglens.reader.sections import read_sections\n",
+        "from listinglens.reader import contents\n",
+        "from listinglens.domain import filing, statement\n",
+        "import listinglens.reader.section_words as w\n",
+    ):
+        assert imports_the_sections(text), text
+    assert not imports_the_sections("from listinglens.reader import sentences, passages\n")
 
 
 def settling_phrases(text: str) -> set[str]:

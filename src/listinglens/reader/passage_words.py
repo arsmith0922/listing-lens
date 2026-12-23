@@ -22,6 +22,9 @@ DOUBT: Final = re.compile(rb"substantial" + _GAP + rb"doubt", re.IGNORECASE)
 # "present fairly", or "presents fairly" as L Catterton's 2021 10-K writes its opinion.
 OPINION: Final = re.compile(rb"presents?" + _GAP + rb"fairly", re.IGNORECASE)
 AUDITOR: Final = re.compile(rb"auditor|accountant|accounting" + _GAP + rb"firm", re.IGNORECASE)
+# Where a document marks a page of a second prospectus, as "[Alternate Page for Resale Prospectus]"
+# or "[Alternative Page" (D97). A mark that is shown, never an anchor a passage is read around.
+ALTERNATE_PAGE: Final = re.compile(rb"\[alternat(?:e|ive)" + _GAP + rb"page", re.IGNORECASE)
 GOING_CONCERN_ANCHORS: Final = (DOUBT, OPINION)
 AUDITOR_ANCHORS: Final = (AUDITOR,)
 # Each anchor's name, the one place it is written, for the recorder's line.

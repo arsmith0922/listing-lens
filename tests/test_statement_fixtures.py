@@ -1,4 +1,4 @@
-"""The 12 whole prospectuses (D97), each compressed in tests/fixtures/edgar/: each gives back the
+"""The 13 whole prospectuses (D97), each compressed in tests/fixtures/edgar/: each gives back the
 document whose size and hash its manifest entry records, and that document begins with the window
 an earlier run committed. Where the window was cut from the same fetch, the whole document's hash
 is also the one recorded with it. The four windows D86 recorded are of an earlier fetch."""
@@ -22,6 +22,7 @@ WINDOWS = {
     "cnfinance_0001193125-18-320893_d544187d424b4.htm": "reading",
     "ddc_0001213900-23-087762_ff12023a7_ddc.htm": "reading",
     "ddc_0001213900-23-088829_f424b41123_ddc.htm": "reading",
+    "fitness_fanatics_0001493152-26-049736_formf-1a.htm": "statement",
     "guitar_group_0001185185-26-005604_guitarf1a1111726.htm": "reading",
     "hacker_interstellar_0001213900-26-128116_ea0243202-22.htm": "reading",
     "jingrui_wang_pu_0001104659-26-125497_tm2611036d2_f1a.htm": "reading",

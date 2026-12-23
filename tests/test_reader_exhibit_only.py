@@ -1,5 +1,5 @@
 """Whether an amendment holds no prospectus (D97). The five recorded ones each give the filer's own
-note, copied by hand from the document, and 17 recorded prospectuses give none, by either sign. On
+note, copied by hand from the document, and 18 recorded prospectuses give none, by either sign. On
 hand-made documents: each sign alone is not enough, sign one is looked for in the whole document and
 sign two only at its start, and a note always holds both of its words."""
 
@@ -68,6 +68,7 @@ WHOLES = {
     "cnfinance_0001193125-18-320893_d544187d424b4.htm": 3,
     "ddc_0001213900-23-087762_ff12023a7_ddc.htm": 3,
     "ddc_0001213900-23-088829_f424b41123_ddc.htm": 3,
+    "fitness_fanatics_0001493152-26-049736_formf-1a.htm": 2,
     "guitar_group_0001185185-26-005604_guitarf1a1111726.htm": 2,
     "hacker_interstellar_0001213900-26-128116_ea0243202-22.htm": 3,
     "jingrui_wang_pu_0001104659-26-125497_tm2611036d2_f1a.htm": 2,
@@ -190,7 +191,7 @@ def test_an_instruction_in_the_note_is_only_quoted() -> None:
     assert found is not None and found.anchor_text == told
 
 
-def test_the_words_of_the_two_signs_sit_in_one_file_of_the_reader() -> None:
+def test_the_words_of_the_two_signs_sit_in_one_file_but_for_a_title_the_contents_need() -> None:
     held: dict[str, set[str]] = {}
     for path in Path(exhibit_only.__file__).parent.glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -198,5 +199,7 @@ def test_the_words_of_the_two_signs_sit_in_one_file_of_the_reader() -> None:
                 said = node.value.casefold()
                 words = {word for word in ("amendment", "exhibit", "risk") if word in said}
                 held.setdefault(path.name, set()).update(words)
-    assert {name for name, words in held.items() if words} == {"exhibit_only.py"}
-    assert held["exhibit_only.py"] == {"amendment", "exhibit", "risk"}
+    assert {name: words for name, words in held.items() if words} == {
+        "exhibit_only.py": {"amendment", "exhibit", "risk"},
+        "section_words.py": {"risk"},  # the title every contents must list
+    }

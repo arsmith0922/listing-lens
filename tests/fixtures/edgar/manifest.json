@@ -3731,5 +3731,14 @@
     "url": "https://www.sec.gov/Archives/edgar/data/1936031/000165495425003034/lafa_s1a.htm",
     "whole_sha256": "9fb7358ca6ea838c3b83e2056a007d7d18cb68919245948ded74bc407459f2f8",
     "whole_size": 2148521
+  },
+  {
+    "compression": "xz",
+    "fetched_at": "2026-12-22T19:27:46.856150+00:00",
+    "file": "whole_fitness_fanatics_0001493152-26-049736_formf-1a.htm.xz",
+    "sha256": "17785732cf2419374f73e425adc604efdecd5d3894eed9bf34d8cf97fcc87f6a",
+    "url": "https://www.sec.gov/Archives/edgar/data/2065232/000149315226049736/formf-1a.htm",
+    "whole_sha256": "23937cad99fc787afa1cde13f06d4c6c90c1c01f4fec7d64d42f4a650376f853",
+    "whole_size": 3429575
   }
 ]
