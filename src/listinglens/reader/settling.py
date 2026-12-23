@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.identifiers import AccessionNumber, Cik
@@ -19,7 +19,8 @@ from listinglens.reader.window import is_html, window
 # no text is unread with its reason, never an error. A phrase counts word for word, case ignored,
 # inside one sentence, with no letter, digit or underscore touching either end, unless a negator is
 # among the few words before it in that sentence. A phrase that holds a negator itself is not
-# negated by it: only the words before the phrase are looked at.
+# negated by it: only the words before the phrase are looked at, found by walking back from it.
+_STEP: Final = 64  # how many characters the walk back takes first, doubled until it has enough
 
 
 class Start(NamedTuple):
@@ -37,10 +38,21 @@ def _pattern(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){re.escape(phrase)}(?!\w)", re.IGNORECASE)
 
 
-def _negated(before: str) -> bool:
-    """Whether a negator is among the last words of the sentence's text before a phrase."""
-    words = w.WORD.findall(before.casefold())[-w.NEGATED_WITHIN :]
-    near = f" {' '.join(words)} "
+def _words_before(text: str, start: int, at: int) -> list[str]:
+    """The last words of the text from start to at, case folded, at most NEGATED_WITHIN. One more
+    word than that shows that the walk back has not cut the first of them."""
+    step = _STEP
+    while True:
+        first = max(start, at - step)
+        words: list[str] = w.WORD.findall(text[first:at].casefold())
+        if first == start or len(words) > w.NEGATED_WITHIN:
+            return words[-w.NEGATED_WITHIN :]
+        step *= 2
+
+
+def _negated(text: str, start: int, at: int) -> bool:
+    """Whether a negator is among the last words before a phrase, in the sentence from start."""
+    near = f" {' '.join(_words_before(text, start, at))} "
     return any(f" {negator} " in near for negator in w.NEGATORS)
 
 
@@ -50,7 +62,7 @@ def _matches(text: str, spans: Sequence[Span], phrase: str, where: Where) -> lis
     found: list[PhraseMatch] = []
     for start, end in spans:
         for hit in pattern.finditer(text, start, end):
-            if _negated(text[start : hit.start()]):
+            if _negated(text, start, hit.start()):
                 continue
             match = locate(text, hit.start(), hit.end(), where, w.SETTLING_SECTION)
             first, last = quote_span(text, start, end, hit.start(), hit.end())

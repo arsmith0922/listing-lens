@@ -10,7 +10,7 @@ from listinglens.domain.removal import ClassFound, ProvisionFound, RemovalReadin
 from listinglens.reader.classes import SECTION as CLASS_SECTION
 from listinglens.reader.form25 import read_form25
 from listinglens.reader.form25_fields import SECTION as BOX_SECTION
-from listinglens.reader.normalize import TEXT_RULES, Normalized, normalize
+from listinglens.reader.normalize import TEXT_RULES, Normalized, elements_at, normalize
 from listinglens.reader.quotes import verify
 from tests.form25_oracles import LENGTHS, ORACLES, Oracle
 
@@ -90,11 +90,11 @@ def test_the_quote_lengths_are_the_addendum_s() -> None:
 
 @pytest.mark.parametrize("stem", [s for s, o in ORACLES.items() if o.document.endswith(".xml")])
 def test_each_xml_form_holds_its_three_elements_once_by_their_lowercased_names(stem: str) -> None:
-    paths = _text(ORACLES[stem]).paths
+    found = _text(ORACLES[stem])
     root, *fields = XML_NAMES
-    assert paths.count((root,)) == 1
-    assert all(paths.count((root, name)) == 1 for name in fields)
-    assert not any(any(tag != tag.lower() for tag in path) for path in paths)
+    assert len(elements_at(found, (root,))) == 1
+    assert all(len(elements_at(found, (root, name))) == 1 for name in fields)
+    assert not any(tag != tag.lower() for tag, _ in found.elements)
 
 
 def test_lucid_s_cover_keeps_its_sgml_wrapper_and_drops_the_served_script() -> None:

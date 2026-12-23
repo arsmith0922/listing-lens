@@ -4,6 +4,8 @@ a space and a capital, a digit or an opening quote; never after an abbreviation 
 
 from __future__ import annotations
 
+import pytest
+
 from listinglens.reader.sentences import sentence_spans
 
 
@@ -41,6 +43,46 @@ def test_an_abbreviation_or_an_initial_never_ends_a_sentence() -> None:
         "Jan. 5 to John A. Smith.",
         "Done.",
     ]
+
+
+@pytest.mark.parametrize(
+    "whole",
+    [
+        "Sold to (Inc. Group) at par.",
+        'Sold to "Corp. Two" at par.',
+        "Sold to \u201cCo. Three\u201d at par.",
+        "Sold to ...Inc. Group at par.",  # the periods before its first letter are no part of it
+        "Sold to .A. Smith at par.",
+        "Sold to X.Y.Z. Smith at par.",  # its last part is one capital letter
+        "Sold to 5Inc. Group at par.",
+        "Sold to \u00e9Inc. Group at par.",  # a letter past Z is no part of it either
+        "Sold to \u00c9A. Smith at par.",
+        "Inc. Group sold it.",
+        "A. Smith sold it.",
+    ],
+)
+def test_the_word_before_a_period_starts_at_its_first_letter_from_a_to_z(whole: str) -> None:
+    assert sentences(f"{whole} Then more.") == [whole, "Then more."]
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        (". Then more.", [".", "Then more."]),  # at the line's start, with no word before it
+        ("... Then more.", ["...", "Then more."]),
+        ("One\n. Then more.", ["One", ".", "Then more."]),
+        ("Inc\n. Then more.", ["Inc", ".", "Then more."]),  # a word on the line before is not it
+        ("It is 5. Then more.", ["It is 5.", "Then more."]),
+        ("It is Inc . Then more.", ["It is Inc .", "Then more."]),
+        ("It is Inc.. Then more.", ["It is Inc..", "Then more."]),
+        ("It is Zinc. Then more.", ["It is Zinc.", "Then more."]),
+        ("It is \u00c9. Then more.", ["It is \u00c9.", "Then more."]),  # no letter from A to Z
+        ("It is x.y. Then more.", ["It is x.y.", "Then more."]),
+        ("It is a.Inc. Then more.", ["It is a.Inc.", "Then more."]),  # the whole word is a.Inc
+    ],
+)
+def test_a_period_after_any_other_word_or_none_ends_a_sentence(text: str, found: list[str]) -> None:
+    assert sentences(text) == found
 
 
 def test_a_closing_quote_or_parenthesis_stays_with_its_sentence() -> None:

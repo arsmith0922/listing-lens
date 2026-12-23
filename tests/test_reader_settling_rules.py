@@ -52,15 +52,42 @@ def test_the_fourth_word_before_negates_and_the_fifth_does_not() -> None:
     )  # only "than" is near
 
 
+def test_fewer_than_four_words_before_are_all_looked_at() -> None:
+    assert count("Firm commitment basis.") == 1
+    assert count("No firm commitment basis.") == 0
+    assert count("On a firm commitment basis.") == 1
+    assert count("Not on a firm commitment basis.") == 0
+
+
+@pytest.mark.parametrize("long", [1, 20, 21, 63, 64, 65, 200, 5_000])
+def test_the_four_words_are_the_same_however_long_they_are(long: int) -> None:
+    three = " ".join(["x" * long] * 3)
+    assert count(f"It is not {three} {FIRM}.") == 0  # the fourth
+    assert count(f"It is not x {three} {FIRM}.") == 1  # the fifth
+    assert count(f"It cannot {three} {FIRM}.") == 1  # the fourth, and only its end is a negator
+    assert count(f"It is not {'; ' * long}{FIRM}.") == 0  # what is between them is no word
+
+
+def test_no_word_is_cut_wherever_the_walk_back_stops() -> None:
+    for space in range(1, 140):
+        spaced = f"a b{'.' * space}c"
+        assert count(f"It cannot {spaced} {FIRM}.") == 1, space
+        assert count(f"It is not {spaced} {FIRM}.") == 0, space
+
+
 def test_a_word_keeps_its_apostrophes_and_hyphens() -> None:
     for mark in ("'", CURLY):
         assert count(f"No buyer{mark}s first-time well-known offer, firm commitment basis.") == 1
         assert count(f"No buyer{mark}s first-time offer, firm commitment basis.") == 0
     assert count("A no-load, notable firm commitment basis.") == 1  # neither word is a negator
+    assert count("It is not-firm commitment basis.") == 1  # the word right before it is "not-"
+    assert count("It is not - firm commitment basis.") == 0  # and here a hyphen is a word alone
 
 
 def test_a_negator_in_the_sentence_before_or_after_the_phrase_does_not_negate_it() -> None:
     assert count("The issuer has none. Firm commitment basis applies.") == 1
+    assert count("It has none. On a firm commitment basis.") == 1
+    assert count("It has none.</p><p>On a firm commitment basis.") == 1
     assert count("It is on a firm commitment basis, not otherwise.") == 1
 
 

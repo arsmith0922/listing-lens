@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Final
 
 from listinglens.domain.removal import Provision
-from listinglens.reader.normalize import Normalized, Span, element_span
+from listinglens.reader.normalize import Normalized, Span, element_span, elements_at
 
 # Where a Form 25 holds its class and its rule box (D81), as the recorded forms show them.
 #
@@ -46,14 +46,14 @@ SECTION: Final = "Rule provision relied upon"
 
 def xml_class(normalized: Normalized) -> Span | None:
     """The XML form's class description, under its one root."""
-    if sum(1 for path in normalized.paths if path == (ROOT,)) != 1:
+    if len(elements_at(normalized, (ROOT,))) != 1:
         return None
     return element_span(normalized, XML_CLASS)
 
 
 def xml_box(normalized: Normalized) -> tuple[Provision, Span] | None:
     """The XML form's rule provision, when its value is exactly one of the six."""
-    if sum(1 for path in normalized.paths if path == (ROOT,)) != 1:
+    if len(elements_at(normalized, (ROOT,))) != 1:
         return None
     span = element_span(normalized, XML_BOX)
     if span is None:

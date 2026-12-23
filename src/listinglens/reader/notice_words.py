@@ -25,7 +25,6 @@ MONTHS: Final = (
 # but never after one of these abbreviations or a single capital letter.
 SENTENCE_END: Final = re.compile(r"[.?!][\"\u201d\u2019)]*(?=\s+[\"\u201c\u2018(A-Z0-9])")
 ENDS_SENTENCE: Final = re.compile(r"[.?!][\"\u201d\u2019)]*$")
-WORD_BEFORE: Final = re.compile(r"([A-Za-z][A-Za-z.]*)$")
 INITIAL: Final = re.compile(r"[A-Z]")
 ABBREVIATIONS: Final = frozenset(
     {
