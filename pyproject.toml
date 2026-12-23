@@ -3,7 +3,8 @@ name = "listinglens"
 version = "0.1.0"
 description = "MCP server and evaluated agent assessing US-listed companies for integrity and delisting risk"
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
+# Before 3.12.14 html.parser read some unclosed markup in quadratic time: CVE-2025-6069, gh-153030.
+requires-python = ">=3.12.15,<3.13"
 license = { text = "MIT" }
 dependencies = [
     "anthropic==2.3.0",
