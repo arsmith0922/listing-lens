@@ -1,7 +1,8 @@
 """The settling reader on the 18 recorded role documents (D86): each reads as its oracle wrote it
-by hand from the bytes; each phrase's status, recomputed by R3's rule from the recordings and the
-uses past the trim, is the table's; each company settles on its ruled route or stays unsettled;
-and each recording is the start of its document, cut where the reader's window cannot notice."""
+by hand from the bytes; each phrase's status, recomputed by R3's rule from the recordings, the
+uses past the trim and Lafayette Energy's window (D97), is the table's; each company settles on its
+ruled route or stays unsettled; and each recording is the start of its document, cut where the
+reader's window cannot notice."""
 
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from listinglens.reader.window import is_html, window
 from listinglens.routes.phrases import ROUTES
 from tests import settling_oracles as o
 from tests.conftest import EDGAR_FIXTURES_DIR
+from tests.settling_evidence import LAFAYETTE, LAFAYETTE_RULED, LAFAYETTE_WINDOW
 
 PHRASES = tuple(dict.fromkeys(phrase.phrase for phrase in o.TABLE))
 TRIM = READ_BUDGET + 65_536  # A1: each recording is the window at this budget
@@ -33,6 +35,9 @@ MANIFEST: dict[str, dict[str, str | int | bool]] = {
 }
 
 
+# What decides each status: the 18 documents and Lafayette's window, for every phrase of its reason.
+EVIDENCE = (*o.DOCUMENTS, LAFAYETTE)
+COMPANIES = {**o.COMPANIES, LAFAYETTE.stem: LAFAYETTE_RULED}
 PRIOR_DOCUMENT = o.Document("lcaa", "0001047469-21-000495", PRIOR.split("_")[-1], ())
 
 
@@ -41,6 +46,8 @@ def prior_body() -> bytes:
 
 
 def fixture(document: o.Document) -> str:
+    if document == LAFAYETTE:
+        return LAFAYETTE_WINDOW
     return f"settling_{document.stem}_{document.filing}_{document.name}"
 
 
@@ -54,7 +61,7 @@ def read(
     return read_settling(
         body_of(document) if body is None else body,
         document.name,
-        cik=Cik.parse(o.COMPANIES[document.stem].cik),
+        cik=Cik.parse(COMPANIES[document.stem].cik),
         accession=AccessionNumber.parse(document.filing),
         phrases=phrases,
     )
@@ -102,8 +109,8 @@ def status_of(phrase: o.Phrase) -> o.Status:
     include one of each of the reason's routes; provisional otherwise. A phrase for a route
     outside its set is blocking when nothing recorded of the set's companies counts it and the
     window of a company of that route does (ruling 1)."""
-    companies = {stem: ruled for stem, ruled in o.COMPANIES.items() if ruled.why == phrase.why}
-    documents = [document for document in o.DOCUMENTS if document.stem in companies]
+    companies = {stem: ruled for stem, ruled in COMPANIES.items() if ruled.why == phrase.why}
+    documents = [document for document in EVIDENCE if document.stem in companies]
     if phrase.route not in ROUTES[phrase.why]:
         anywhere = any(phrase.phrase in held(document)[1] for document in documents)
         prior = found(read(PRIOR_DOCUMENT, (phrase.phrase,), prior_body()))
@@ -126,6 +133,29 @@ def status_of(phrase: o.Phrase) -> o.Status:
 )
 def test_each_phrase_s_status_recomputes_from_the_recordings(phrase: o.Phrase) -> None:
     assert status_of(phrase) == phrase.status
+
+
+def test_lafayette_s_window_is_the_only_evidence_for_its_phrase_and_reads_as_its_oracle() -> None:
+    reading = read(LAFAYETTE, PHRASES)
+    assert reading.not_read is None
+    assert [
+        (m.phrase, m.match.char_start, m.match.anchor_text, m.quote.char_start, m.quote.anchor_text)
+        for m in reading.matches
+    ] == [(m.written.casefold(), m.start, m.written, m.quoted, m.quote) for m in LAFAYETTE.matches]
+    assert found(reading) == set(LAFAYETTE_RULED.settled_by) == {o.FIRM_IPO}
+    assert not [d for d in o.DOCUMENTS if o.FIRM_IPO in held(d)[1]]
+    # It decides as the others do: a phrase it holds could never settle a direct listing.
+    direct = o.Phrase(o.OFFERING, Pathway.DIRECT_LISTING, o.FIRM_IPO, (), "dropped")
+    assert status_of(direct) == direct.status
+
+
+def test_no_window_of_a_direct_listing_holds_a_traditional_ipo_phrase() -> None:
+    direct = [d for d in o.DOCUMENTS if o.COMPANIES[d.stem].route == Pathway.DIRECT_LISTING]
+    phrases = {
+        p.phrase for p in o.TABLE if p.why == o.OFFERING and p.route == Pathway.TRADITIONAL_IPO
+    }
+    assert len(direct) == 6 and len(phrases) == 5
+    assert [held(document)[1] & phrases for document in direct] == [set()] * 6
 
 
 def test_the_ten_uses_past_the_trim_are_listed_each_with_its_document_s_hash() -> None:

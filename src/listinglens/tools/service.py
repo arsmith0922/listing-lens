@@ -10,6 +10,7 @@ from listinglens.ingestion.throttle import Clock
 from listinglens.issuer.build import build_issuer_structure
 from listinglens.routes.classify import classify_route, link_to_check
 from listinglens.routes.history import other_registrations
+from listinglens.routes.statements import earlier_statements
 from listinglens.standards.ruleset import Ruleset
 from listinglens.tools.abandonment_step import abandonment_step
 from listinglens.tools.args import (
@@ -142,7 +143,8 @@ class ToolService:
         record of the company it names, which never changes which Form 25 sets the stage. The two
         header lookups never both apply: the first needs an offering entry, the second a merger
         registration, and a reading never changes the entry. Last, the settle step reads the
-        candidates' documents when it may (D86), and never changes the stage."""
+        candidates' documents when it may (D86), or for a latest statement with no prospectus an
+        earlier one of the same entry (D97), and never changes the stage."""
         company = self._resolve(args)
         today = today_utc(self._clock)
         record = self._ingestion.issuer_record(company)
@@ -156,7 +158,10 @@ class ToolService:
             result = classify_route(
                 record, facts, today, given, found.header, found.readings, findings
             )
-        result, step = settle_step(self._ingestion, company, result, found.ipo, found.form25)
+        earlier = earlier_statements(record, result)
+        result, step = settle_step(
+            self._ingestion, company, result, found.ipo, found.form25, earlier
+        )
         entry = None if result.registration is None else result.registration.file_number
         history = other_registrations(record, today, findings, entry)
         return route_result(

@@ -58,7 +58,7 @@ def test_the_phrases_are_the_calibrated_phrases_of_the_route_layer_in_order() ->
         if phrase.status == "calibrated"
     )
     assert members(vocab_v2.Phrase) == calibrated
-    assert len(calibrated) == 5
+    assert len(calibrated) == 6
 
 
 def test_each_search_reads_the_kinds_the_flags_tool_says_it_reads() -> None:

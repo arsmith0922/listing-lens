@@ -50,7 +50,7 @@ def read(role: str, filing: dict[str, object], name: str, quoted: int) -> dict[s
     }  # fmt: skip
     return {
         "role": role, "filing": filing, "document": name, "status": "read", "error": None,
-        "not_read": None, "found": [found],
+        "not_read": None, "found": [found], "passed_over": [],
     }  # fmt: skip
 
 
@@ -65,10 +65,12 @@ COINBASE = {
     "scope_note": "Routes and stages are read from the SEC's submissions records (form types, "
     "dates, file numbers and 8-K items, and the company's SIC and former names), where needed "
     "one SEC filing header (CIKs and SIC codes only), up to three Form 25s (the classes each "
-    "removed and the rule box it marks), the start of up to two prospectuses (fixed phrases only) "
-    "and up to three EDGAR full-text searches for an SEC order declaring a registration abandoned "
-    "(whether one matches, never its text), and are not verified by ListingLens. This output is a "
-    "risk signal, not investment advice and not a recommendation to buy or sell any security.",
+    "removed and the rule box it marks), the start of up to two prospectuses (fixed phrases "
+    "only), each found through its filing's own document list, after stepping over up to three "
+    "amendments that hold no prospectus, and up to three EDGAR full-text searches for an SEC order "
+    "declaring a registration abandoned (whether one matches, never its text), and are not "
+    "verified by ListingLens. This output is a risk signal, not investment advice and not a "
+    "recommendation to buy or sell any security.",
     "cutoff": "2026-10-31",
     "outcome": "route",
     "route": "direct_listing",
@@ -88,6 +90,11 @@ COINBASE = {
                 "traditional_ipo", "less the underwriting discounts and commissions", "calibrated"
             ),
             phrase("traditional_ipo", "firm commitment basis", "calibrated"),
+            phrase(
+                "traditional_ipo",
+                "this is a firm commitment initial public offering",
+                "calibrated",
+            ),
             phrase("spac_ipo", "blank check company", "blocking"),
         ],
         "documents": [

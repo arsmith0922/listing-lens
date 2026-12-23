@@ -161,25 +161,25 @@ def test_a_statement_filed_after_day_is_not_taken(
 def test_whatever_else_a_tool_asks_for_is_recorded_whole(
     run: Runner, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The record names the fee exhibit for the latest statement, which today's settle step reads,
-    and an SEC STAFF ACTION after it makes both tools search for an order (D96)."""
+    """An SEC STAFF ACTION after the latest statement makes both tools search for an order (D96).
+    The record names that statement's fee exhibit, which no tool asks for: the settle step reads
+    the file its index page types (D97), recorded already."""
     action: Row = ("9999999997-26-009001", "2026-12-01", "SEC STAFF ACTION", "", "filename1.pdf")
     held = rows(*ROWS[:-1], (LATEST, "2026-11-24", "F-1/A", ENTRY, "ex-fee.htm"), action)
-    fee, search = FILED[3].url("ex-fee.htm"), found()
+    search = found()
     asked = f"q=%22declared+abandoned%22+%22{ENTRY}%22&forms=SEC+STAFF+ACTION&ciks={FITNESS.cik}"
     url = f"https://efts.sec.gov/LATEST/search-index?{asked}"
 
     def change(bodies: Bodies, committed: Bodies) -> None:
         held(bodies, committed)
-        bodies.update({fee: b"<p>Fees.</p>", url: search})
+        bodies[url] = search
 
     harness = run(change)
     harness.module.main(["statements"])
     out = capsys.readouterr().out.splitlines()
-    assert "fitness_fanatics: it and list_red_flags asked for 2 more" in out
+    assert "fitness_fanatics: it and list_red_flags asked for 1 more" in out
     more = {
         f"statement_search_fitness_fanatics_{ENTRY}.json": (url, search),
-        f"statement_fitness_fanatics_{LATEST}_ex-fee.htm": (fee, b"<p>Fees.</p>"),
     }
     entries = recorded(harness)
     assert set(entries) == {name for name, *_ in committed_files()} | set(more)
@@ -187,7 +187,7 @@ def test_whatever_else_a_tool_asks_for_is_recorded_whole(
         assert entries[name]["url"] == at and (harness.edgar / name).read_bytes() == body
     typed = f"statement_fitness_fanatics_{LATEST}_formf-1a.htm"
     assert (harness.edgar / typed).read_bytes() == BODIES[FILED[3].main]
-    assert len(set(harness.asked())) == len(harness.asked()) == 39
+    assert len(set(harness.asked())) == len(harness.asked()) == 38
 
 
 def test_hacker_interstellars_typed_file_is_fetched_and_never_the_one_its_record_names(

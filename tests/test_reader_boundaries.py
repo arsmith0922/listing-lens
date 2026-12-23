@@ -198,7 +198,7 @@ def test_the_settling_reading_s_words_sit_only_in_settling_words() -> None:
 def test_reader_holds_no_settling_phrase() -> None:
     held = {rel: settling_phrases(text) for rel, text in _sources(*PACKAGE)}
     assert {rel: phrases for rel, phrases in held.items() if phrases} == {}
-    assert len(SETTLING) == 14
+    assert len(SETTLING) == 15
     sample = 'X = re.compile("On a Firm Commitment Basis")\nY = ("trust account", "underwriter")\n'
     assert settling_phrases(sample) == {"firm commitment basis", "trust account"}
 

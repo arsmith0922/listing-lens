@@ -242,7 +242,7 @@ def test_every_route_model_is_frozen_strict_and_closed() -> None:
         and issubclass(value, BaseModel)
         and value.__module__ == module.__name__
     ]
-    assert len(kinds) == 14
+    assert len(kinds) == 15
     for kind in kinds:
         config = kind.model_config
         assert (config["frozen"], config["strict"], config["extra"]) == (True, True, "forbid")

@@ -67,7 +67,7 @@ def test_an_abandoned_entry_is_the_routes_stage_cited_by_the_order() -> None:
     facts = built(texts_with(LAFAYETTE, lafayette_routes()))
     route = route_of(facts)
     assert (route.outcome, route.stage, route.stage_on) == (
-        "candidates",
+        "route",
         "abandoned",
         date(2026, 8, 7),
     )
@@ -135,7 +135,10 @@ def test_one_order_for_three_registrations_is_one_flag_fact_and_both_tools_state
     facts = built(texts_with(LAFAYETTE, routes))
     assert flag_ids(facts) == [f"flag.registration_abandoned.2020-06-01.{HAND_ORDER}"]
     past = ("abandonment", "limit_reached", [HAND_ORDER])
-    assert lookups(facts) == {f"{PLACE}.4": past, f"{FLAGS}.4": past}
+    # The hand-built entry's index page is served by no route, and that failure is a fact too (D97).
+    page = ("settlement_document", "filing_not_found", ["0001234567-11-000001"])
+    unread = {"lookup.classify_pathway.settlement_document.1": page}
+    assert lookups(facts) == {f"{PLACE}.4": past, f"{FLAGS}.4": past, **unread}
 
 
 @pytest.mark.parametrize("name", ["ipo_header", "counterparty", "form25", "settlement_document"])

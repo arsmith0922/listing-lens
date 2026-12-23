@@ -135,6 +135,9 @@ SettlementDocumentView.status | check unavailable exactly when the error is set,
 SettlementDocumentView.error | fact lookup error, a fact exactly when set, n its place in the list
 SettlementDocumentView.not_read | dropped: why a document was not read, detail beside the settlement
 SettlementDocumentView.found | nested
+SettlementDocumentView.passed_over | nested
+PassedOverView.filing | dropped: a statement stepped over, only the one read is cited
+PassedOverView.note | dropped: the filer's note, filing text the memo never shows
 FoundPhraseView.route | fact route phrase, found for the settled route
 FoundPhraseView.phrase | fact route phrase, the first calibrated one found for the settled route
 FoundPhraseView.status | fact route phrase, a calibrated one only

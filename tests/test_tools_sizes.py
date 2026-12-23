@@ -35,8 +35,9 @@ CEILINGS = {
     "check_standards (three tiers)": 29_500,
     "check_standards (three tiers, full detail)": 80 * KB,
     "get_issuer_structure": 6 * KB,  # D77: the seven measure 2,803 to 3,015 bytes
-    # D86: settled from the prospectuses. D96: with the other registrations too, the twelve
-    # recorded companies measure 1,472 (GE) to 12,870 (Luckin).
+    # D86: settled from the prospectuses. D96: with the other registrations too. D97: with each
+    # statement stepped over, the twelve recorded companies measure 1,592 (GE) to 13,189 (Luckin).
+    # A call that steps back three times can be larger: tests/test_tools_step_back_recorded.py.
     "classify_pathway": 15_000,
     # D87: with the 6-K notices, auditor changes and going-concern doubt read, AGM Group is the
     # busiest case, about 36,850 bytes; the one exception to BUSIEST_CHARS, under the client's save.

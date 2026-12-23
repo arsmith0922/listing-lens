@@ -135,8 +135,8 @@ TEXTS: Final[dict[int, str]] = {
         "box it marks."
     ),
     29: (
-        "Of a lookup that failed: the main document of a filing, read for a fixed phrase "
-        "that can settle the route."
+        "Of a lookup that failed: the document list or the main document of a filing, read for a "
+        "fixed phrase that can settle the route."
     ),
     30: "Why a lookup failed: the SEC did not serve the filing asked for.",
     31: "Why a lookup failed: the SEC did not serve the record of the company asked for.",
@@ -184,7 +184,7 @@ LENGTHS: Final[dict[int, int]] = {
     26: 109,
     27: 144,
     28: 94,
-    29: 106,
+    29: 127,
     30: 64,
     31: 79,
     32: 56,

@@ -1,6 +1,7 @@
 """The reading windows (D95): each reads as its hand oracle, each company settles on its day with
-the windows and records as overrides only, the recorded routes serve none of them so no other
-oracle moves, and each window is the file its filing's index page types as the filing's form."""
+the windows and records as overrides only, the recorded routes serve of them only four settling
+filings' index pages, which the settle step reads (D97), so no other oracle moves, and each window
+is the file its filing's index page types as the filing's form."""
 
 from __future__ import annotations
 
@@ -28,10 +29,21 @@ from tests.reading_stack import (
     window_names,
     window_url,
 )
+from tests.settle_stack import settle_urls
 from tests.tools_stack import NOW, recorded_routes, recorded_service
 
 PHRASES = tuple(dict.fromkeys(phrase.phrase for phrase in o.TABLE))
 STARTS = {stem: (NOW if stem in ("cnfinance", "ddc") else DAY) for stem in ANSWERS}
+
+
+# The 424B4s of four of the listed companies the settling recordings hold, whose index pages were
+# recorded with the windows.
+FINALS = {
+    "aacg": "0001145549-08-000165",
+    "agmh": "0001213900-18-002113",
+    "aixi": "0001213900-23-019350",
+    "luckin": "0001047469-19-003174",
+}
 
 
 def _window(document: o.Document) -> str:
@@ -102,7 +114,9 @@ def test_the_recorded_routes_serve_no_reading_recording() -> None:
     reading = {entry["url"] for entry in manifest if entry["file"].startswith("reading_")}
     records = {submissions_url(Cik.parse(cik)) for cik in READING_CIKS.values()}
     assert len(reading) == 65 and len(records) == 3
-    assert not (reading | records) & set(recorded_routes())
+    # The settle step reads each filing's index page before its document (D97).
+    pages = {settle_urls(stem, accession)[0] for stem, accession in FINALS.items()}
+    assert (reading | records) & set(recorded_routes()) == pages
 
 
 @pytest.mark.parametrize("stem", ["cnfinance", "ddc"])

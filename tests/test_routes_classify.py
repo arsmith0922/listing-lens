@@ -21,6 +21,7 @@ from tests.issuer_support import record_of
 from tests.routes_records import D, classify, hand, row, run
 from tests.routes_support import match, settlement
 from tests.statement_stack import FITNESS, FITNESS_RECORD, statement_routes, statement_url
+from tests.test_routes_settle import reads_of
 
 
 def test_a_follow_on_offering_never_becomes_the_route(
@@ -57,7 +58,7 @@ def test_offering_forms_alike_are_candidates_with_their_settling_phrases_and_doc
         ("registration_statement", "S-1/A", "coinbaseglobalincs-1a2.htm"),
         ("final_prospectus", "424B4", "coinbaseglobalinc424b.htm"),
     ]
-    # A calibrated phrase's cited match in the S-1/A's primary document settles it (D86); in an
+    # A calibrated phrase's cited match in the file read for the S-1/A settles it (D86); in an
     # exhibit it never does, and the provisional "direct listing" never settles anything.
     statement, phrase = (
         candidates.documents[0].filing,
@@ -66,15 +67,16 @@ def test_offering_forms_alike_are_candidates_with_their_settling_phrases_and_doc
     found = settlement(
         Pathway.DIRECT_LISTING, phrase, match(statement, phrase, "coinbaseglobalincs-1a2.htm")
     )
-    assert settle(candidates, [found]) == Pathway.DIRECT_LISTING
+    reads = reads_of(candidates)
+    assert settle(candidates, reads, (), [found]) == Pathway.DIRECT_LISTING
     exhibit = settlement(Pathway.DIRECT_LISTING, phrase, match(statement, phrase, "ex5-1.htm"))
-    assert settle(candidates, [exhibit]) is None
+    assert settle(candidates, reads, (), [exhibit]) is None
     named = settlement(
         Pathway.DIRECT_LISTING,
         "direct listing",
         match(statement, "direct listing", "coinbaseglobalincs-1a2.htm"),
     )
-    assert settle(candidates, [named]) is None
+    assert settle(candidates, reads, (), [named]) is None
 
 
 def test_fitness_fanatics_is_in_registration_on_its_second_statement_with_forms_alike(

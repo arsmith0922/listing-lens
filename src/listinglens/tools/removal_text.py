@@ -97,7 +97,7 @@ QUOTE_SECTION: Final = (
     "The part of the document it is from. In a Form 25: Description of class of securities, or "
     "Rule provision relied upon. In a 6-K: Exchange notice, the sentence that decides a flag or "
     "context entry, or Search match, where a mention's search phrase is found. In a prospectus: "
-    "Settling phrase."
+    "Settling phrase. In a registration statement that holds no prospectus: Amendment note."
 )
 QUOTE_ANCHOR: Final = (
     "The quote, verbatim from the document's text as read (entities decoded, whitespace "

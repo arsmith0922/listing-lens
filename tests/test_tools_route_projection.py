@@ -18,6 +18,7 @@ from listinglens.domain.pathway import Pathway
 from listinglens.routes.history import History, other_registrations
 from listinglens.routes.models import CitedFiling, RouteResult
 from listinglens.routes.removals import removal_to_check
+from listinglens.routes.statements import earlier_statements
 from listinglens.tools.echo import CompanyEcho, echo_of
 from listinglens.tools.models_abandonment import Abandonments
 from listinglens.tools.models_route import (
@@ -97,7 +98,8 @@ def settled_as_served(
     the recorded documents."""
     found, ipo, party = served(factory, stem)
     form25 = form25_of(factory, stem)
-    done, step = settle_step(RecordedDocuments(), company_of(stem), found, ipo, form25)
+    earlier = earlier_statements(record_of(factory, stem), found)
+    done, step = settle_step(RecordedDocuments(), company_of(stem), found, ipo, form25, earlier)
     return done, ipo, party, step
 
 
@@ -126,7 +128,8 @@ def test_coinbase_on_the_tool_day_projects_to_the_hand_written_result(
     found = run(repository_factory, "coinbase", TODAY)
     cik = Cik.parse(RECORDED["coinbase"])
     company = ResolvedCompany(cik=cik, issuer_name="Coinbase Global, Inc.", ref=CompanyRef(cik=cik))
-    done, step = settle_step(RecordedDocuments(), company, found, NOT_NEEDED, ())
+    earlier = earlier_statements(record_of(repository_factory, "coinbase"), found)
+    done, step = settle_step(RecordedDocuments(), company, found, NOT_NEEDED, (), earlier)
     result = route_result(
         echo_of(company), D(TODAY), done, NOT_NEEDED, NOT_NEEDED, (), settlement_view(step),
         NO_OTHERS,

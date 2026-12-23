@@ -36,6 +36,7 @@ from tests.routes_records import (
 from tests.routes_support import candidates, cited, document, match, settlement
 from tests.settle_stack import SETTLE_CIKS
 from tests.settle_step_oracles import ANSWERS
+from tests.test_routes_settle import reads_of
 from tests.tools_stack import recorded_routes
 
 TOOL_DAY = "2026-10-31"
@@ -68,7 +69,7 @@ def by_hand(result: RouteResult, route: Pathway = Pathway.TRADITIONAL_IPO) -> Ro
     assert statement.primary_document is not None
     phrase = PHRASES[route]
     found = settlement(route, phrase, match(statement.filing, phrase, statement.primary_document))
-    done = settled(result, [found])
+    done = settled(result, reads_of(result.candidates), (), [found])
     assert (done.outcome, done.route) == ("route", route)
     return done
 

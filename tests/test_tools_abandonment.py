@@ -41,6 +41,7 @@ from tests.abandonment_stack import (
     lafayette_routes,
     lucid_with_an_abandoned_registration,
     order_page,
+    page_url,
     recorded_search,
     search_url,
     window_url,
@@ -86,14 +87,16 @@ def test_each_day_is_its_hand_oracle(tmp_path: Path, day: Day) -> None:
     assert settled == day.settled
     read = [d for d in settlement.documents if d.status == "read"]
     assert [(d.filing.accession_no, len(d.found)) for d in read] == day.documents
-    # The record, the one search when the plan names it (a 503 is tried three times), the document.
+    # The record, the one search when the plan names it (a 503 is tried three times), then the
+    # latest statement's index page and, when that is recorded, the document it types (D97).
     search = recorded_search(day.stem)
     assert search == search_url(cik, SEARCHED[day.stem])
     times = 3 if day.failing else len(day.lookups)
     assert asked[: 1 + times] == [submissions_url(Cik.parse(cik)), *[search] * times]
-    assert len(asked) == 2 + times and SEARCH_HOST not in asked[-1]
+    rest = asked[1 + times :]
+    assert len(rest) == (2 if day.documents else 1) and rest[0].endswith("-index.htm")
     if day.stem == "lafayette_energy":
-        assert asked[-1] == window_url()
+        assert rest == [page_url(), window_url()]
 
 
 def test_the_oracles_hold_a_day_before_a_day_after_and_a_failed_search_of_each() -> None:

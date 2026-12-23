@@ -122,8 +122,8 @@ _OWN: Final[dict[tuple[str, str], str]] = {
         "it marks."
     ),
     ("lookup.lookup", "settlement_document"): (
-        "Of a lookup that failed: the main document of a filing, read for a fixed phrase that "
-        "can settle the route."
+        "Of a lookup that failed: the document list or the main document of a filing, read for a "
+        "fixed phrase that can settle the route."
     ),
     ("lookup.lookup", "abandonment"): (
         "Of a lookup that failed: an EDGAR full-text search for an SEC order declaring a "

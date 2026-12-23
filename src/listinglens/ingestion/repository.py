@@ -143,10 +143,11 @@ class EdgarRepository:
     def primary_document(
         self, company: ResolvedCompany, accession: AccessionNumber, listed: str
     ) -> RawDocument:
-        """A filing's primary document as the submissions record names it (D81), fetched by that
-        name alone: one request under the company's own CIK, never the index. An XML form's raw
-        document is fetched, never its rendering. A name that cannot be one is MalformedPayload, a
-        404 is FilingNotFound, and the exact bytes are returned."""
+        """A filing's primary document, by the name the submissions record gives it (D81) or the
+        filing's own index page types as its form (D97), fetched by that name alone: one request
+        under the company's own CIK, never the index. An XML form's raw document is fetched, never
+        its rendering. A name that cannot be one is MalformedPayload, a 404 is FilingNotFound, and
+        the exact bytes are returned."""
         try:
             name = endpoints.raw_document_name(listed)
             url = endpoints.filing_document_url(company.cik, accession, name)

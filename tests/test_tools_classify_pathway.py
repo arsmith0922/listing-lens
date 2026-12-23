@@ -31,7 +31,7 @@ from tests.issuer_support import RECORDED, record_of
 from tests.route_tool_literals import COINBASE
 from tests.routes_records import FORM25, classify, hand, run, run_as_served
 from tests.server_support import recorded_server, text_of
-from tests.settle_stack import settle_url
+from tests.settle_stack import settle_urls
 from tests.test_routes_spac_evidence import LISTED, MERGER_ENTRY, TALK
 from tests.test_tools_route_projection import NO_OTHERS, NOT_SETTLED, TODAY, echo, projected
 from tests.tools_stack import form25_url, recorded_service
@@ -102,17 +102,17 @@ def test_lotus_is_de_spac_through_its_425_header_and_l_catterton_s_record(tmp_pa
 def test_a_company_needing_neither_lookup_asks_only_for_its_candidate_documents(
     tmp_path: Path, stem: str
 ) -> None:
-    """Nothing more than get_issuer_structure asks for, then each main document its candidate set
-    names, in the set's order (D86): two for each offering company, one for Trans American, none
-    for GE."""
+    """Nothing more than get_issuer_structure asks for, then for each filing its candidate set
+    names, in the set's order (D86), its index page and the main document that page types (D97):
+    four for each offering company, two for Trans American, none for GE."""
     cik = str(RECORDED[stem])
     with recorded_service(tmp_path / "structure") as (service, routed, _):
         service.get_issuer_structure(GetIssuerStructureArgs(cik=cik))
         asked = list(routed.requested)
     with recorded_service(tmp_path / "pathway") as (service, routed, _):
         result = service.classify_pathway(ClassifyPathwayArgs(cik=cik))
-    documents = [settle_url(d.stem, d.filing) for d in o.DOCUMENTS if d.stem == stem]
-    assert len(documents) == {"ge": 0, "trans_american": 1}.get(stem, 2)
+    documents = [u for d in o.DOCUMENTS if d.stem == stem for u in settle_urls(stem, d.filing)]
+    assert len(documents) == {"ge": 0, "trans_american": 2}.get(stem, 4)
     assert routed.requested == [*asked, *documents]
     assert (result.ipo_header_lookup.status, result.counterparty_lookup.status) == (
         "not_needed",

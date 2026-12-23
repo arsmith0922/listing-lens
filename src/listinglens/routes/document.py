@@ -24,7 +24,9 @@ from listinglens.routes.models import (
 # D86's naming of D78's entry, so the entry is read from the result and never derived a second
 # time: this module imports no route module but the models. The set's final prospectus when it has
 # one, else its registration statement. Then its main document: the one file the filing's own list
-# types as the filing's form, never the file the record names.
+# types as the filing's form, never the file the record names. typed_file holds that rule once, for
+# this choice and for classify_pathway's settle step (D97).
+Untyped = Literal["no_main_document", "main_document_ambiguous"]
 NotReadReason = Literal[
     "no_entry",
     "entry_withdrawn",
@@ -165,21 +167,27 @@ def document_to_read(result: RouteResult) -> DocumentChoice | NotRead:
     )
 
 
-def main_document(
-    choice: DocumentChoice, listed: Sequence[ListedDocument]
-) -> MainDocument | NotRead:
-    """The one listed file typed as the chosen filing's form, whatever file the record names, or
-    not read: no such file, or more than one. The list is the filing's own, from whichever index
-    page it was read. A list that repeats a sequence or a file name is refused."""
+def typed_file(filing: CitedFiling, listed: Sequence[ListedDocument]) -> ListedDocument | Untyped:
+    """The one listed file typed as the filing's form, or why there is none: no such file, or more
+    than one. The list is the filing's own, from whichever index page it was read. A list that
+    repeats a sequence or a file name is refused."""
     sequences = [document.sequence for document in listed]
     names = [document.filename for document in listed]
     if len(set(sequences)) != len(sequences) or len(set(names)) != len(names):
-        raise InputValidationError(field="listed", value=choice.filing.accession_no.dashed)
-    typed = [document for document in listed if document.document_type == choice.filing.form_type]
-    if len(typed) != 1:
-        reason: NotReadReason = "main_document_ambiguous" if typed else "no_main_document"
-        return NotRead(cik=choice.cik, cutoff=choice.cutoff, reason=reason, filing=choice.filing)
-    found = typed[0]
+        raise InputValidationError(field="listed", value=filing.accession_no.dashed)
+    typed = [document for document in listed if document.document_type == filing.form_type]
+    if len(typed) == 1:
+        return typed[0]
+    return "main_document_ambiguous" if typed else "no_main_document"
+
+
+def main_document(
+    choice: DocumentChoice, listed: Sequence[ListedDocument]
+) -> MainDocument | NotRead:
+    """The chosen filing's typed file, whatever file the record names, or not read."""
+    found = typed_file(choice.filing, listed)
+    if not isinstance(found, ListedDocument):
+        return NotRead(cik=choice.cik, cutoff=choice.cutoff, reason=found, filing=choice.filing)
     return MainDocument(
         choice=choice,
         document=found.filename,

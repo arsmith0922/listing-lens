@@ -13,16 +13,19 @@ from listinglens.tools.models_removal import LookupFailure, QuoteView
 from listinglens.tools.models_structure import SecRecordCitationView
 from listinglens.tools.route_text import LOOKUP_ERROR
 
-# classify_pathway's settlement (D86): whether the start of each candidate document was read, the
-# first phrase found there for each route, quoted, and the route they settle. The literals are the
-# route layer's and the settle step's, declared again because only the projection, the service
-# and the step may import routes/; a test pins each one. A quote is filing text, marked as data.
+# classify_pathway's settlement (D86): for each candidate filing, the filing looked at last and the
+# file its own document list types as its form, whether its start was read, each statement stepped
+# over before it with the filer's own note (D97), the first phrase found for each route, quoted, and
+# the route they settle. The literals are the route layer's and the settle step's, declared again
+# because only the projection, the service and the step may import routes/; a test pins each one. A
+# quote is filing text, marked as data.
 Role = Literal[
     "registration_statement", "final_prospectus", "merger_registration", "merger_prospectus"
 ]
 PhraseStatus = Literal["provisional", "calibrated", "blocking"]
 SettleStatus = Literal["not_needed", "no_calibrated_phrase", "withheld", "read"]
-DocumentStatus = Literal["read", "no_document", "unavailable", "not_read"]
+DocumentStatus = Literal["read", "no_document", "no_prospectus", "unavailable", "not_read"]
+_MOST_PASSED = 3  # the steps back one call takes, and one more when none holds a prospectus
 
 
 def _refuse(field: str, value: str) -> InputValidationError:
@@ -39,6 +42,20 @@ class FoundPhraseView(BaseModel):
     quote: QuoteView = Field(description=t.QUOTE)
 
 
+class PassedOverView(BaseModel):
+    model_config = TOOL_CONFIG
+
+    filing: SecRecordCitationView = Field(description=t.PASSED_FILING)
+    note: QuoteView = Field(description=t.PASSED_NOTE)
+
+    @model_validator(mode="after")
+    def _note_fits(self) -> PassedOverView:
+        """The note is quoted from the filing stepped over."""
+        if (self.note.cik, self.note.accession_no) != (self.filing.cik, self.filing.accession_no):
+            raise _refuse("settlement.passed_over", self.note.accession_no)
+        return self
+
+
 class SettlementDocumentView(BaseModel):
     model_config = TOOL_CONFIG
 
@@ -49,17 +66,19 @@ class SettlementDocumentView(BaseModel):
     error: LookupFailure | None = Field(description=LOOKUP_ERROR)
     not_read: SettlingUnread | None = Field(description=t.NOT_READ)
     found: tuple[FoundPhraseView, ...] = Field(description=t.FOUND)
+    passed_over: tuple[PassedOverView, ...] = Field(description=t.PASSED_OVER)
 
     @model_validator(mode="after")
     def _status_fits(self) -> SettlementDocumentView:
-        """An error exactly when unavailable, a reason exactly when not_read, no name exactly
-        when no_document, and phrases only when read, at most one per route, each quoted from
-        this filing's own document."""
+        """An error exactly when unavailable, a reason exactly when not_read, no name when
+        no_document and otherwise only when unavailable, and phrases only when read, at most one
+        per route, each quoted from this filing's own document."""
         here = (self.filing.cik, self.filing.accession_no, self.document)
         fits = (
             (self.error is not None) == (self.status == "unavailable")
             and (self.not_read is not None) == (self.status == "not_read")
-            and (self.document is None) == (self.status == "no_document")
+            and (self.document is None or self.status != "no_document")
+            and (self.document is not None or self.status in ("no_document", "unavailable"))
             and (not self.found or self.status == "read")
             and len({found.route for found in self.found}) == len(self.found)
             and all(
@@ -69,6 +88,28 @@ class SettlementDocumentView(BaseModel):
         )
         if not fits:
             raise _refuse("settlement.documents", self.status)
+        return self
+
+    @model_validator(mode="after")
+    def _passed_over_fits(self) -> SettlementDocumentView:
+        """Only a registration statement is stepped over, none twice and newest first, at most
+        three. This filing is one of them exactly when none holds a prospectus: then it is the
+        last, under the file name its note is quoted from."""
+        passed = [view.filing for view in self.passed_over]
+        days = [str(filing.filed_date) for filing in passed]
+        none = self.status == "no_prospectus"
+        fits = (
+            (not passed or self.role == "registration_statement")
+            and len({filing.accession_no for filing in passed}) == len(passed)
+            and days == sorted(days, reverse=True)
+            and len(passed) <= _MOST_PASSED + none
+            and none == (self.filing in passed)
+        )
+        if fits and none:
+            last = self.passed_over[-1]
+            fits = (last.filing, last.note.document_name) == (self.filing, self.document)
+        if not fits:
+            raise _refuse("settlement.passed_over", self.status)
         return self
 
 

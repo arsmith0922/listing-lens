@@ -94,8 +94,8 @@ _J_BEGAN = _stage("in_registration", "2025-03-18", J_FIRST)
 _J_AGAIN = _stage("in_registration", "2026-09-08", J_SECOND)
 _J_FILED, _J_FILED_AGAIN = (_event("registration_filed", f) for f in (J_FIRST, J_SECOND))
 _J_READ, _J_FAILED = (_lookup("333-285871", J_ORDER, failing=failing) for failing in (False, True))
-_JW, _SAME = "jingrui_wang_pu", "candidates"
-# On its first three days the document its record names was never recorded, so it reads as
+_JW, _SAME, _IPO = "jingrui_wang_pu", "candidates", "traditional_ipo"
+# On its first three days its latest statement's index page was never recorded, so it reads as
 # filing_not_found and nothing settles. On 2026-12-19 D95's window settles it, one phrase found.
 JINGRUI_DAYS: Final = (
     Day(_JW, "2026-07-09", False, _SAME, None, "in_registration", [_J_BEGAN],
@@ -119,7 +119,8 @@ JINGRUI_DAYS: Final = (
 # on 377-06472 (DRS 2022-11-23, DRS/A 2023-01-06), then 333-270446: S-1 2023-03-10, S-1/A
 # 2023-03-29, 2023-04-27 and 2023-05-18, RW 2023-08-17. Then 333-276319: S-1 2023-12-29 and nine
 # S-1/As from 2024-04-25 to 2025-03-19. The order, 2026-08-07. No EFFECT. The window's cover says
-# "This is a firm commitment initial public offering", which no calibrated phrase matches.
+# "This is a firm commitment initial public offering", the sixth calibrated phrase (D97), so it
+# settles on each day, whatever the abandonment search gave.
 _L = "0001936031"
 L_FIRST = _filing(_L, "0001654954-23-016103", "S-1", "2023-12-29")
 L_ORDER = _filing(_L, "9999999997-26-001309", "SEC STAFF ACTION", "2026-08-07")
@@ -144,17 +145,17 @@ _L_OTHERS: list[Shown] = [
 _L_BEGAN = _stage("in_registration", "2023-12-29", L_FIRST)
 _L_ENDED = _stage("abandoned", "2026-08-07", L_ORDER)
 _L_FILED, _L_ABANDONED = _event("registration_filed", L_FIRST), _event("abandoned", L_ORDER)
-_LE, _READ = "lafayette_energy", [("0001654954-25-003034", 0)]
+_LE, _READ = "lafayette_energy", [("0001654954-25-003034", 1)]
 LAFAYETTE_DAYS: Final = (
-    Day(_LE, "2026-08-06", False, _SAME, None, "in_registration", [_L_BEGAN],
-        _l_entry("not_needed", None), _L_OTHERS, [_L_FILED], [], None, _READ),
+    Day(_LE, "2026-08-06", False, "route", _IPO, "in_registration", [_L_BEGAN],
+        _l_entry("not_needed", None), _L_OTHERS, [_L_FILED], [], _IPO, _READ),
     *(
-        Day(_LE, on, False, _SAME, None, "abandoned", [_L_BEGAN, _L_ENDED],
+        Day(_LE, on, False, "route", _IPO, "abandoned", [_L_BEGAN, _L_ENDED],
             _l_entry("abandoned", L_ORDER), _L_OTHERS, [_L_FILED, _L_ABANDONED],
-            [_lookup("333-276319", L_ORDER)], None, _READ)
+            [_lookup("333-276319", L_ORDER)], _IPO, _READ)
         for on in ("2026-08-07", "2026-12-19")
     ),
-    Day(_LE, "2026-12-19", True, _SAME, None, None, [_L_BEGAN], _l_entry("unavailable", None),
-        _L_OTHERS, [_L_FILED], [_lookup("333-276319", L_ORDER, failing=True)], None, _READ),
+    Day(_LE, "2026-12-19", True, "route", _IPO, None, [_L_BEGAN], _l_entry("unavailable", None),
+        _L_OTHERS, [_L_FILED], [_lookup("333-276319", L_ORDER, failing=True)], _IPO, _READ),
 )  # fmt: skip
 DAYS: Final = (*JINGRUI_DAYS, *LAFAYETTE_DAYS)

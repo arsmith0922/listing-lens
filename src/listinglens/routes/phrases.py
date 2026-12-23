@@ -63,6 +63,12 @@ PHRASES: Final[dict[Reason, tuple[SettlingPhrase, ...]]] = {
             "calibrated",
         ),
         _phrase(Pathway.TRADITIONAL_IPO, "firm commitment basis", _OFFERING, "calibrated"),
+        _phrase(  # Lafayette Energy's own words (D97)
+            Pathway.TRADITIONAL_IPO,
+            "this is a firm commitment initial public offering",
+            _OFFERING,
+            "calibrated",
+        ),
         # A blank-check company's own offering is not these candidates' (D86).
         _phrase(Pathway.SPAC_IPO, "blank check company", _OFFERING, "blocking"),
     ),

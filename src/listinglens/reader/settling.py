@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from typing import NamedTuple
 
 from listinglens.core.errors import InputValidationError
 from listinglens.domain.identifiers import AccessionNumber, Cik
@@ -19,6 +20,13 @@ from listinglens.reader.window import is_html, window
 # inside one sentence, with no letter, digit or underscore touching either end, unless a negator is
 # among the few words before it in that sentence. A phrase that holds a negator itself is not
 # negated by it: only the words before the phrase are looked at.
+
+
+class Start(NamedTuple):
+    """The text of a document's start under the text rules, or no text and the reason."""
+
+    text: str
+    why: SettlingUnread | None
 
 
 def _pattern(phrase: str) -> re.Pattern[str]:
@@ -52,6 +60,23 @@ def _matches(text: str, spans: Sequence[Span], phrase: str, where: Where) -> lis
     return found
 
 
+def start_text(body: bytes, document_name: str) -> Start:
+    """The text of the document's first READ_BUDGET bytes. When the window cut the document its
+    last line is dropped, because the cut may have left only part of it. A text document is one
+    line under the text rules, so one longer than the budget is no_text."""
+    if not document_name.casefold().endswith(SUFFIXES):
+        return Start("", "not_text")
+    start = window(body, w.READ_BUDGET, html=is_html(document_name))
+    try:
+        markup = start.decode("utf-8").removeprefix(BOM)
+    except UnicodeDecodeError:
+        return Start("", "not_utf8")
+    text = normalize(markup, xml=False).text
+    if len(start) < len(body):
+        text = text.rpartition("\n")[0]
+    return Start(text, None if text else "no_text")
+
+
 def read_settling(
     body: bytes,
     document_name: str,
@@ -60,9 +85,7 @@ def read_settling(
     accession: AccessionNumber,
     phrases: Sequence[str],
 ) -> SettlingReading:
-    """Every phrase that counts in the document's start, in the text's order. When the window cut
-    the document its last line is dropped, because the cut may have left only part of it. A text
-    document is one line under the text rules, so one longer than the budget reads as no_text."""
+    """Every phrase that counts in the document's start, in the text's order."""
 
     def reading(matches: Sequence[PhraseMatch], why: SettlingUnread | None) -> SettlingReading:
         return SettlingReading(
@@ -75,18 +98,9 @@ def read_settling(
             not_read=why,
         )
 
-    if not document_name.casefold().endswith(SUFFIXES):
-        return reading((), "not_text")
-    start = window(body, w.READ_BUDGET, html=is_html(document_name))
-    try:
-        markup = start.decode("utf-8").removeprefix(BOM)
-    except UnicodeDecodeError:
-        return reading((), "not_utf8")
-    text = normalize(markup, xml=False).text
-    if len(start) < len(body):
-        text = text.rpartition("\n")[0]
-    if not text:
-        return reading((), "no_text")
+    text, why = start_text(body, document_name)
+    if why is not None:
+        return reading((), why)
     where = Where(cik, accession, document_name)
     spans = sentence_spans(text)
     found = [match for phrase in phrases for match in _matches(text, spans, phrase, where)]

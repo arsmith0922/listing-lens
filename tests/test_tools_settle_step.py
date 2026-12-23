@@ -14,7 +14,6 @@ from listinglens.core.errors import AllowlistReason, AllowlistViolation, Ingesti
 from listinglens.domain.company import CompanyRef, ResolvedCompany
 from listinglens.domain.pathway import Pathway
 from listinglens.domain.removal import Effect
-from listinglens.ingestion.endpoints import filing_document_url
 from listinglens.routes.models import RouteResult
 from listinglens.tools.args import ClassifyPathwayArgs
 from listinglens.tools.models_removal import Form25Status
@@ -27,7 +26,7 @@ from tests.conftest import RepositoryFactory
 from tests.issuer_support import RECORDED
 from tests.routes_records import classify, hand, row, run
 from tests.routes_support import HAND
-from tests.settle_stack import SETTLE_CIKS, RecordedDocuments, settle_url
+from tests.settle_stack import SETTLE_CIKS, RecordedDocuments, filed, settle_urls
 from tests.settle_step_oracles import ANSWERS
 from tests.test_routes_removals import reading
 from tests.test_tools_route_projection import TODAY, company_of
@@ -94,13 +93,18 @@ def step(
     form25: tuple[Form25Lookup, ...] = (),
     company: ResolvedCompany | None = None,
 ) -> tuple[RouteResult, SettlementView, list[str]]:
+    """The step with no earlier statement to go back to: no document here is stepped over."""
     documents = RecordedDocuments(overrides)
     who = company_of("coinbase") if company is None else company
-    done, made = settle_step(documents, who, found, ipo, form25)
+    done, made = settle_step(documents, who, found, ipo, form25, ())
     return done, settlement_view(made), documents.requested
 
 
-COINBASE = [settle_url("coinbase", d.filing) for d in o.DOCUMENTS if d.stem == "coinbase"]
+# Each filing's index page, then the document it types (D97).
+COINBASE = [
+    url for d in o.DOCUMENTS if d.stem == "coinbase" for url in settle_urls("coinbase", d.filing)
+]
+MAIN = COINBASE[1::2]  # the two documents
 
 
 @pytest.mark.parametrize("which", [0, 1], ids=["registration", "final"])
@@ -109,7 +113,7 @@ def test_a_document_that_fails_is_shown_by_its_kind_and_nothing_settles(
     repository_factory: RepositoryFactory, error: IngestionError, kind: str, which: int
 ) -> None:
     found = offering(repository_factory)
-    done, view, requested = step(found, {COINBASE[which]: error})
+    done, view, requested = step(found, {MAIN[which]: error})
     assert done == found and view.settled is None  # one unread document: candidates (ruling 3)
     assert requested == COINBASE  # the other is still read
     failed, other = view.documents[which], view.documents[1 - which]
@@ -121,7 +125,7 @@ def test_a_document_that_fails_is_shown_by_its_kind_and_nothing_settles(
 
 def test_both_documents_failing_are_both_shown(repository_factory: RepositoryFactory) -> None:
     error = FAILURES[3][0]
-    done, view, requested = step(offering(repository_factory), dict.fromkeys(COINBASE, error))
+    done, view, requested = step(offering(repository_factory), dict.fromkeys(MAIN, error))
     assert [d.status for d in view.documents] == ["unavailable", "unavailable"]
     assert view.status == "read" and view.settled is None and done.outcome == "candidates"
     assert requested == COINBASE
@@ -135,7 +139,7 @@ def test_both_documents_failing_are_both_shown(repository_factory: RepositoryFac
 def test_a_document_that_cannot_be_read_is_not_read_with_its_reason(
     repository_factory: RepositoryFactory, body: bytes, why: str
 ) -> None:
-    done, view, _ = step(offering(repository_factory), {COINBASE[1]: body})
+    done, view, _ = step(offering(repository_factory), {MAIN[1]: body})
     assert [(d.status, d.not_read) for d in view.documents] == [("read", None), ("not_read", why)]
     assert done.outcome == "candidates" and view.settled is None
 
@@ -145,7 +149,7 @@ def test_an_error_outside_the_seven_kinds_is_not_caught(
 ) -> None:
     refused = AllowlistViolation("example.com", "https://example.com/", AllowlistReason.HOST)
     with pytest.raises(AllowlistViolation):
-        step(offering(repository_factory), {COINBASE[0]: refused})
+        step(offering(repository_factory), {MAIN[0]: refused})
 
 
 def test_a_failed_ipo_header_withholds_reading(repository_factory: RepositoryFactory) -> None:
@@ -198,14 +202,13 @@ DIRECT_SENTENCE = b"<p>The resale is not being underwritten by any investment ba
 BLOCKING = b"<p>Hand Co is a blank check company incorporated in Delaware.</p>"
 
 
-def url(n: int, year: int, name: str) -> str:
-    return filing_document_url(HAND, row(n, "S-1", f"{year}-01-05").accession_no, name)
-
-
 def hand_step(
-    found: RouteResult, s1: bytes, b4: bytes, year: int = 2015
+    found: RouteResult, s1: bytes, b4: bytes, year: int = 2015, final: str = "424B4"
 ) -> tuple[RouteResult, SettlementView, list[str]]:
-    return step(found, {url(1, year, "s1.htm"): s1, url(3, year, "b4.htm"): b4}, company=HAND_CO)
+    """Each document under its own index page, the final prospectus typed as given."""
+    first, last = (row(n, "S-1", f"{year}-01-05").accession_no for n in (1, 3))
+    statement = filed(HAND, first, "S-1", "s1.htm", s1)
+    return step(found, {**statement, **filed(HAND, last, final, "b4.htm", b4)}, company=HAND_CO)
 
 
 def test_a_spac_whose_record_lacks_its_certification_is_kept_from_settling() -> None:
@@ -252,7 +255,7 @@ def test_an_unread_form_25_can_hide_a_shell_merger_so_reading_is_withheld() -> N
 def test_phrases_for_both_routes_leave_the_candidates() -> None:
     found = classify(hand(*OFFER), TODAY)
     done, view, requested = hand_step(found, IPO_SENTENCE, DIRECT_SENTENCE)
-    assert done == found and view.settled is None and len(requested) == 2
+    assert done == found and view.settled is None and len(requested) == 4
     assert [[f.route for f in d.found] for d in view.documents] == [
         [Pathway.TRADITIONAL_IPO],
         [Pathway.DIRECT_LISTING],
@@ -273,11 +276,10 @@ def test_a_provisional_phrase_is_shown_only_when_its_route_has_no_calibrated_one
     assert settled.route == Pathway.DIRECT_LISTING == view.settled
 
 
-def test_a_record_naming_no_main_document_is_never_asked_for_and_nothing_settles() -> None:
-    unnamed = row(3, "424B4", "2015-03-03", "333-1")  # no primary document in the record
-    found = classify(hand(*OFFER[:2], unnamed, *OFFER[3:]), TODAY)
-    done, view, requested = hand_step(found, IPO_SENTENCE, IPO_SENTENCE)
-    assert requested == [url(1, 2015, "s1.htm")] and done == found
+def test_a_page_that_types_no_file_as_its_form_is_no_document_and_nothing_settles() -> None:
+    found = classify(hand(*OFFER), TODAY)  # the record names b4.htm, its page types it EX-99.1
+    done, view, requested = hand_step(found, IPO_SENTENCE, IPO_SENTENCE, final="EX-99.1")
+    assert len(requested) == 3 and not requested[-1].endswith("b4.htm") and done == found
     assert [(d.status, d.document) for d in view.documents] == [
         ("read", "s1.htm"),
         ("no_document", None),

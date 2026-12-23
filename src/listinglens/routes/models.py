@@ -162,8 +162,9 @@ class SettlingPhrase(BaseModel):
 
 
 class SettlingDocument(BaseModel):
-    """A filing a phrase is looked for in, and its primary document, the one each phrase is
-    chosen for: never an exhibit. Null when the record names none, and then nothing settles."""
+    """One of the entry's filings by its role, and its primary document as the record names it,
+    null when it names none. The name is shown and never decides which file is read: that is the
+    one file the filing's own list types as its form (D97)."""
 
     model_config = STRICT
 
@@ -172,9 +173,21 @@ class SettlingDocument(BaseModel):
     primary_document: str | None
 
 
+class ReadDocument(BaseModel):
+    """The one file read for one of the set's documents (D97): the filing it is from, which can be
+    an earlier statement of the entry, and its name in that filing's own list."""
+
+    model_config = STRICT
+
+    role: Role
+    filing: CitedFiling
+    document: str
+
+
 class CandidateSet(BaseModel):
     """Two or more routes the forms cannot separate, the filings all of them rest on, and the
-    fixed phrases and exact filings that would settle them. Nothing here reads filing text."""
+    fixed phrases that would settle them with the filings, by role, they are looked for in first.
+    Nothing here reads filing text."""
 
     model_config = STRICT
 

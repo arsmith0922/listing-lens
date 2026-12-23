@@ -53,7 +53,7 @@ CEILINGS = {
 STRUCTURE_WIRE_CEILING = 14_000
 # classify_pathway's own ceiling (D80), kept out of CEILINGS for the same reason. Over the twelve
 # recorded companies and Spotify and Amplitude, settled from the prospectuses (D86), Luckin is the
-# largest.
+# largest, at 28,062 bytes (D97).
 ROUTE_WIRE_CEILING = 32_000
 # list_red_flags' own ceiling (D82, D84, D87), for the same reason. Over the twelve recorded
 # companies and CNFinance and DDC, with the 6-K notices, auditor changes and going-concern doubt

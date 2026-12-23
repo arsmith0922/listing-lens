@@ -75,6 +75,7 @@ Phrase = Literal[
     "less the underwriting discount",
     "less the underwriting discounts and commissions",
     "firm commitment basis",
+    "this is a firm commitment initial public offering",
 ]
 # Memo-owned vocabularies: no tool Literal to pin them to.
 Relation = Literal["same", "differ", "among_candidates", "not_among_candidates", "not_established"]

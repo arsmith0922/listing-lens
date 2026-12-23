@@ -1,8 +1,8 @@
 """The abandonment recordings (D96) as routes: each search page, Lafayette Energy's record and its
-latest statement's window at the exact URL it was recorded from, as the manifest lists it. They are
-overrides only, never in the recorded routes, so no other oracle moves. Also, for the shapes no
-recorded company has, a recorded record with rows left out and added, and a recorded search page
-naming another order: copies made in memory, so no recorded file changes."""
+latest statement's window and index page at the exact URL it was recorded from, as the manifest
+lists it. They are overrides only, never in the recorded routes, so no other oracle moves. Also,
+for the shapes no recorded company has, a recorded record with rows left out and added, and a
+recorded search page naming another order: copies made in memory, so no recorded file changes."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from listinglens.ingestion.endpoints import (
     full_text_search_url,
     submissions_url,
 )
+from listinglens.ingestion.payloads.index_page import index_page_name
 from listinglens.routes.abandonment import abandonment_query
 from tests.conftest import EDGAR_FIXTURES_DIR, Route
 from tests.tools_stack import ROUTE_CIKS
@@ -28,19 +29,19 @@ SEARCHED: Final = {"jingrui_wang_pu": "333-285871", "lafayette_energy": "333-276
 BUSY: Final[Route] = (503, b"busy")
 STAFF: Final = "SEC STAFF ACTION"
 _RECORD: Final = "submissions_lafayette_energy.json"
-_WINDOW: Final = "abandonment_lafayette_energy_"
+# Its latest statement's window and that filing's index page, which the settle step reads (D97).
+_WINDOW: Final = ("abandonment_lafayette_energy_", "abandonment_indexpage_lafayette_energy_")
 HAND_ORDER: Final = "9999999997-20-000001"  # the order of the hand-built cases, of 2020-06-01
 
 
 @cache
 def _recorded() -> dict[str, str]:
-    """Each recording's file name and the URL it was fetched from. The index page is left out:
-    no tool asks for it."""
+    """Each recording's file name and the URL it was fetched from."""
     manifest = json.loads((EDGAR_FIXTURES_DIR / "manifest.json").read_bytes())
     return {
         entry["file"]: entry["url"]
         for entry in manifest
-        if entry["file"].startswith(("abandonment_search_", _WINDOW)) or entry["file"] == _RECORD
+        if entry["file"].startswith(("abandonment_search_", *_WINDOW)) or entry["file"] == _RECORD
     }
 
 
@@ -77,6 +78,12 @@ def search_url(cik: int, file_number: str) -> str:
 def window_url() -> str:
     accession = AccessionNumber.parse("0001654954-25-003034")
     return filing_document_url(Cik.parse(LAFAYETTE), accession, "lafa_s1a.htm")
+
+
+def page_url() -> str:
+    """The index page of the same filing."""
+    accession = AccessionNumber.parse("0001654954-25-003034")
+    return filing_document_url(Cik.parse(LAFAYETTE), accession, index_page_name(accession))
 
 
 def order_page(cik: int, accession: str) -> bytes:

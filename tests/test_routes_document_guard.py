@@ -2,9 +2,9 @@
 itself: it imports the standard library, pydantic, listinglens.core, listinglens.domain and one
 route module, models, and never registrations, events, classify or result, so D78's entry, as D86
 names its documents, has no second definition. It holds no form literal, reads no clock,
-randomness or environment, and prints nothing. Nothing in src/ imports it yet: the reading step
-joins this guard by its own decision. The module is read by its path, so the guard holds before it
-is tracked. Each rule has a sibling self-test."""
+randomness or environment, and prints nothing. Only the settle step imports it, for typed_file
+(D97): the reading step joins this guard by its own decision. The module is read by its path, so
+the guard holds before it is tracked. Each rule has a sibling self-test."""
 
 from __future__ import annotations
 
@@ -85,10 +85,10 @@ def test_it_holds_no_form_literal_and_reads_no_clock_or_environment_and_prints_n
     assert route_literals('READ = ("424B4", "final_prospectus")\n') == {"424B4"}
 
 
-def test_nothing_in_src_imports_it_yet() -> None:
+def test_only_the_settle_step_imports_it() -> None:
     own = "/".join(MODULE)
     importers = {rel for rel, text in _sources("src") if imports_document(text) and rel != own}
-    assert importers == set()
+    assert importers == {"src/listinglens/tools/settle_step.py"}
     for text in (
         "from listinglens.routes import document\n",
         "from listinglens.routes.document import main_document\n",

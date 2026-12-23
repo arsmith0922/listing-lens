@@ -25,7 +25,14 @@ from listinglens.routes.models import RouteResult
 from listinglens.tools.project_route import NOT_NEEDED
 from listinglens.tools.settle_step import settle_step
 from tests.conftest import RepositoryFactory
-from tests.reading_stack import CIKS, CUTOFF, index_page, record_routes, window_routes
+from tests.reading_stack import (
+    CIKS,
+    CUTOFF,
+    index_page,
+    page_routes,
+    record_routes,
+    window_routes,
+)
 from tests.routes_records import classify
 from tests.settle_stack import RecordedDocuments
 from tests.test_routes_document import by_hand
@@ -114,7 +121,8 @@ def record(factory: RepositoryFactory, stem: str) -> IssuerRecord:
 def settled_on_window(factory: RepositoryFactory, stem: str) -> RouteResult:
     """The classifier at the day, then the real settle step on the recorded windows."""
     found = classify(record(factory, stem), READS[stem].cutoff)
-    done, _ = settle_step(RecordedDocuments(window_routes()), company(stem), found, NOT_NEEDED, ())
+    documents = RecordedDocuments({**window_routes(), **page_routes()})
+    done, _ = settle_step(documents, company(stem), found, NOT_NEEDED, (), ())
     assert (done.outcome, done.route is not None and done.route.value) == (
         "route",
         "traditional_ipo",

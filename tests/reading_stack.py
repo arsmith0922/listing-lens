@@ -1,8 +1,9 @@
 """The reading recordings (D95) as routes: each of the seven windows at the URL it was recorded
-from, as the manifest lists it, and the three in-registration companies' submissions records at
-their submissions URLs, with Jingrui Wang Pu's two abandonment searches (D96), so its answer
-rests on the real search. They are overrides only, never in the recorded routes, so no oracle that
-reads those routes moves. Also each recorded index page, and the two days the pins are read on."""
+from, as the manifest lists it, with its filing's own index page, and the three in-registration
+companies' submissions records at their submissions URLs, with Jingrui Wang Pu's two abandonment
+searches (D96), so its answer rests on the real search. They are overrides only, never in the
+recorded routes, so no oracle that reads those routes moves. Also each recorded index page, and the
+two days the pins are read on."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from listinglens.domain.identifiers import Cik
 from listinglens.ingestion.endpoints import submissions_url
 from tests.abandonment_stack import search_routes
 from tests.conftest import EDGAR_FIXTURES_DIR, Route
+from tests.index_page_oracles import PAGES
 from tests.notice_stack import NOTICE_CIKS
 
 # The three companies in registration the recorder recorded (D94), and CNFinance and DDC.
@@ -53,6 +55,21 @@ def window_names() -> tuple[str, ...]:
     return tuple(sorted(_windows()))
 
 
+def page_routes() -> dict[str, bytes]:
+    """The index page of each window's filing, which types the window's document as the form."""
+    manifest = json.loads((EDGAR_FIXTURES_DIR / "manifest.json").read_bytes())
+    pages = {
+        page
+        for key, page in PAGES.items()
+        if any(name.startswith(f"reading_{key}_") for name in _windows())
+    }
+    return {
+        entry["url"]: (EDGAR_FIXTURES_DIR / entry["file"]).read_bytes()
+        for entry in manifest
+        if entry["file"] in pages
+    }
+
+
 def record_routes() -> dict[str, bytes]:
     return {
         submissions_url(Cik.parse(cik)): (
@@ -63,9 +80,10 @@ def record_routes() -> dict[str, bytes]:
 
 
 def reading_routes() -> dict[str, Route]:
-    """The windows, the three records and Jingrui Wang Pu's searches, as overrides of the recorded
-    routes."""
-    return {**window_routes(), **record_routes(), **search_routes("jingrui_wang_pu")}
+    """The windows with their pages, the three records and Jingrui Wang Pu's searches, as overrides
+    of the recorded routes."""
+    searches = search_routes("jingrui_wang_pu")
+    return {**window_routes(), **page_routes(), **record_routes(), **searches}
 
 
 def index_page(stem: str, accession: str) -> bytes:

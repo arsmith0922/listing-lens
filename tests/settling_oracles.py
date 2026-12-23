@@ -35,6 +35,7 @@ AN_IPO = "this is an initial public offering"
 LESS_ONE = "less the underwriting discount"
 LESS_BOTH = "less the underwriting discounts and commissions"
 FIRM = "firm commitment basis"
+FIRM_IPO = "this is a firm commitment initial public offering"  # its evidence: settling_evidence.py
 TRUST = "trust account"
 BLANK_CHECK = "blank check company"
 TABLE = (
@@ -44,6 +45,7 @@ TABLE = (
     Phrase(OFFERING, IPO, LESS_ONE, _OFFER, "calibrated"),
     Phrase(OFFERING, IPO, LESS_BOTH, _OFFER, "calibrated"),
     Phrase(OFFERING, IPO, FIRM, _OFFER, "calibrated"),
+    Phrase(OFFERING, IPO, FIRM_IPO, _OFFER, "calibrated"),
     # Blocking (D86 ruling 1): a blank-check company's own offering, which these candidates do
     # not cover. Counted in no offering document recorded, and on L Catterton's earlier cover.
     Phrase(OFFERING, Pathway.SPAC_IPO, BLANK_CHECK, _OFFER, "blocking"),

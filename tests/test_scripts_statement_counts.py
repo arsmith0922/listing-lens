@@ -1,6 +1,6 @@
 """The five counts of a whole main document (D97), on hand-made documents: how often each wording is
-used, whatever tags or spaces stand between its words, and which uses of "risk factors" stand alone
-on a line of the text. Every count here is written by hand."""
+used, whatever tags or spaces stand between its words, and how many lines of the text are only
+"Risk Factors", by the reader's own rule. Every count here is written by hand."""
 
 from __future__ import annotations
 
@@ -73,6 +73,11 @@ def test_a_use_in_a_sentence_under_a_heading_is_not_alone_because_the_heading_is
     assert COUNTS.counts(body.encode()) == (2, 1, 0, 0, 0)
 
 
+def test_a_heading_in_small_capitals_is_alone_though_its_split_words_are_no_use() -> None:
+    body = "<p>R<small>ISK</small> F<small>ACTORS</small></p>"
+    assert COUNTS.counts(body.encode()) == (0, 1, 0, 0, 0)
+
+
 FIRM = "firm commitment initial public offering"
 
 
@@ -95,23 +100,6 @@ def test_each_wording_is_counted_whatever_stands_between_its_words(
     body: str, expected: tuple[int, ...]
 ) -> None:
     assert COUNTS.counts(body.encode()) == expected
-
-
-@pytest.mark.parametrize("filler", ["x ", "<p>x</p>"])
-def test_only_a_small_cut_of_a_document_is_ever_made_into_text(
-    monkeypatch: pytest.MonkeyPatch, filler: str
-) -> None:
-    real, sizes = COUNTS.normalize, list[int]()
-
-    def normalize(markup: str, *, xml: bool) -> object:
-        sizes.append(len(markup))
-        return real(markup, xml=xml)
-
-    monkeypatch.setattr(COUNTS, "normalize", normalize)
-    many = filler * 100_000
-    body = f"{many}<p>Risk Factors</p>{many}".encode()
-    assert COUNTS.counts(body) == (1, 1, 0, 0, 0)
-    assert len(sizes) == 1 and sizes[0] < 12_100 < len(body)
 
 
 def test_the_line_gives_the_five_counts_with_what_each_is() -> None:

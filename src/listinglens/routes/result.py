@@ -33,7 +33,7 @@ from listinglens.routes.phrases import BECAUSE, PHRASES, ROUTES
 
 # How the classifier's findings become a RouteResult (D78): each stage reached with its day and
 # filings, in the route's order; every event cited, oldest first; and for candidates, the filings
-# they all rest on and the documents of each role their phrases are looked for in.
+# they all rest on and the documents of each role their phrases are looked for in first (D97).
 Step = tuple[Stage, date, tuple[FilingRef, ...]]
 Pair = tuple[EventKind, FilingRef | None]
 _FIT: Final[dict[ev.Kind, Role]] = {
@@ -171,7 +171,7 @@ def registration_of(
 
 def candidate_set(why: Reason, entry: rg.Registration, steps: Sequence[Step]) -> CandidateSet:
     """The candidates of the reason, the filings they all rest on, and the documents of each role
-    the settling phrases are looked for in, each with its primary document."""
+    the settling phrases are looked for in first, each with its primary document."""
     evidence = sorted({ref for _, _, refs in steps for ref in refs}, key=ev.order)
     roles: list[tuple[Role, FilingRef]] = [(_FIT[entry.kind], entry.statements[-1])]
     if why != "blank_check_before_listing" and entry.prospectus is not None:

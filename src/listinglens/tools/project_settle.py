@@ -6,6 +6,7 @@ from listinglens.domain.pathway import Pathway
 from listinglens.domain.settling import PhraseMatch
 from listinglens.tools.models_settle import (
     FoundPhraseView,
+    PassedOverView,
     PhraseStatus,
     SettlementDocumentView,
     SettlementView,
@@ -15,9 +16,11 @@ from listinglens.tools.project_removal import quote_view
 from listinglens.tools.project_route import cite, failure_kind
 from listinglens.tools.settle_step import SettleDocument, SettleStep
 
-# The settle step as classify_pathway shows it (D86): each document in the set's order, and for
-# each route a phrase was found for, its first calibrated or blocking phrase in the text's order,
-# or its first provisional one when it has neither, with how often the route's phrases count.
+# The settle step as classify_pathway shows it (D86): for each of the set's documents, in its order,
+# the filing looked at last with the file its own page types as its form, and each statement stepped
+# over before it (D97). For each route a phrase was found for, its first calibrated or blocking
+# phrase in the text's order, or its first provisional one when it has neither, with how often the
+# route's phrases count.
 
 
 def settlement_view(step: SettleStep) -> SettlementView:
@@ -36,11 +39,15 @@ def _document(step: SettleStep, done: SettleDocument) -> SettlementDocumentView:
     return SettlementDocumentView(
         role=done.document.role,
         filing=cite(done.document.filing),
-        document=done.document.primary_document,
+        document=done.name,
         status=done.status,
         error=failure_kind(done.error),
         not_read=None if reading is None else reading.not_read,
         found=() if reading is None else _found(step, reading.matches),
+        passed_over=tuple(
+            PassedOverView(filing=cite(passed.document.filing), note=quote_view(passed.note))
+            for passed in done.passed_over
+        ),
     )
 
 

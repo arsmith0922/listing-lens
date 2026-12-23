@@ -81,7 +81,7 @@ def test_the_one_attempt_run_has_root_tools_generation_checker_and_save(
     assert [s.own(16)["langfuse.observation.output"] for s in spans[1:8]] == [
         '{"bytes":419,"outcome":"answered"}', '{"bytes":6046,"outcome":"answered"}',
         '{"bytes":4759,"outcome":"answered"}', '{"bytes":12953,"outcome":"answered"}',
-        '{"bytes":2909,"outcome":"answered"}', '{"bytes":11755,"outcome":"answered"}',
+        '{"bytes":2909,"outcome":"answered"}', '{"bytes":12074,"outcome":"answered"}',
         '{"bytes":38471,"outcome":"answered"}',
     ]  # fmt: skip
     assert [s.own(16)["langfuse.observation.input"] for s in spans[5:8]] == [
