@@ -71,6 +71,25 @@ class SettleStep(NamedTuple):
     text_rules: str | None = None
     reading_rules: str | None = None
 
+    def reads(self) -> tuple[ReadDocument, ...]:
+        """The file read for each of the set's documents, in the set's order. A document that was
+        not read has none."""
+        return tuple(
+            ReadDocument(
+                role=each.document.role,
+                filing=each.document.filing,
+                document=each.reading.document_name,
+            )
+            for each in self.documents
+            if each.status == "read" and each.reading is not None
+        )
+
+
+def phrases_asked(phrases: Sequence[SettlingPhrase]) -> tuple[str, ...]:
+    """The phrases a document is read for, each once and in the set's order, for this step and for
+    the read step, which reads the same document's start again (D97)."""
+    return tuple(dict.fromkeys(phrase.phrase for phrase in phrases))
+
 
 def settle_step(
     ingestion: IngestionService,
@@ -91,7 +110,7 @@ def settle_step(
         return result, SettleStep("no_calibrated_phrase", phrases)
     if _withheld(ipo, form25):
         return result, SettleStep("withheld", phrases)
-    wanted = tuple(dict.fromkeys(phrase.phrase for phrase in phrases))
+    wanted = phrases_asked(phrases)
     documents = tuple(
         _document(ingestion, company, own, earlier, wanted) for own in candidates.documents
     )
@@ -99,7 +118,7 @@ def settle_step(
     if any(document.status != "read" for document in documents):
         return result, step
     settlements = _settlements(phrases, documents)
-    return settled(result, _reads(documents), earlier, settlements), step
+    return settled(result, step.reads(), earlier, settlements), step
 
 
 def _withheld(ipo: Lookup, form25: Sequence[Form25Lookup]) -> bool:
@@ -156,19 +175,6 @@ def _look(
     )
     status: DocumentStatus = "read" if reading.not_read is None else "not_read"
     return SettleDocument(looked, status, name, reading=reading)
-
-
-def _reads(documents: Sequence[SettleDocument]) -> tuple[ReadDocument, ...]:
-    """The file read for each of the set's documents, in the set's order."""
-    return tuple(
-        ReadDocument(
-            role=document.document.role,
-            filing=document.document.filing,
-            document=document.reading.document_name,
-        )
-        for document in documents
-        if document.reading is not None
-    )
 
 
 def _settlements(

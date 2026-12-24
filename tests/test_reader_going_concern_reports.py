@@ -120,6 +120,13 @@ def test_a_doubt_belongs_to_the_report_it_lies_in() -> None:
     assert said(read(*own_doubt)) == ("existing", "auditor_report")
 
 
+def test_a_sentence_that_is_opinion_and_tenure_ends_no_report_of_its_own() -> None:
+    """The first tenure sentence after the opinion ends its report, never the opinion itself."""
+    both = f"{opinion()[:-1]}, and we have served as the Company's auditor since 2021."
+    assert said(read(both, DOUBT, TENURE)) == ("existing", "auditor_report")
+    assert said(read(both, TENURE, DOUBT)) == ("existing", "company")
+
+
 FIRST, SECOND, THIRD = (Report(a, z, None) for a, z in ((10, 20), (20, 30), (40, 50)))
 
 

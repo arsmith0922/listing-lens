@@ -102,6 +102,8 @@ def choice(stem: str, accession: str, form: str, filed: str, **parts: object) ->
             "route": Pathway.TRADITIONAL_IPO,
             "role": "registration_statement",
             "filing": filing,
+            "passed_over": (),
+            "abandonment": "not_needed",
             **parts,
         }
     )
@@ -166,22 +168,12 @@ def test_a_record_naming_an_exhibit_never_moves_the_main_document() -> None:
     )
 
 
-def test_no_file_of_the_form_or_two_of_them_is_not_read_with_the_filing_cited() -> None:
-    none_typed = main_document(AGM_GROUP_NO_7, listed(retyped(AGM_GROUP, 1, "F-1")))
-    assert none_typed == NotRead(
-        cik=AGM_GROUP_NO_7.cik,
-        cutoff=AGM_GROUP_NO_7.cutoff,
-        reason="no_main_document",
-        filing=AGM_GROUP_NO_7.filing,
-    )
-    assert main_document(AGM_GROUP_NO_7, []) == none_typed
-    two = main_document(TRANS_AMERICAN_NO_4, listed(retyped(TRANS_AMERICAN, 2, "S-1/A")))
-    assert two == NotRead(
-        cik=TRANS_AMERICAN_NO_4.cik,
-        cutoff=TRANS_AMERICAN_NO_4.cutoff,
-        reason="main_document_ambiguous",
-        filing=TRANS_AMERICAN_NO_4.filing,
-    )
+def test_no_file_of_the_form_or_two_of_them_gives_the_list_s_own_reason() -> None:
+    none_typed = listed(retyped(AGM_GROUP, 1, "F-1"))
+    assert main_document(AGM_GROUP_NO_7, none_typed) == "no_main_document"
+    assert main_document(AGM_GROUP_NO_7, []) == "no_main_document"
+    two = listed(retyped(TRANS_AMERICAN, 2, "S-1/A"))
+    assert main_document(TRANS_AMERICAN_NO_4, two) == "main_document_ambiguous"
 
 
 @pytest.mark.parametrize(
@@ -215,12 +207,14 @@ def test_a_choice_refuses_what_the_selection_never_reads(update: dict[str, objec
     assert (refused.value.field, refused.value.value) == ("document_choice", "0001213900-23-017726")
 
 
-def test_not_read_cites_a_filing_only_for_its_two_document_reasons() -> None:
-    parts = {"cik": XIAO_I_NO_2.cik, "cutoff": XIAO_I_NO_2.cutoff}
-    with pytest.raises(InputValidationError):
-        NotRead.model_validate({**parts, "reason": "no_main_document", "filing": None})
-    with pytest.raises(InputValidationError):
-        NotRead.model_validate({**parts, "reason": "not_settled", "filing": XIAO_I_NO_2.filing})
+def test_not_read_takes_no_reason_of_a_document_and_cites_no_filing() -> None:
+    parts = {"cik": XIAO_I_NO_2.cik, "cutoff": XIAO_I_NO_2.cutoff, "reason": "not_settled"}
+    assert NotRead.model_validate(parts).reason == "not_settled"
+    others = ("no_main_document", "main_document_ambiguous", "unavailable", "contents_broken")
+    unfits: list[dict[str, object]] = [{"filing": XIAO_I_NO_2.filing}]
+    for unfit in unfits + [{"reason": each} for each in others]:
+        with pytest.raises(ValidationError):
+            NotRead.model_validate({**parts, **unfit})
 
 
 def test_a_main_document_says_truly_whether_the_record_named_it() -> None:

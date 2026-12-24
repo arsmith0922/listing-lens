@@ -6,8 +6,8 @@ tool projections, the tool service, the tool's steps and the flags layer may imp
 matched on its exact path parts with sibling self-tests. D80 added the first two: the
 projection with its first commit (30a1d5c), the service with its second. D82 added flags/, which
 imports only events, forms, models and removals (its own guard pins those four). D86 added the
-settle step, and D96 the route steps, moved out of the service, the abandonment step and the
-projection of what it found."""
+settle step, D96 the route steps, moved out of the service, the abandonment step and the
+projection of what it found, and D97 the read step."""
 
 from __future__ import annotations
 
@@ -48,6 +48,7 @@ IMPORTERS = (
     ("src", "listinglens", "tools", "route_steps.py"),
     ("src", "listinglens", "tools", "abandonment_step.py"),
     ("src", "listinglens", "tools", "project_abandonment.py"),
+    ("src", "listinglens", "tools", "statement_step.py"),
 )
 FLAGS = ("src", "listinglens", "flags")  # every module in it, and no other package (D82)
 
@@ -136,15 +137,15 @@ def test_ingestion_holds_none_of_the_route_forms_or_items() -> None:
     assert {rel: forms for rel, forms in held.items() if forms} == {}
 
 
-def test_only_two_projections_the_service_three_steps_and_flags_may_import_routes() -> None:
+def test_only_two_projections_the_service_four_steps_and_flags_may_import_routes() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_routes(text)}
-    # The two D80 added, the tool projection and the tool service, flags/ (D82), D86's step, and
-    # D96's route steps, abandonment step and projection.
+    # The two D80 added, the tool projection and the tool service, flags/ (D82), D86's step,
+    # D96's route steps, abandonment step and projection, and D97's read step.
     assert {rel for rel in importers if not in_flags(rel)} == {
         "src/listinglens/tools/project_route.py",
         "src/listinglens/tools/service.py",
@@ -152,6 +153,7 @@ def test_only_two_projections_the_service_three_steps_and_flags_may_import_route
         "src/listinglens/tools/route_steps.py",
         "src/listinglens/tools/abandonment_step.py",
         "src/listinglens/tools/project_abandonment.py",
+        "src/listinglens/tools/statement_step.py",
     }
     assert {rel for rel in importers if in_flags(rel)}
     assert all(may_import_routes(rel) for rel in importers)
@@ -162,6 +164,7 @@ def test_only_two_projections_the_service_three_steps_and_flags_may_import_route
         "src/listinglens/tools/models_abandonment.py",
         "src/listinglens/tools/project_settle.py",
         "src/listinglens/tools/settle_step2.py",
+        "src/listinglens/tools/statement_step2.py",
         "src/listinglens/memo/service.py",
         "src/listinglens/tools/sub/service.py",
         "src/listinglens/routes_x.py",

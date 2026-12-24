@@ -18,10 +18,10 @@ from listinglens.routes.document import (
     DocumentChoice,
     MainDocument,
     NotRead,
+    Untyped,
     document_to_read,
     main_document,
 )
-from listinglens.routes.models import RouteResult
 from listinglens.tools.project_route import NOT_NEEDED
 from listinglens.tools.settle_step import settle_step
 from tests.conftest import RepositoryFactory
@@ -33,6 +33,7 @@ from tests.reading_stack import (
     record_routes,
     window_routes,
 )
+from tests.routes_reads import to_read
 from tests.routes_records import classify
 from tests.settle_stack import RecordedDocuments
 from tests.test_routes_document import by_hand
@@ -118,19 +119,20 @@ def record(factory: RepositoryFactory, stem: str) -> IssuerRecord:
     return repository.issuer_record(company(stem))
 
 
-def settled_on_window(factory: RepositoryFactory, stem: str) -> RouteResult:
-    """The classifier at the day, then the real settle step on the recorded windows."""
+def settled_on_window(factory: RepositoryFactory, stem: str) -> DocumentChoice | NotRead:
+    """The classifier at the day, then the real settle step on the recorded windows, and the
+    choice its own reads give."""
     found = classify(record(factory, stem), READS[stem].cutoff)
     documents = RecordedDocuments({**window_routes(), **page_routes()})
-    done, _ = settle_step(documents, company(stem), found, NOT_NEEDED, (), ())
+    done, step = settle_step(documents, company(stem), found, NOT_NEEDED, (), ())
     assert (done.outcome, done.route is not None and done.route.value) == (
         "route",
         "traditional_ipo",
     )
-    return done
+    return document_to_read(done, step.reads(), ())
 
 
-def read_from_page(choice: DocumentChoice | NotRead) -> MainDocument | NotRead:
+def read_from_page(choice: DocumentChoice | NotRead) -> MainDocument | Untyped:
     assert isinstance(choice, DocumentChoice), choice
     accession = choice.filing.accession_no
     stem = next(stem for stem, number in CIKS.items() if number == choice.cik.value)
@@ -156,7 +158,7 @@ def chosen(choice: DocumentChoice) -> tuple[object, ...]:
 def test_each_company_reads_the_file_its_record_names(
     repository_factory: RepositoryFactory, stem: str
 ) -> None:
-    choice = document_to_read(settled_on_window(repository_factory, stem))
+    choice = settled_on_window(repository_factory, stem)
     found = read_from_page(choice)
     assert isinstance(choice, DocumentChoice) and isinstance(found, MainDocument), found
     assert chosen(choice) == tuple(READS[stem])
@@ -181,7 +183,7 @@ def test_the_f1s_typed_file_wins_over_the_fee_exhibit_its_record_names(
         for d in found.candidates.documents
     ]
     assert pairs == [(_RS, TRAP, FEES)]
-    choice = document_to_read(by_hand(found))
+    choice = to_read(by_hand(found))
     assert isinstance(choice, DocumentChoice)
     assert chosen(choice) == (
         "2026-03-01",

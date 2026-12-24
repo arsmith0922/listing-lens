@@ -1,12 +1,14 @@
 """The sections of the recorded documents (D97). Each of the 13 whole prospectuses gives the
 entries, the kinds, the lengths and the first words copied by hand from it, and every byte of it is
 in exactly one section. The five recorded amendments that hold no prospectus have no linked
-contents, and neither have ATA's and AGM Group's earlier statements, whose contents are printed
-without links. One document says that a second prospectus's page begins in it."""
+contents, and neither has AGM Group's earlier statement, whose contents are printed without links.
+ATA's earlier statement does link its contents, but only its first part is committed, which ends
+before the places they point to. One document says that a second prospectus's page begins in it."""
 
 from __future__ import annotations
 
 import lzma
+import re
 from typing import NamedTuple
 
 import pytest
@@ -29,10 +31,11 @@ AMENDMENTS = (
     "statement_cnfinance_0001193125-18-317180_d544187df1a.htm",
     "statement_fitness_fanatics_0001493152-26-053883_formf-1a.htm",
 )
-UNLINKED = (
-    "settling_aacg_0001145549-08-000147_h00839a2fv1za.htm",
-    "settling_agmh_0001213900-17-012457_ff12017a7_agmgroup.htm",
-)
+# Each committed as its first part: 165,528 bytes of 4,923,805, and 165,355 of 2,461,000.
+AGM_GROUP = "settling_agmh_0001213900-17-012457_ff12017a7_agmgroup.htm"
+ATA = "settling_aacg_0001145549-08-000147_h00839a2fv1za.htm"
+# The places ATA's 29 contents links point to, copied by hand in the contents' own order.
+ATA_CONTENTS = (*range(101, 112), 129, *range(112, 115), 128, *range(115, 128))
 
 
 class Whole(NamedTuple):
@@ -95,13 +98,28 @@ def test_an_amendment_with_no_prospectus_has_no_linked_contents(name: str) -> No
     assert (read.not_read, read.sections, read.alternate_page) == ("contents_not_linked", (), None)
 
 
-@pytest.mark.parametrize("name", UNLINKED)
-def test_contents_printed_without_links_give_no_sections(name: str) -> None:
-    body = (EDGAR_FIXTURES_DIR / name).read_bytes()
+def test_contents_printed_without_links_give_no_sections() -> None:
+    """AGM Group's: the whole table is in the part, with no link in it, so the document's reason."""
+    body = (EDGAR_FIXTURES_DIR / AGM_GROUP).read_bytes()
     text = passage_text(body, 0, len(body))
-    assert text is not None and "TABLE OF CONTENTS" in text and lone_lines(text) >= 1
-    read = sections_of(body, name)
+    assert text is not None and lone_lines(text) >= 1 and b"href" not in body.lower()
+    assert "\nTABLE OF CONTENTS\nProspectus Summary\n1\nRisk Factors\n12\n" in text
+    assert "\nFinancial Statements\nF-1\nNeither we nor the Underwriter have authorized" in text
+    read = sections_of(body, AGM_GROUP)
     assert (read.not_read, read.sections) == ("contents_not_linked", ())
+
+
+def test_contents_linked_past_the_end_of_a_part_give_no_sections_in_it() -> None:
+    """ATA's: 29 links in single quotes, with two of their places in the part. The reason is the
+    part's, because the same bytes with the 27 other places after them are read."""
+    body = (EDGAR_FIXTURES_DIR / ATA).read_bytes()
+    assert tuple(int(at) for at in re.findall(rb"<A HREF='#(\d+)'>", body)) == ATA_CONTENTS
+    assert re.findall(rb"<A name='(\d+)'>", body) == [b"101", b"102"] and len(ATA_CONTENTS) == 29
+    read = sections_of(body, ATA)
+    assert (read.not_read, read.sections) == ("contents_not_linked", ())
+    missing = [f"<P><A name='{at}'></A>Its words.</P>\n" for at in ATA_CONTENTS if at > 102]
+    whole = sections_of(body + "".join(missing).encode(), ATA)
+    assert (whole.not_read, len(missing), len(whole.sections)) == (None, 27, 30)
 
 
 def test_the_alternate_page_is_the_one_the_document_marks() -> None:

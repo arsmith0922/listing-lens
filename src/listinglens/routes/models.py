@@ -13,6 +13,7 @@ from listinglens.domain.pathway import Pathway
 from listinglens.domain.settling import PhraseMatch
 from listinglens.routes.models_registration import STRICT as STRICT
 from listinglens.routes.models_registration import UNREAD
+from listinglens.routes.models_registration import AbandonmentState as AbandonmentState
 from listinglens.routes.models_registration import CitedFiling as CitedFiling
 from listinglens.routes.models_registration import Listing as Listing
 from listinglens.routes.models_registration import Registration as Registration

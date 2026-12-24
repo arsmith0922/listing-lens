@@ -12,8 +12,10 @@ from listinglens.domain.identifiers import Cik
 from listinglens.domain.pathway import Pathway
 from listinglens.routes.models import (
     STRICT,
+    AbandonmentState,
     CandidateSet,
     CitedFiling,
+    ReadDocument,
     Role,
     RouteResult,
     SettlingDocument,
@@ -23,28 +25,26 @@ from listinglens.routes.models import (
 # and only for a settled traditional IPO (Austin's decisions of 2026-12-19). Its candidate set is
 # D86's naming of D78's entry, so the entry is read from the result and never derived a second
 # time: this module imports no route module but the models. The set's final prospectus when it has
-# one, else its registration statement. Then its main document: the one file the filing's own list
-# types as the filing's form, never the file the record names. typed_file holds that rule once, for
-# this choice and for classify_pathway's settle step (D97).
+# one, else its registration statement. The filing is the one the settle step read for that role,
+# so an amendment that was stepped over is cited beside it and stepping back is never worked out a
+# second time (D97). Then its main document: the one file the filing's own list types as the
+# filing's form, never the file the record names. typed_file holds that rule once, for this choice
+# and for the settle step. The five reasons a company is not read are apart from the two that its
+# filing's list gives.
 Untyped = Literal["no_main_document", "main_document_ambiguous"]
 NotReadReason = Literal[
-    "no_entry",
-    "entry_withdrawn",
-    "entry_abandoned",
-    "not_settled",
-    "route_not_read",
-    "no_main_document",
-    "main_document_ambiguous",
+    "no_entry", "entry_withdrawn", "entry_abandoned", "not_settled", "route_not_read"
 ]
 _READ: Final[tuple[Role, ...]] = ("final_prospectus", "registration_statement")  # in that order
-_DOCUMENT_REASONS: Final[frozenset[NotReadReason]] = frozenset(
-    {"no_main_document", "main_document_ambiguous"}
-)
 
 
 class DocumentChoice(BaseModel):
-    """The filing the reader reads: its role in the entry, the filing cited, the file the record
-    names (never trusted alone) and the day the entry took effect, if it has, as of the cutoff."""
+    """The filing the reader reads: its role in the entry, the filing cited, the file its own row
+    in the record names (never trusted alone) and the day the entry took effect, if it has, as of
+    the cutoff. passed_over cites each later statement of the entry that was stepped over because
+    it holds no prospectus, newest first, and is empty in the usual case. abandonment is what is
+    known of an SEC order declaring the entry abandoned (D96): unavailable and limit_reached say
+    that it could be, and that the document is read in that doubt."""
 
     model_config = STRICT
 
@@ -56,6 +56,8 @@ class DocumentChoice(BaseModel):
     filing: CitedFiling
     named_document: str | None
     effective_on: date | None
+    passed_over: tuple[CitedFiling, ...]
+    abandonment: AbandonmentState
 
     @model_validator(mode="after")
     def _fits(self) -> DocumentChoice:
@@ -80,6 +82,30 @@ class DocumentChoice(BaseModel):
             )
         return self
 
+    @model_validator(mode="after")
+    def _passed_over_fits(self) -> DocumentChoice:
+        """Other filings of the company, filed by the cutoff, newest first and none before the one
+        read. A final prospectus is never stepped back from."""
+        shown = (*self.passed_over, self.filing)
+        dates = [each.filed_date for each in shown]
+        fits = (
+            dates == sorted(dates, reverse=True)
+            and dates[0] <= self.cutoff
+            and len({each.accession_no for each in shown}) == len(shown)
+            and all(each.cik == self.cik for each in shown)
+            and (not self.passed_over or self.role == "registration_statement")
+        )
+        if not fits:
+            raise InputValidationError(field="passed_over", value=self.filing.accession_no.dashed)
+        return self
+
+    @model_validator(mode="after")
+    def _never_abandoned(self) -> DocumentChoice:
+        """An entry whose order was found is never read, whatever its stages show."""
+        if self.abandonment == "abandoned":
+            raise InputValidationError(field="abandonment", value=self.file_number)
+        return self
+
 
 class MainDocument(BaseModel):
     """The choice and its main document: the one file its filing lists typed as the filing's form,
@@ -100,21 +126,14 @@ class MainDocument(BaseModel):
 
 
 class NotRead(BaseModel):
-    """Nothing read, for one reason of the closed seven. The filing is cited only when its own
-    document list named no main document or more than one."""
+    """The company is not read, for one reason of the closed five, each about its route. A document
+    that was chosen and could not be read is never one of these."""
 
     model_config = STRICT
 
     cik: Cik
     cutoff: date
     reason: NotReadReason
-    filing: CitedFiling | None
-
-    @model_validator(mode="after")
-    def _filing_fits(self) -> NotRead:
-        if (self.filing is not None) != (self.reason in _DOCUMENT_REASONS):
-            raise InputValidationError(field="not_read", value=self.reason)
-        return self
 
 
 def role_document(candidates: CandidateSet) -> SettlingDocument:
@@ -144,16 +163,37 @@ def _gate(result: RouteResult) -> NotReadReason | None:
     return None
 
 
-def document_to_read(result: RouteResult) -> DocumentChoice | NotRead:
-    """The filing chosen for a settled traditional IPO, or the reason nothing is read. A document
-    filed after the result's cutoff is refused, never read."""
+def _document_read(
+    candidates: CandidateSet, reads: Sequence[ReadDocument], earlier: Sequence[SettlingDocument]
+) -> tuple[SettlingDocument, tuple[CitedFiling, ...]]:
+    """The document read for the role, and the later ones stepped over to reach it, newest first.
+    Refused unless there is one read for each of the set's documents, in the set's order, and this
+    one is of the set's own filing or of one of the entry's earlier statements in that role."""
+    own = role_document(candidates)
+    looked = (own, *(each for each in earlier if each.role == own.role))
+    read = [each.filing for each in reads if each.role == own.role]
+    at = [place for place, each in enumerate(looked) if read == [each.filing]]
+    in_order = [each.role for each in reads] == [each.role for each in candidates.documents]
+    if len(at) != 1 or not in_order:
+        raise InputValidationError(field="read_documents", value=own.filing.accession_no.dashed)
+    return looked[at[0]], tuple(each.filing for each in looked[: at[0]])
+
+
+def document_to_read(
+    result: RouteResult, reads: Sequence[ReadDocument], earlier: Sequence[SettlingDocument]
+) -> DocumentChoice | NotRead:
+    """The filing chosen for a settled traditional IPO, or the reason the company is not read. The
+    reads are the settle step's own, and the earlier statements what earlier_statements gives for
+    the same record and result. They are looked at only once the route is read. A document filed
+    after the result's cutoff is refused, and so is an entry whose order was found and whose
+    stages do not show it."""
     reason = _gate(result)
     if reason is not None:
-        return NotRead(cik=result.cik, cutoff=result.cutoff, reason=reason, filing=None)
+        return NotRead(cik=result.cik, cutoff=result.cutoff, reason=reason)
     candidates, registration = result.candidates, result.registration
     if candidates is None or registration is None:  # classify settles D86's set, never less
         raise InputValidationError(field="candidates", value=str(result.route))
-    document = role_document(candidates)
+    document, passed_over = _document_read(candidates, reads, earlier)
     effective = [fact.on for fact in result.stages if fact.stage == "effective"]
     return DocumentChoice(
         cik=result.cik,
@@ -164,6 +204,8 @@ def document_to_read(result: RouteResult) -> DocumentChoice | NotRead:
         filing=document.filing,
         named_document=document.primary_document,
         effective_on=effective[0] if effective else None,
+        passed_over=passed_over,
+        abandonment=registration.abandonment,
     )
 
 
@@ -183,11 +225,11 @@ def typed_file(filing: CitedFiling, listed: Sequence[ListedDocument]) -> ListedD
 
 def main_document(
     choice: DocumentChoice, listed: Sequence[ListedDocument]
-) -> MainDocument | NotRead:
-    """The chosen filing's typed file, whatever file the record names, or not read."""
+) -> MainDocument | Untyped:
+    """The chosen filing's typed file, whatever file the record names, or why it has none."""
     found = typed_file(choice.filing, listed)
     if not isinstance(found, ListedDocument):
-        return NotRead(cik=choice.cik, cutoff=choice.cutoff, reason=found, filing=choice.filing)
+        return found
     return MainDocument(
         choice=choice,
         document=found.filename,

@@ -21,12 +21,13 @@ from listinglens.domain.issuer import IssuerRecord
 from listinglens.issuer.build import build_issuer_structure
 from listinglens.routes.abandonment import abandonment_to_check
 from listinglens.routes.classify import classify_route
-from listinglens.routes.document import NotRead, NotReadReason, document_to_read
+from listinglens.routes.document import NotRead, NotReadReason
 from listinglens.routes.models import RouteResult
 from listinglens.routes.spac import ipo_header_to_check
 from tests.abandonment_stack import JINGRUI, LAFAYETTE, STAFF, lafayette_routes
 from tests.conftest import RepositoryFactory
 from tests.reading_stack import record_routes
+from tests.routes_reads import to_read
 from tests.routes_records import D, hand, row
 
 LATE = "2026-12-19"
@@ -35,7 +36,6 @@ ORDER = row(3, STAFF, "2025-01-10")
 Statuses = dict[str, AbandonmentStatus]
 READ_REASONS = (
     "no_entry", "entry_withdrawn", "entry_abandoned", "not_settled", "route_not_read",
-    "no_main_document", "main_document_ambiguous",
 )  # fmt: skip
 REG: Final = "in_registration"
 GONE: Final = "abandoned"
@@ -187,11 +187,11 @@ def test_the_two_recorded_companies_and_what_the_reader_is_told(
     given = findings(record, cutoff, {} if status is None else {searched: status})
     result = routed(record, cutoff, given)
     assert shown(result) == expected
-    choice = document_to_read(result)
-    assert isinstance(choice, NotRead) and (choice.reason, choice.filing) == (reason, None)
+    choice = to_read(result)
+    assert isinstance(choice, NotRead) and choice.reason == reason
 
 
-def test_the_reasons_nothing_is_read_are_the_closed_seven() -> None:
+def test_the_reasons_a_company_is_not_read_are_the_closed_five() -> None:
     assert get_args(NotReadReason) == READ_REASONS
 
 

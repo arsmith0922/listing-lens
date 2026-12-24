@@ -148,6 +148,9 @@ WHOLE = {
     ),
     "links closed only by the next": page([*(x.replace("</a>", "") for x in LINKS[:9]), LINKS[9]]),
     "links closed in the tag": page([one.replace('">', '"/>') for one in LINKS]),
+    "a link that ends at a place": page(
+        swap(4, '<p><a href="#t4">Dilution<a name="z">4</a></p>\n')
+    ),
     "empty places": page(parts=[one.replace(">", "></p><p>", 1) for one in PARTS]),
     "a place inside a table": page(
         parts=swap(4, f"<table><tr><td>Before {PARTS[4]}</td></tr></table>", into=PARTS)

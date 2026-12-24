@@ -3,7 +3,7 @@ of 2026-12-19): its entry's final prospectus when its candidate set has one, els
 statement, as of the result's cutoff. Every other result is not read, for the first of the closed
 reasons that holds. The oracles are written by hand from the raw rows (tests/document_oracles.py).
 A result is settled here by hand, on a use of a calibrated phrase in the registration statement,
-never in the document under test."""
+never in the document under test. Its reads are the set's own filings (tests/routes_reads.py)."""
 
 from __future__ import annotations
 
@@ -17,13 +17,14 @@ from listinglens.domain.filing import FilingRef
 from listinglens.domain.identifiers import Cik
 from listinglens.domain.issuer import IssuerRecord
 from listinglens.domain.pathway import Pathway
-from listinglens.routes.document import DocumentChoice, NotRead, document_to_read, role_document
+from listinglens.routes.document import DocumentChoice, NotRead, role_document
 from listinglens.routes.models import RouteResult
 from listinglens.routes.settle import settled
 from tests.conftest import RepositoryFactory
 from tests.document_oracles import AGM_GROUP, FILE_NUMBERS, IPOS, NOT_READ, ROWS, RS, XIAO_I, Pick
 from tests.issuer_support import RECORDED
 from tests.notice_stack import NOTICE_CIKS
+from tests.routes_reads import to_read
 from tests.routes_records import (
     FORM25,
     classify,
@@ -119,9 +120,7 @@ def seen(choice: DocumentChoice | NotRead) -> tuple[object, ...]:
 
 
 def not_read(result: RouteResult, reason: str) -> NotRead:
-    return NotRead.model_validate(
-        {"cik": result.cik, "cutoff": result.cutoff, "reason": reason, "filing": None}
-    )
+    return NotRead.model_validate({"cik": result.cik, "cutoff": result.cutoff, "reason": reason})
 
 
 @pytest.mark.parametrize("stem", list(IPOS))
@@ -129,13 +128,13 @@ def test_each_traditional_ipo_reads_its_entrys_final_prospectus(
     repository_factory: RepositoryFactory, stem: str
 ) -> None:
     pick, result = IPOS[stem], served(repository_factory, stem)
-    assert document_to_read(result) == not_read(result, "not_settled")
+    assert to_read(result) == not_read(result, "not_settled")
     assert result.candidates is not None
     assert role_document(result.candidates).filing.accession_no.dashed == pick.accession
     done = by_hand(result)
     if stem in ANSWERS:  # settled as the tool settles it, the stage unchanged
         assert (done.outcome, done.route, done.stage) == ANSWERS[stem][:3]
-    assert seen(document_to_read(done)) == expected(stem, TOOL_DAY, pick)
+    assert seen(to_read(done)) == expected(stem, TOOL_DAY, pick)
 
 
 @pytest.mark.parametrize("stem", list(NOT_READ))
@@ -146,7 +145,7 @@ def test_every_other_recorded_company_is_not_read_for_its_reason(
     if stem in DIRECT:
         result = by_hand(result, Pathway.DIRECT_LISTING)
     assert (result.outcome, result.route, result.stage) == ANSWERS[stem][:3]
-    assert document_to_read(result) == not_read(result, NOT_READ[stem])
+    assert to_read(result) == not_read(result, NOT_READ[stem])
 
 
 @pytest.mark.parametrize("cutoff", list(XIAO_I))
@@ -155,10 +154,10 @@ def test_xiao_i_through_its_registration_reads_the_document_of_each_day(
 ) -> None:
     pick, result = XIAO_I[cutoff], classify(record(repository_factory, "aixi"), cutoff)
     if pick is None:
-        assert document_to_read(result) == not_read(result, "no_entry")
+        assert to_read(result) == not_read(result, "no_entry")
         return
-    assert document_to_read(result) == not_read(result, "not_settled")
-    assert seen(document_to_read(by_hand(result))) == expected("aixi", cutoff, pick)
+    assert to_read(result) == not_read(result, "not_settled")
+    assert seen(to_read(by_hand(result))) == expected("aixi", cutoff, pick)
 
 
 @pytest.mark.parametrize("cutoff", list(AGM_GROUP))
@@ -166,8 +165,8 @@ def test_agm_group_reads_amendment_7_until_its_424b4_whatever_its_424b3(
     repository_factory: RepositoryFactory, cutoff: str
 ) -> None:
     result = classify(record(repository_factory, "agmh"), cutoff)
-    assert document_to_read(result) == not_read(result, "not_settled")
-    assert seen(document_to_read(by_hand(result))) == expected("agmh", cutoff, AGM_GROUP[cutoff])
+    assert to_read(result) == not_read(result, "not_settled")
+    assert seen(to_read(by_hand(result))) == expected("agmh", cutoff, AGM_GROUP[cutoff])
 
 
 def test_a_document_filed_after_the_cutoff_is_refused(
@@ -176,7 +175,7 @@ def test_a_document_filed_after_the_cutoff_is_refused(
     done = by_hand(served(repository_factory, "aixi"))
     early = RouteResult.model_validate({**dict(done), "cutoff": date(2023, 3, 12)})
     with pytest.raises(InputValidationError) as refused:
-        document_to_read(early)
+        to_read(early)
     assert (refused.value.field, refused.value.value) == ("cutoff", "2023-03-12")
 
 
@@ -186,7 +185,7 @@ def test_a_traditional_ipo_without_its_candidate_set_is_refused(
     done = by_hand(served(repository_factory, "aacg"))
     bare = RouteResult.model_validate({**dict(done), "candidates": None, "settled_by": ()})
     with pytest.raises(InputValidationError) as refused:
-        document_to_read(bare)
+        to_read(bare)
     assert refused.value.field == "candidates"
 
 
@@ -214,11 +213,11 @@ def hand_read(rows: tuple[FilingRef, ...], cutoff: str) -> tuple[object, ...]:
     which its unsettled result gives too, or the choice as its role, accession, file number and
     effective day, its unsettled result then not_settled."""
     result = classify(hand(*rows), cutoff)
-    found = document_to_read(by_hand(result))
+    found = to_read(by_hand(result))
     if isinstance(found, NotRead):
-        assert document_to_read(result) == not_read(result, found.reason)
+        assert to_read(result) == not_read(result, found.reason)
         return (found.reason,)
-    assert document_to_read(result) == not_read(result, "not_settled")
+    assert to_read(result) == not_read(result, "not_settled")
     on = None if found.effective_on is None else found.effective_on.isoformat()
     return (found.role, found.filing.accession_no.dashed, found.file_number, on)
 
@@ -285,5 +284,5 @@ def test_a_registration_withdrawn_after_effectiveness_gives_way_to_the_next(
 
 def test_a_withdrawn_entry_is_never_read_settled_or_not() -> None:
     result = classify(hand(*WITHDRAWN), "2024-12-31")
-    assert document_to_read(result) == not_read(result, "entry_withdrawn")
-    assert document_to_read(by_hand(result)) == not_read(result, "entry_withdrawn")
+    assert to_read(result) == not_read(result, "entry_withdrawn")
+    assert to_read(by_hand(result)) == not_read(result, "entry_withdrawn")
