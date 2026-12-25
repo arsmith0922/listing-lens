@@ -14,43 +14,44 @@ from listinglens.reader.sentences import sentence_spans
 # quotes and a value, and the value is confirmed only when its own quote passes, neither other
 # quote is given, and the section does not say the opposite. The section is what catches a present
 # tense about contracts that a later sentence ends: any sentence that says they ended refuses
-# "uses one", whatever quote it came with.
+# "uses one", whatever quote it came with. Having none, and a silence, are taken only from a section
+# where every sentence with words of control is a clean denial or is about other companies.
 _RULES: Final[dict[VieAnswer, w.Rule]] = {"uses_one": w.CONTROL, "ended": w.ENDED}
 
 
-def _cut_from_others(found: PassageLocator, read: Read) -> bool:
-    """Whether the quote was cut from a sentence about other companies, whose other words it may
-    have left out."""
+def _whole(found: PassageLocator, read: Read) -> tuple[str, ...]:
+    """Each sentence the quote was taken from, whole, with the words that it may have left out."""
     text = read.held.text
-    return any(
-        w.about_others(one_space(text[start:end]))
+    return tuple(
+        one_space(text[start:end])
         for start, end in sentence_spans(text)
         if start < found.char_end and found.char_start < end
     )
 
 
 def _words_state(answer: VieAnswer, found: PassageLocator, read: Read) -> bool:
-    """Whether the quote holds the words of its answer. Having none is words of a structure with a
-    negator before them, and the other two are their own words with none."""
-    if _cut_from_others(found, read):
+    """Whether the quote holds the words of its answer. Having none is a clean denial, in the quote
+    and in its whole sentence, and the other two are their own words with no negator."""
+    whole = _whole(found, read)
+    if any(w.about_others(sentence) for sentence in whole):
         return False
     quote = w.sentences_of(found.anchor_text)
     if answer == "has_none":
-        return w.denies(quote, w.STRUCTURE)
+        return all(any(map(w.clean_denial, sentences)) for sentences in (quote, whole))
     return w.says(quote, _RULES[answer])
 
 
-def _section_allows(answer: VieAnswer, control: bool, ended: bool) -> bool:
+def _section_allows(answer: VieAnswer, read: Read) -> bool:
+    ended = w.says(read.sentences, w.ENDED)
     if answer == "uses_one":
-        return control and not ended
-    return ended if answer == "ended" else not control and not ended
+        return w.says(read.sentences, w.CONTROL) and not ended
+    return ended if answer == "ended" else not ended and not w.speaks(read.sentences)
 
 
 def check_vie(form: VieForm, held: Searchable, source: Source) -> VieFact:
     """One section's answer. A company that ended one set of contracts and kept another gives two
     quotes, and stays unconfirmed: code cannot tell it from one that ended them all."""
     read = ready(held, source)
-    control, ended = w.says(read.sentences, w.CONTROL), w.says(read.sentences, w.ENDED)
     quotes = {
         "uses_one": form.control_quote,
         "ended": form.ended_quote,
@@ -58,7 +59,7 @@ def check_vie(form: VieForm, held: Searchable, source: Source) -> VieFact:
     }
     if form.answer == "not_stated":
         given = next((quote for quote in quotes.values() if quote is not None), None)
-        return silent(given, control or ended)
+        return silent(given, w.speaks(read.sentences) or w.says(read.sentences, w.ENDED))
     own = quotes.pop(form.answer)
     found = find_quote(held, own, source)
     reason: Unproven
@@ -68,7 +69,7 @@ def check_vie(form: VieForm, held: Searchable, source: Source) -> VieFact:
         reason = found
     elif not _words_state(form.answer, found, read):
         reason = "words_missing"
-    elif not _section_allows(form.answer, control, ended):
+    elif not _section_allows(form.answer, read):
         reason = "section_disagrees"
     else:
         return Confirmed[VieAnswer](answer=form.answer, citations=(found,))

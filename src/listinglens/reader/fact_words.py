@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Final, NamedTuple
 
 from listinglens.reader.quote_search import one_space
@@ -11,8 +11,8 @@ from listinglens.reader.sentences import sentence_spans
 # reader/ that holds them. Each entry stands in a recorded prospectus, which its line names, and the
 # other numbers, tenses and hyphens of the same words are taken with it. A rule is read in one
 # sentence at a time, with one space between words and case ignored. The words count only when no
-# negator reaches them, or, for a denial, only when one does. A sentence about other companies says
-# nothing of this one, so it never counts for the VIE rules.
+# negator reaches them. A sentence about other companies says nothing of this one, so it never
+# counts for the VIE rules. A denial has a stricter rule of its own, below.
 READING_RULES: Final = "1"
 ANY_CASE: Final = re.IGNORECASE
 
@@ -45,12 +45,20 @@ _NEXT: Final = (
     rf"|(?<!\bown and )(?:(?:instead|therefore) )?{_ACT}(?! any\b))"
 )
 _NO_OPERATIONS: Final = r"(?! (?:\w+ ){0,2}operations? of (?:its|our|their) own\b)"
-_TURN: Final = re.compile(
-    rf"(\bbut\b|{_NEXT})"
-    rf"|\b(?:no{_NO_OPERATIONS}|not|nor|never|neither|without|cannot|none)\b"
-    r"|\b(?:rather than|instead of)\b",
-    ANY_CASE,
+_NEGATOR: Final = (
+    rf"\b(?:no{_NO_OPERATIONS}|not|nor|never|neither|without|cannot|none)\b"
+    r"|\b(?:rather than|instead of)\b"
 )
+_TURN: Final = re.compile(rf"(\bbut\b|{_NEXT})|{_NEGATOR}", ANY_CASE)
+# What also ends a reach where a denial is weighed. A word of owning or permitting, because then it
+# is the owning or the permitting that is denied, and any opening of another clause. These words
+# confirm nothing. They only keep a sentence from being read as a denial, so no document is named.
+_OWNING: Final = (
+    r"\b(?:own(?:s|ed|ing|ership)?|equity|shares?|interests? in|allowed|permit(?:s|ted|ting)?"
+    r"|directly)\b"
+)
+_OPENING: Final = r";|\b(?:which|where|whose|who|whether)\b"
+_DENIAL: Final = re.compile(rf"(\bbut\b|{_OWNING}|{_OPENING}|{_NEXT})|{_NEGATOR}", ANY_CASE)
 _OTHERS: Final = re.compile(
     r"\bcompanies (?:listed|based)\b"  # Guitar Group, Hacker Interstellar, Xiao-I past its cover
     r"|\bcompanies with contractual arrangements\b"  # Xiao-I, of the regulator's filing notice
@@ -97,7 +105,15 @@ _ENDED: Final = re.compile(r"\b(?:was|were|been) terminated\b", ANY_CASE)  # DDC
 # one the company has, with one word between as well, as in Luckin's "our consolidated VIE"
 _STRUCTURE: Final = re.compile(
     r"(\b(?:the|our|its|each|such|these) (?:[\w-]+ )?)?"
-    rf"(?:\bVIE\b|{_ENTITY}|\bcontractual arrangements\b)",
+    rf"(?:\bVIEs?\b|{_ENTITY}|\bcontractual arrangements?\b)",
+    ANY_CASE,
+)
+# A VIE itself and not the structure in general, as in Luckin's "through our PRC subsidiaries and
+# consolidated VIE". A structure named behind it, with up to three marks before the space, makes it
+# general, unless it is ours. These words confirm nothing. They only make a sentence a warning.
+_ITSELF: Final = re.compile(
+    r"\bVIEs?\b(?![^\w\s]{0,3} structures?\b)"
+    rf"|\bour (?:[\w-]+ )?(?:\bVIEs?\b|{_ENTITY})",
     ANY_CASE,
 )
 
@@ -133,11 +149,6 @@ def _terminated(sentence: str) -> Iterator[int]:
     return _each(_ENDED)(sentence) if _CONTRACT.search(sentence) else iter(())
 
 
-def _any_structure(sentence: str) -> Iterator[int]:
-    """A name for the structure that is not the company's own."""
-    return (m.start() for m in _STRUCTURE.finditer(sentence) if m.group(1) is None)
-
-
 def audited_by(name: str) -> Rule:
     """The name of a firm tied to the words that make it the auditor: directly after "audited by" or
     "report of", or directly before "independent registered public accounting firm"."""
@@ -154,7 +165,6 @@ ADDRESS: Final = Rule(_each(_ADDRESS))
 ROLE: Final = Rule(_each(_ROLE))
 CONTROL: Final = Rule(_each(_CONTROL), of_others=False)
 ENDED: Final = Rule(_terminated, of_others=False)
-STRUCTURE: Final = Rule(_any_structure, of_others=False)
 
 
 def sentences_of(text: str) -> tuple[str, ...]:
@@ -162,19 +172,21 @@ def sentences_of(text: str) -> tuple[str, ...]:
     return tuple(one_space(text[start:end]) for start, end in sentence_spans(text))
 
 
-def _ways(sentence: str, rule: Rule) -> Iterator[bool]:
-    """For each place where the sentence says the rule, whether a negator reaches it: whether the
-    last negator or end of a reach before it is a negator."""
-    places = tuple(rule.places(sentence))
-    if not places:
+def _reached(
+    sentence: str, places: Iterable[int], turns: re.Pattern[str] = _TURN
+) -> Iterator[bool]:
+    """For each place, in order, whether a negator reaches it: whether the last negator or end of a
+    reach before it is a negator."""
+    held = tuple(places)
+    if not held:
         return  # so a sentence that says nothing of the rule costs no search for negators
-    turns = _TURN.finditer(sentence)
-    turn = next(turns, None)
+    found = turns.finditer(sentence)
+    turn = next(found, None)
     negated = False
-    for place in places:
+    for place in held:
         while turn is not None and turn.start() < place:
             negated = turn.group(1) is None
-            turn = next(turns, None)
+            turn = next(found, None)
         yield negated
 
 
@@ -183,22 +195,35 @@ def about_others(sentence: str) -> bool:
     return _OTHERS.search(sentence) is not None
 
 
-def _any_way(sentences: Sequence[str], rule: Rule, *, negated: bool) -> bool:
+def says(sentences: Sequence[str], rule: Rule) -> bool:
+    """Whether any one sentence says the rule plainly, where no negator reaches it."""
     return any(
-        negated in _ways(sentence, rule)
+        False in _reached(sentence, rule.places(sentence))
         for sentence in sentences
         if rule.of_others or not about_others(sentence)
     )
 
 
-def says(sentences: Sequence[str], rule: Rule) -> bool:
-    """Whether any one sentence says the rule plainly, where no negator reaches it."""
-    return _any_way(sentences, rule, negated=False)
+def clean_denial(sentence: str) -> bool:
+    """Whether the sentence denies the structure and nothing else. It names it, never as the
+    company's own, and a negator reaches every name and every word of control in it, with no word of
+    owning or permitting and no other clause between."""
+    names = tuple(_STRUCTURE.finditer(sentence))
+    if not names or any(name.group(1) is not None for name in names):
+        return False
+    places = sorted([*(name.start() for name in names), *CONTROL.places(sentence)])
+    return all(_reached(sentence, places, _DENIAL))
 
 
-def denies(sentences: Sequence[str], rule: Rule) -> bool:
-    """Whether any one sentence says the rule where a negator reaches it."""
-    return _any_way(sentences, rule, negated=True)
+def speaks(sentences: Sequence[str]) -> bool:
+    """Whether any one sentence may say that the company has the structure: it holds words of
+    control or names a VIE itself, is not about other companies and is no clean denial. So a
+    sentence that these rules cannot read is a warning and not a silence."""
+    return any(
+        not clean_denial(sentence)
+        for sentence in sentences
+        if (holds((sentence,), CONTROL) or _ITSELF.search(sentence)) and not about_others(sentence)
+    )
 
 
 def holds(sentences: Sequence[str], rule: Rule) -> bool:

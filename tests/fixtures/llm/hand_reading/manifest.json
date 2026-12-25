@@ -1,0 +1,29 @@
+[
+  {
+    "file": "reading.auditor-b8e2e75fd178.json",
+    "fingerprint": "b8e2e75fd178a6225833188444c5cbf2a7f10a665254e8370d0f2ec590d3d617",
+    "model": "claude-haiku-5-5",
+    "purpose": "reading.auditor",
+    "recorded_at": "2026-12-24T12:00:00+00:00",
+    "sha256": "99dda56f848e6b4d13eac6680a57621cc477334664c2e662a290fba5875ff360",
+    "source": "hand"
+  },
+  {
+    "file": "reading.structure_vie-91cb7dc3a84f.json",
+    "fingerprint": "91cb7dc3a84f88cb40f35073aa0d1bec678e7115a20ffb4a4f3df9faabf8a250",
+    "model": "claude-haiku-5-5",
+    "purpose": "reading.structure_vie",
+    "recorded_at": "2026-12-24T12:00:00+00:00",
+    "sha256": "450094240c42fa5e4f783a9418237a9569917d3a568aafeb334897a8ecf0c058",
+    "source": "hand"
+  },
+  {
+    "file": "reading.underwriting-75fa664ce7f7.json",
+    "fingerprint": "75fa664ce7f76186e0fba96b2bbdd8b5f65464fec1d43f3ea4c12d9f6fd7a8c1",
+    "model": "claude-haiku-5-5",
+    "purpose": "reading.underwriting",
+    "recorded_at": "2026-12-24T12:00:00+00:00",
+    "sha256": "f9e02b67c9e81cb8d7a10691212a312e9684f5ab12a63540b79b2feb17f21ab1",
+    "source": "hand"
+  }
+]

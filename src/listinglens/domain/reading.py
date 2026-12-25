@@ -32,6 +32,7 @@ Unproven = Literal[
 ]
 Unread = Literal[
     "section_missing",  # the contents list no such section, which says nothing of the document
+    "section_repeated",  # the contents list it more than once, and picking one would hide the other
     "section_too_long",
     "marker_in_section",
     "answer_invalid",

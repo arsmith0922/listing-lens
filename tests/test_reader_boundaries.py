@@ -8,10 +8,10 @@ reading's words (D86) sit in reader/settling_words.py alone, and no module holds
 which reaches the settling reader as an argument too. The passage anchors and margins (D87) sit in
 reader/passage_words.py alone, with the bytes of the alternate-page mark (D97), and reader/ holds
 none of the D87 searches' phrases. The titles a prospectus's contents are read by (D97) sit in
-reader/section_words.py alone, and only the read step calls its sections. Outside reader/ only the
-route steps (D81, moved out of the tool service by D96), the 6-K notice step (D84), the settle step
-(D86), the warnings step (D87) and the read step (D97) import it, each matched on its exact path
-parts with sibling self-tests."""
+reader/section_words.py alone, and only the read step and the reading step call its sections.
+Outside reader/ only the route steps (D81, moved out of the tool service by D96), the 6-K notice
+step (D84), the settle step (D86), the warnings step (D87), the read step (D97) and the reading step
+(D98) import it, each matched on its exact path parts with sibling self-tests."""
 
 from __future__ import annotations
 
@@ -38,8 +38,9 @@ IMPORTERS = (
     ("src", "listinglens", "tools", "settle_step.py"),
     ("src", "listinglens", "tools", "warnings_step.py"),  # D87
     ("src", "listinglens", "tools", "statement_step.py"),  # D97
+    ("src", "listinglens", "tools", "reading_step.py"),  # D98
 )
-READ_STEP = "/".join(IMPORTERS[-1])
+READ_STEP, READING_STEP = ("/".join(parts) for parts in IMPORTERS[-2:])
 WORDS_FILE = (*PACKAGE, "notice_words.py")
 NOTICE_MODULES = ((*PACKAGE, "notices.py"), (*PACKAGE, "sentences.py"))
 SETTLING_WORDS = (*PACKAGE, "settling_words.py")
@@ -208,10 +209,14 @@ def imports_the_sections(text: str) -> bool:
     return bool(names & {STATEMENT, *SECTIONS})
 
 
-def test_only_the_read_step_calls_the_sections() -> None:
+def test_only_the_read_step_and_the_reading_step_call_the_sections() -> None:
     own = {"/".join(parts) for parts in (SECTION_WORDS, *SECTION_MODULES)}
     importers = {rel for rel, text in _sources("src") if imports_the_sections(text)}
-    assert importers == {*own, READ_STEP}  # each of the three imports another, or the models
+    assert importers == {
+        *own,
+        READ_STEP,
+        READING_STEP,
+    }  # each of the three imports another, or the models
     for text in (
         "from listinglens.reader.sections import read_sections\n",
         "from listinglens.reader import contents\n",
@@ -249,19 +254,20 @@ def test_reader_holds_no_settling_phrase() -> None:
     assert settling_phrases(sample) == {"firm commitment basis", "trust account"}
 
 
-def test_only_the_route_steps_and_the_four_steps_import_the_reader() -> None:
+def test_only_the_route_steps_and_the_five_steps_import_the_reader() -> None:
     outside = [
         (rel, text)
         for rel, text in _sources("src")
         if PurePosixPath(rel).parts[: len(PACKAGE)] != PACKAGE
     ]
     importers = {rel for rel, text in outside if imports_reader(text)}
-    assert importers == {  # D81's importer (moved by D96), D84's, D86's, D87's and D97's
+    assert importers == {  # D81's importer (moved by D96), D84's, D86's, D87's, D97's and D98's
         "src/listinglens/tools/route_steps.py",
         "src/listinglens/tools/notices_step.py",
         "src/listinglens/tools/settle_step.py",
         "src/listinglens/tools/warnings_step.py",
         READ_STEP,
+        READING_STEP,
     }
     assert all(may_import_reader(rel) for rel in importers)
     assert all(may_import_reader("/".join(parts)) for parts in IMPORTERS)
@@ -271,6 +277,8 @@ def test_only_the_route_steps_and_the_four_steps_import_the_reader() -> None:
         "src/listinglens/tools/settle_step2.py",
         "src/listinglens/tools/statement_step2.py",
         "src/listinglens/tools/sub/statement_step.py",
+        "src/listinglens/tools/reading_step2.py",
+        "src/listinglens/tools/reading_prompt.py",
         "src/listinglens/tools/project_settle.py",
         "src/listinglens/tools/project_notices.py",
         "src/listinglens/tools/sub/notices_step.py",

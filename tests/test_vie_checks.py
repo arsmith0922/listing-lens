@@ -13,6 +13,7 @@ from listinglens.reader.fact_forms import VieForm
 from listinglens.reader.quote_search import Source, searchable
 from listinglens.reader.quotes import Where
 from listinglens.reader.vie_checks import check_vie
+from tests.reading_support import DENIES, NAMES_ONE, SPEAKS, WARNS
 
 WHERE = Where(Cik.parse(1), AccessionNumber.parse("0001234567-26-000002"), "f1.htm")
 CONTROL = "We run the business of Alder through contractual arrangements."
@@ -70,7 +71,6 @@ def test_each_way_to_say_control_confirms_and_breaks_a_silence(words: str) -> No
         "Some firms use a variable interest entity (\u201cVIE\u201d) structure.",
         'Some firms use variable interest entity ("VIE") structures.',
         "We control a video business through our own subsidiary.",
-        "We are not the primary beneficiary of Alder.",
         "We never had control over any VIE.",
     ],
 )
@@ -136,6 +136,8 @@ def test_a_quote_cut_behind_its_negator_is_refused() -> None:
     assert _vie(f"None of {cut}", "ended", ended=cut) == "section_disagrees"
     cut = "the primary beneficiary of Alder."
     assert _vie(f"We are not {cut}", "uses_one", control=cut) == "section_disagrees"
+    others = "Many China-based companies use contractual arrangements."  # nor does this say it
+    assert _vie(f"We are not {cut} {others}", "uses_one", control=cut) == "section_disagrees"
 
 
 def test_an_end_anywhere_in_the_section_refuses_uses_one() -> None:
@@ -178,36 +180,47 @@ def test_other_words_are_no_denial(words: str) -> None:
     assert _vie(words, "has_none", none=words) == "words_missing"
 
 
-SPEAKS = [  # as VIE companies write it, each with a negator that denies something else
-    "As a holding company with no material operations of its own, Example conducts a substantial "
-    "majority of its operations through a variable interest entity, or the VIE, in China.",
-    "As a holding company with no material operations of our own, we conduct our business through "
-    "contractual arrangements with a variable interest entity.",
-    "We are not a Chinese operating company, and our operations are conducted through a variable "
-    "interest entity.",
-    "Because we do not own any equity in it, we control the VIE through a series of contractual "
-    "arrangements.",
-    "Without owning any equity, we receive the economic benefits of a VIE through contractual "
-    "arrangements.",
-    "Example, a holding company with no material operations, conducts its business through a "
-    "variable interest entity.",
-    "We are a holding company with no operations of our own and conduct our business through "
-    "contractual arrangements with an operating company.",
-    "We do not hold any equity interests in it and control it only through contractual "
-    "arrangements.",
-    "We are not a Chinese operating company but a Cayman Islands holding company with operations "
-    "conducted through contractual arrangements with a variable interest entity.",
-]
-DENIES = [
-    "We do not conduct any of our operations through contractual arrangements with a variable "
-    "interest entity.",
-    "We do not have, nor have we ever had, a variable interest entity (\u201cVIE\u201d) structure.",
-    "We conduct our business through our subsidiaries, and we do not have a VIE.",
-    "There is no variable interest entity or other arrangement of that kind.",
-    "Neither we nor any of our subsidiaries has entered into contractual arrangements with a "
-    "variable interest entity.",
-    "We have never controlled a VIE through contractual arrangements.",
-]
+@pytest.mark.parametrize("words", WARNS)
+def test_a_sentence_that_is_no_clean_denial_counts_as_speaking(words: str) -> None:
+    """The default is the warning: such a sentence confirms no denial and breaks a silence, alone
+    and beside a clean denial."""
+    assert _vie(words, "has_none", none=words) == "words_missing"
+    assert _vie(words, "not_stated") == "not_silent"
+    assert _vie(f"{NONE} {words}", "has_none", none=NONE) == "section_disagrees"
+
+
+@pytest.mark.parametrize("words", NAMES_ONE)
+def test_a_sentence_that_names_a_vie_itself_is_a_warning_and_confirms_nothing(words: str) -> None:
+    assert _vie(words, "has_none", none=words) == "words_missing"
+    assert _vie(words, "uses_one", control=words) == "words_missing"
+    assert _vie(words, "not_stated") == "not_silent"
+
+
+def test_a_vie_named_beside_a_denial_refuses_it_and_the_structure_in_general_does_not() -> None:
+    none, rest = "We do not have a VIE in Beijing.", "The VIE in Shanghai is ours."
+    assert _vie(f"{none} {rest}", "has_none", none=none) == "section_disagrees"
+    assert _vie(f"{none} {rest}", "not_stated") == "not_silent"
+    none = "We do not have a VIE structure."
+    for rest in (
+        "The PRC government may disallow the VIE structure.",
+        "Many China-based companies hold a VIE of that kind.",  # about other companies
+        'Some firms use entities ("VIEs"), structures of a kind.',  # three marks
+    ):
+        assert _vie(f"{none} {rest}", "has_none", none=none) == "confirmed"
+        assert _vie(rest, "not_stated") == "not_stated"
+    assert _vie('Some firms use entities (("VIEs")), structures all.', "not_stated") == "not_silent"
+
+
+def test_a_denial_is_read_in_its_whole_sentence() -> None:
+    """Words that the quote left out count, a control word among them or not. The quote must hold
+    the denial itself."""
+    cut = "They do not have a VIE in Beijing"
+    for rest in ("but the VIE in Shanghai is ours.", "but hold a VIE in Shanghai."):
+        assert _vie(f"{cut} {rest}", "has_none", none=cut) == "words_missing"
+    assert _vie(f"{cut} or Shanghai.", "has_none", none=cut) == "confirmed"
+    assert _vie(f"{cut}. The branch in Shanghai is ours.", "has_none", none=cut) == "confirmed"
+    cut = "a variable interest entity structure."
+    assert _vie(f"We do not have {cut}", "has_none", none=cut) == "words_missing"
 
 
 @pytest.mark.parametrize("words", SPEAKS)
@@ -221,6 +234,7 @@ def test_a_negator_that_denies_something_else_leaves_control_said(words: str) ->
 def test_a_denial_of_the_structure_is_never_control(words: str) -> None:
     assert _vie(words, "has_none", none=words) == "confirmed"
     assert _vie(words, "uses_one", control=words) == "words_missing"
+    assert _vie(words, "not_stated") == "not_stated"
 
 
 def test_having_none_is_refused_when_the_section_speaks_of_contracts() -> None:

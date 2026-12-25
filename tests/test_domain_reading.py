@@ -99,7 +99,7 @@ def test_an_unconfirmed_claim_cannot_be_used_as_a_fact() -> None:
         Confirmed[VieAnswer], Unconfirmed[VieAnswer], NotStated, FactNotRead, VieDisagreement
     )  # fmt: skip
     assert len({kind.model_fields["status"].default for kind in kinds}) == 5
-    assert len(get_args(Unproven)) == len(get_args(Unread)) == 10
+    assert (len(get_args(Unproven)), len(get_args(Unread))) == (10, 11)
 
 
 def test_a_confirmed_answer_has_one_citation_or_two() -> None:
@@ -206,6 +206,8 @@ def test_the_first_failure_is_the_reason_and_a_missing_section_is_none() -> None
     assert company_vie(SILENT, SILENT) == SILENT
     assert company_vie(SILENT, MISSING) == company_vie(MISSING, SILENT) == SILENT
     assert company_vie(MISSING, MISSING) == MISSING
+    twice = FactNotRead(reason="section_repeated")  # listed twice is a failure, and not listed none
+    assert company_vie(SILENT, twice) == company_vie(MISSING, twice) == twice
 
 
 def test_the_company_s_answer_is_what_its_sections_give() -> None:

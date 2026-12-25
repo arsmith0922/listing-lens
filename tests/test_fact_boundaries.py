@@ -1,11 +1,13 @@
 """The boundary of the fact checks, how far a negator reaches, and the time they take (D98). The
 words an answer rests on sit in reader/fact_words.py alone. A negator reaches to the end of its
 sentence, to a "but" or to the next clause with something of its own to say, and never stops at a
-list. The checks take time that grows with the section: a filer chooses every character of it, and a
-small model's answer is no friend either. Each hostile text here has
-120,000 characters, the most the reading step will send (D98), and is checked with the longest
-answers the forms allow. A check that looks at a text again from each of its places takes many
-seconds on at least one of them."""
+list. Where a denial is weighed, it also ends at a word of owning or permitting and where any other
+clause opens, so a sentence that cannot be read is a warning.
+
+The checks take time that grows with the section: a filer chooses every character of it, and a small
+model's answer is no friend either. Each hostile text here has 120,000 characters, the most the
+reading step sends, and is checked with the longest answers the forms allow. A check that looks at a
+text again from each of its places takes many seconds on at least one of them."""
 
 from __future__ import annotations
 
@@ -93,33 +95,55 @@ LISTS = [
     f"Neither the Company, its subsidiaries nor its officers has {HELD}.",
     f"None of the Company, its subsidiaries and its officers has {HELD}.",
     f"We do not have, in the PRC, Hong Kong, a firm that has {HELD}.",
-    f"We do not own, control, run, hold, lead, staff or manage a firm by {HELD}.",
+    f"We do not control, run, hold, lead, staff or manage a firm by {HELD}.",
     *(f"No owner of Alder, {end} has {HELD}." for end in ("Ltd.", "Inc.", "LLC", "LLP", "Limited")),
     *(f"No owner of Alder, {end} has {HELD}." for end in ("Co.", "Corp.")),
-    f"We do not own it, the firm that runs all of its plants has {HELD}.",  # seven words apart
-    f"None of our officers owns, controls or operates a firm by {HELD}.",
-    f"None of our officers owns, controls, or operates a firm by {HELD}.",
-    f"None of our officers owns, controls, runs, holds, leads or manages a firm by {HELD}.",
     f"We do not use one, and we own it all rather than hold {HELD}.",
     f"We do not use one, and we own it all instead of holding {HELD}.",
-    f"We do not own and control firms through {HELD}.",
     f"We do not say that we and our owners have {HELD}.",
-    f"We do not own shares in and control any firm through {HELD}.",
     f"We have no operations, subsidiaries or {HELD}.",
     f"We have no operations run through {HELD}.",
     f"We do not run it because of any {HELD}.",
     f"We have not entered into, and do not intend to enter into, {HELD}.",
 ]
+ITS_OWN = ("the", "our", "its", "each", "such", "these", "our only")
+OWNED = [  # neither one nor the other, since the owning may be all that is denied
+    f"We do not own, control, run, hold, lead, staff or manage a firm by {HELD}.",
+    f"We do not own it, the firm that runs all of its plants has {HELD}.",  # seven words apart
+    f"None of our officers owns, controls or operates a firm by {HELD}.",
+    f"None of our officers owns, controls, or operates a firm by {HELD}.",
+    f"None of our officers owns, controls, runs, holds, leads or manages a firm by {HELD}.",
+    f"We do not own and control firms through {HELD}.",
+    f"We do not own shares in and control any firm through {HELD}.",
+    *(f"No firm {word} it in a group under {HELD}." for word in ("own", "owns", "owned", "owning")),
+    *(f"No {word} of it is held under {HELD}." for word in ("ownership", "equity")),
+    *(f"No {word} of it is held under {HELD}." for word in ("share", "shares")),
+    *(f"No {word} in it is held under {HELD}." for word in ("interest", "interests")),
+    *(f"It is not {word} to run under {HELD}." for word in ("allowed", "permitted")),
+    *(f"No law {word} a firm to run under {HELD}." for word in ("permit", "permits", "permitting")),
+    f"It is not directly run under {HELD}.",
+    f"The transfer is not complete; as a result it depends on {HELD}.",
+    *(f"No firm {word} runs it is under {HELD}." for word in ("which", "who", "whose staff")),
+    f"No firm is there, where all is run by {HELD}.",
+    f"We cannot tell whether {HELD} would hold.",
+    f"They run a VIE and have no {HELD}.",  # one name reached and one not
+    *(f"They have no deal with {word} variable interest entity." for word in ITS_OWN),
+]
 
 
 @pytest.mark.parametrize("words", CLAUSES)
 def test_a_negator_ends_where_the_next_clause_starts(words: str) -> None:
-    assert w.says((words,), w.CONTROL) and not w.denies((words,), w.STRUCTURE)
+    assert w.says((words,), w.CONTROL) and not w.clean_denial(words)
 
 
 @pytest.mark.parametrize("words", LISTS)
 def test_a_negator_reaches_over_a_list_and_over_an_act_denied_with_it(words: str) -> None:
-    assert w.denies((words,), w.STRUCTURE) and not w.says((words,), w.CONTROL)
+    assert w.clean_denial(words) and not w.says((words,), w.CONTROL)
+
+
+@pytest.mark.parametrize("words", OWNED)
+def test_a_denial_of_owning_or_in_another_clause_is_a_warning(words: str) -> None:
+    assert not w.clean_denial(words) and not w.says((words,), w.CONTROL) and w.speaks((words,))
 
 
 def _filled(piece: str) -> str:
@@ -152,6 +176,9 @@ HOSTILE = {
     "one conjunction after another": ", " + _filled("and so ")[2:],
     "no over and over": _filled("no "),
     "a clause at every word": _filled("no, because the A, Co. a, Co. a, Co. "),
+    "a denial that never stops": _filled("no VIE or "),
+    "an owner at every word": _filled("no own VIE; which "),
+    "a structure and no VIE itself": _filled('VIE") structure our own old '),
 }
 
 
@@ -179,6 +206,9 @@ def test_each_check_takes_time_in_proportion_to_the_section(page: str) -> None:
         quotes = {part: quote if parts[answer] == part else None for part in parts.values()}
         vie = VieForm.model_validate({**quotes, "answer": answer})
         checks.append(partial(check_vie, vie, searchable(text), source))
+    silence = {**dict.fromkeys(parts.values()), "answer": "not_stated"}  # weighs every sentence
+    vie = VieForm.model_validate(silence)
+    checks.append(partial(check_vie, vie, searchable(text), source))
     for check in checks:
         start = time.perf_counter()
         check()
