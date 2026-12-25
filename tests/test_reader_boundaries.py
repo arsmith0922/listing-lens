@@ -239,6 +239,9 @@ def test_the_settling_reading_s_words_sit_only_in_settling_words() -> None:
 
 
 def test_reader_holds_no_settling_phrase() -> None:
+    # reader/fact_words.py holds a pattern that also matches the settling phrase "best efforts"
+    # (D98). It takes a hyphen too, since filings write best-efforts as well, and it checks what an
+    # underwriter promised and settles no route, so this guard does not find it and need not.
     held = {rel: settling_phrases(text) for rel, text in _sources(*PACKAGE)}
     assert {rel: phrases for rel, phrases in held.items() if phrases} == {}
     assert len(SETTLING) == 15
