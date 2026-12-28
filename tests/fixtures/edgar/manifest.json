@@ -3740,5 +3740,80 @@
     "url": "https://www.sec.gov/Archives/edgar/data/2065232/000149315226049736/formf-1a.htm",
     "whole_sha256": "23937cad99fc787afa1cde13f06d4c6c90c1c01f4fec7d64d42f4a650376f853",
     "whole_size": 3429575
+  },
+  {
+    "fetched_at": "2026-12-28T18:15:28.557616+00:00",
+    "file": "fresh_indexpage_xiangtai_0001144204-19-008850.htm",
+    "sha256": "482fa54ab70747fac7642afd8d4b2f59f5d0297fe5da9ca27926a77a5c32b4cc",
+    "url": "https://www.sec.gov/Archives/edgar/data/1735556/000114420419008850/0001144204-19-008850-index.htm"
+  },
+  {
+    "compression": "xz",
+    "fetched_at": "2026-12-28T18:15:28.559616+00:00",
+    "file": "fresh_xiangtai_0001144204-19-008850_tv513951_424b4.htm.xz",
+    "sha256": "e38dd7cbb3c7488d2036007d9710c61311236401d73be9c1d5a07c7f8135dfd8",
+    "url": "https://www.sec.gov/Archives/edgar/data/1735556/000114420419008850/tv513951_424b4.htm",
+    "whole_sha256": "509b6c1ac275c2ef13b36c495368e4791a5f682213e178008a510573a71a0c8b",
+    "whole_size": 1565945
+  },
+  {
+    "fetched_at": "2026-12-28T18:15:28.559616+00:00",
+    "file": "fresh_indexpage_nip_group_0001104659-24-082834.htm",
+    "sha256": "0e53b7960e975deb7839593f26955f600951898566e7ceff06acc8ba4e7dadc9",
+    "url": "https://www.sec.gov/Archives/edgar/data/1966233/000110465924082834/0001104659-24-082834-index.htm"
+  },
+  {
+    "compression": "xz",
+    "fetched_at": "2026-12-28T18:15:28.561702+00:00",
+    "file": "fresh_nip_group_0001104659-24-082834_tm233357-31_424b4.htm.xz",
+    "sha256": "1b8181a9703470f75ced2379dfc2ec1c24fc4994b2058c3c52fbe7420185ee46",
+    "url": "https://www.sec.gov/Archives/edgar/data/1966233/000110465924082834/tm233357-31_424b4.htm",
+    "whole_sha256": "e28862edc92a6920642c93ed75cb14dba15c045bf8bb7cf9f9f7203e5066a15d",
+    "whole_size": 4917739
+  },
+  {
+    "fetched_at": "2026-12-28T18:15:28.561702+00:00",
+    "file": "fresh_indexpage_pony_ai_0001104659-24-123680.htm",
+    "sha256": "b9d4b4dfcd7a5134a51d696b51aae8e21a5aeacf006140e5dd2c8a6612f35763",
+    "url": "https://www.sec.gov/Archives/edgar/data/1969302/000110465924123680/0001104659-24-123680-index.htm"
+  },
+  {
+    "compression": "xz",
+    "fetched_at": "2026-12-28T18:15:28.562614+00:00",
+    "file": "fresh_pony_ai_0001104659-24-123680_tm2310344-35_424b4.htm.xz",
+    "sha256": "a230ec922b03b30c673e861d734ca21aa64a4893e077337c3265e5b3b63fb5ca",
+    "url": "https://www.sec.gov/Archives/edgar/data/1969302/000110465924123680/tm2310344-35_424b4.htm",
+    "whole_sha256": "71d40462c88c7c97c9b1396fa8ac1f9d373a30459e6935bb38a3722b54c0abd2",
+    "whole_size": 6430773
+  },
+  {
+    "fetched_at": "2026-12-28T18:15:28.564615+00:00",
+    "file": "fresh_indexpage_darkiris_0001641172-25-022921.htm",
+    "sha256": "2b28bc4b62d7e88376636db9102ce8550a1fad13680072e33cf36ea78e44a3ff",
+    "url": "https://www.sec.gov/Archives/edgar/data/2058584/000164117225022921/0001641172-25-022921-index.htm"
+  },
+  {
+    "compression": "xz",
+    "fetched_at": "2026-12-28T18:15:28.564615+00:00",
+    "file": "fresh_darkiris_0001641172-25-022921_form424b4.htm.xz",
+    "sha256": "e2fa713df62953190eb83ed5efb89bc77a73f0c8bfe99dcbfbb9a8ca513d2a3a",
+    "url": "https://www.sec.gov/Archives/edgar/data/2058584/000164117225022921/form424b4.htm",
+    "whole_sha256": "0d39a8facb740fb5c4435ea67df4388b3ed7f4244488ef11c827dcd043034059",
+    "whole_size": 2924797
+  },
+  {
+    "fetched_at": "2026-12-28T18:15:28.565615+00:00",
+    "file": "fresh_indexpage_spacex_0001628280-26-042639.htm",
+    "sha256": "3d750b357b3ab4f622d6b559f1c34a0af4e03fbed807618bfd78c4597ec367b6",
+    "url": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026042639/0001628280-26-042639-index.htm"
+  },
+  {
+    "compression": "xz",
+    "fetched_at": "2026-12-28T18:15:28.566616+00:00",
+    "file": "fresh_spacex_0001628280-26-042639_spaceexplorationtechnologi.htm.xz",
+    "sha256": "3a4953a2bdc6c5ea99c65377c826fbcc2d5ef24fa66395efe510719cbd6e749a",
+    "url": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026042639/spaceexplorationtechnologi.htm",
+    "whole_sha256": "405e51dca1cb6a10efd6a628a4b0c0077b14be3330c59e695b4861e6dfa84b32",
+    "whole_size": 11954088
   }
 ]

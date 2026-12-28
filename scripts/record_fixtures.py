@@ -20,6 +20,7 @@ it is outside testpaths and is never collected or run in CI.
     record_fixtures.py abandonment  searches for SEC orders (D96), Lafayette Energy's record
     record_fixtures.py statements   index pages and typed statements (D97), Fitness Fanatics' record
     record_fixtures.py wholes       the 13 whole prospectuses kept in .scratch/ (D97), no request
+    record_fixtures.py fresh        five new prospectuses (D98): index pages, whole documents
 
 manifest.json is merged by file name, so recording one set never drops the other's entries.
 """
@@ -38,6 +39,7 @@ import record_abandonment as abandonment
 import record_chunk6 as chunk6
 import record_companyfacts_routes as route_facts
 import record_form25 as form25
+import record_fresh as fresh
 import record_headers as headers
 import record_lucid as lucid
 import record_notices as notices
@@ -82,6 +84,7 @@ RECORDERS = (
     "abandonment",
     "statements",
     "wholes",
+    "fresh",
 )
 SELECTORS = ("chunk6", "companyfacts", "nasdaq", *pairs.UNTRIMMED_PAIRS, *RECORDERS, "reading")
 
@@ -221,6 +224,8 @@ def main(argv: Sequence[str] = ()) -> None:
         written = statements.record_statements(transport, write_raw_fixture, _committed)
     elif selector == "wholes":  # makes no request, so it is never handed the transport
         written = wholes.record_wholes(write_raw_fixture, _committed)
+    elif selector == "fresh":
+        written = fresh.record_fresh(transport, write_raw_fixture, _committed)
     else:
         chunk6.record_chunk6(transport, write_fixture)
     write_manifest()

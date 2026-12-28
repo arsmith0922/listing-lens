@@ -14,7 +14,8 @@ from listinglens.reader.quotes import passage_text
 # targets rise and that all stand before the first of those targets, with at least MIN_ENTRIES
 # entries and the required title exactly once. Links in a row to one target are one entry. Then
 # nothing may be left out: every link between the first entry and the first target must be in the
-# run, but for the links back to the contents. Pure and total: a document without such a run, or
+# run, but for the links back to the contents and for a page number that points to the place of an
+# entry (D98), which the contents hold already. Pure and total: a document without such a run, or
 # whose run leaves a link out, gives its reason and no entries. Every place is counted in the
 # document's raw bytes, at the "<" of its tag. Links and places are read in one pass, by the parser
 # the text rules use, so a page of nothing but links is read in time that grows with its size.
@@ -139,6 +140,19 @@ def _is_contents(run: Sequence[Entry]) -> bool:
     return len(run) >= MIN_ENTRIES and titled == 1
 
 
+def _leaves_out(run: Sequence[Entry], links: Sequence[Link]) -> bool:
+    """Whether a link between the first entry and the first target is not in the run and is more
+    than a page number for an entry. The run is links in a row, so its own are the first ones that
+    have a place."""
+    between = [link for link in links if run[0].start <= link.start < run[0].place]
+    placed = [link for link in between if link.place is not None]
+    places = {entry.place for entry in run}
+    others = placed[sum(entry.links for entry in run) :]
+    return len(placed) < len(between) or not all(
+        link.place in places and w.PAGE_NUMBER.fullmatch(link.title) for link in others
+    )
+
+
 def read_contents(body: bytes) -> Contents:
     """The entries of the document's own contents, or the reason there are none."""
     try:
@@ -149,7 +163,6 @@ def read_contents(body: bytes) -> Contents:
     run = next(filter(_is_contents, _runs(links)), None)
     if run is None:
         return Contents((), "contents_not_linked")
-    held = sum(1 for link in links if run[0].start <= link.start < run[0].place)
-    if held != sum(entry.links for entry in run) or not all(entry.title for entry in run):
+    if _leaves_out(run, links) or not all(entry.title for entry in run):
         return Contents((), "contents_broken")
     return Contents(tuple(run), None)

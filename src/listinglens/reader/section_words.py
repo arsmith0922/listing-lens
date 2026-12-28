@@ -11,10 +11,18 @@ from listinglens.domain.statement import MAX_LABEL, SectionKind
 # takes is traced to a recorded or an observed statement, but for a title that begins Underwriting
 # and goes on, which is taken from general knowledge. No two rules can be met by one title today,
 # because none share a first word. If two ever are, the title gets no kind, and nothing is guessed.
-READING_RULES: Final = "1"
+READING_RULES: Final = "2"
 COVER: Final = "Cover"  # the label of what comes before the first section the contents list
 FURNITURE: Final = "table of contents"  # a link back to the contents, at the top of a page
 REQUIRED: Final = "risk factors"  # the one title that every contents list, exactly once
+# A link whose whole text is one of these is a page number (D98): digits, a roman numeral written
+# as one, or a letter, a hyphen and digits. A word made of the numeral's letters, civil, is none.
+PAGE_NUMBER: Final = re.compile(
+    r"[0-9]+"
+    r"|(?=[ivxlcdm])m*(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
+    r"|[a-z]-[0-9]+",
+    re.ASCII | re.IGNORECASE,
+)
 _CURLY: Final = str.maketrans({"\u2018": "'", "\u2019": "'"})
 _END: Final = " .,:;"
 _STRUCTURE: Final = r"(?:our|corporate|history|structure|and)"

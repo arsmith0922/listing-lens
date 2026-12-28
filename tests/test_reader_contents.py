@@ -1,7 +1,7 @@
 """The contents rule and the cuts (D97) on hand-made pages: what makes a run of links the contents,
 what is skipped, what breaks them, whose text is an entry's title, and that each cut is at its
 target's own tag in the document's bytes, whatever stands before it. A hostile page never moves a
-section it does not break, and what it says stays text. No recording shows these forms."""
+section it does not break, and what it says stays text. No recording but SpaceX's shows one."""
 
 from __future__ import annotations
 
@@ -161,6 +161,30 @@ WHOLE = {
 @pytest.mark.parametrize("why", list(WHOLE))
 def test_what_changes_no_entry(why: str) -> None:
     assert labels(WHOLE[why]) == TITLES
+
+
+@pytest.mark.parametrize("number", ["12", "iv", "XLII", "F-1", "s-12"])
+def test_a_page_number_that_points_to_an_entry_s_place_is_not_left_out(number: str) -> None:
+    for at in range(10):  # D98, SpaceX: "beginning on page iv of this prospectus", the glossary's
+        assert labels(page(put(10, link(at, number), link(3, "7")))) == TITLES
+
+
+NO_NUMBER = ("", "page 12", "12-14", "12.", "civil", "iiii", "F1", "F-", "\u0664", "\u0131v")
+LEFT_OUT = {
+    **{f"the text {text!a}": page(put(10, link(4, text))) for text in NO_NUMBER},
+    "a number to no entry's place": page(
+        put(10, link(12, "iv")), put(5, part(12, "x"), into=PARTS)
+    ),
+    "a number to nowhere": page(put(10, link(12, "iv"))),
+    "a number to an earlier place": page(put(10, link(12, "iv")), before=part(12, "x")),
+    "a number, then a title again": page(put(10, link(4, "iv"), LINKS[4])),
+    "a title again, then a number": page(put(10, LINKS[4], link(4, "iv"))),
+}
+
+
+@pytest.mark.parametrize("why", list(LEFT_OUT))
+def test_every_other_link_outside_the_run_is_left_out(why: str) -> None:
+    assert read(LEFT_OUT[why]).not_read == "contents_broken"
 
 
 def test_the_first_of_two_contents_is_the_one_read() -> None:
