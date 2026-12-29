@@ -1,9 +1,9 @@
-"""A ticker with no exchange yet (D95, part 1). data.sec.gov gives a company in registration that
-has reserved its ticker a null exchange (Hacker Interstellar's SOUD, Jingrui Wang Pu's JRWP). The
-payload accepts the null, any other non-string is still refused, and the profile leaves the null
-out and keeps every string as the SEC spells it. Built from recorded records with only the two
-lists changed: AGM Group's as SOUD, Lotus's as the mixed case, and L Catterton's as Lotus's merger
-partner. Every expected value is written by hand."""
+"""A ticker that the SEC's record lists with no exchange (D95, part 1). data.sec.gov gives a null
+exchange for the one ticker of some companies in registration (Hacker Interstellar's SOUD, Jingrui
+Wang Pu's JRWP). The payload accepts the null, any other non-string is still refused, and the
+profile leaves the null out and keeps every string as the SEC spells it. Built from recorded records
+with only the two lists changed: AGM Group's as SOUD, Lotus's as the mixed case, and L Catterton's
+as Lotus's merger partner. Every expected value is written by hand."""
 
 from __future__ import annotations
 

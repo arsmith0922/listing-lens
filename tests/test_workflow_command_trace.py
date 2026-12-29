@@ -155,10 +155,11 @@ def test_a_failed_send_changes_neither_the_exit_code_nor_the_files(
 
 
 class _Timed:
-    def __init__(self, inner: Tracer, took: list[float]) -> None:
-        self.inner, self.took = inner, took
+    def __init__(self, inner: Tracer, took: list[float], release: threading.Timer) -> None:
+        self.inner, self.took, self.release = inner, took, release
 
     def send(self, build: Build) -> SendResult | None:
+        self.release.start()
         started = time.monotonic()
         try:
             return self.inner.send(build)
@@ -171,16 +172,16 @@ def test_the_deadline_holds_the_command_no_longer_than_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:  # fmt: skip
     """Change B: a Langfuse that never answers costs the run the deadline (here 0.2 seconds) and
-    the timed-out line; the hold is released after 5 seconds, so without a deadline it is longer."""
+    the timed-out line. The hold is released 5 seconds after the send starts, so without a deadline
+    it is longer."""
     set_keys(monkeypatch)
     hold, took = threading.Event(), list[float]()
     release = threading.Timer(5.0, hold.set)
-    release.start()
     opened = ts.tracer_over(Recorder(hold=hold), deadline=0.2)
     try:
         code = command.main(
             [*AGMH, "--out", "out"], open_tools=in_process(tmp_path), model_source=Model(),
-            now=fixed_clock, tracer_source=lambda s: _Timed(opened(s), took),
+            now=fixed_clock, tracer_source=lambda s: _Timed(opened(s), took, release),
         )  # fmt: skip
     finally:
         hold.set()
