@@ -31,7 +31,9 @@ from listinglens.reader.quote_search import (
 # Whether a model's answer about the underwriting or the experts can be confirmed (D98). A name must
 # stand in the section and in its own quote, and the quote must hold the words that make it an
 # answer. The section is read as well: it may not say the opposite, and an answer of "not stated"
-# is taken only when the section has none of the words that would state it.
+# is taken only when the section has none of the words that would state it. Some documents end a
+# line at every printed line, so the lines are joined for the auditor's quote and for a silence
+# about the auditor or the underwriters.
 
 
 class Read(NamedTuple):
@@ -83,7 +85,7 @@ def _underwriters(
     entries: tuple[NamedUnderwriter, ...], read: Read
 ) -> tuple[Confirmed[str] | Unconfirmed[str], ...] | NotStated | FactNotRead:
     if not entries:
-        return silent(None, w.holds(read.sentences, w.ROLE))
+        return silent(None, w.holds((read.held.flat,), w.ROLE))
     roles = [each for each in read.sentences if w.says((each,), w.ROLE)]
 
     def unshown(name: str, _: PassageLocator) -> Unproven | None:
@@ -154,13 +156,13 @@ def check_auditor(form: AuditorForm, held: Searchable, source: Source) -> Audito
     def unaudited(name: str, found: PassageLocator) -> Unproven | None:
         """One sentence of the quote speaks of an audit, and it ties the name to those words."""
         tied = w.audited_by(name)
-        quote = w.sentences_of(found.anchor_text)
+        quote = w.sentences_of(one_space(found.anchor_text))
         said = any(w.says((each,), w.AUDITED) and w.says((each,), tied) for each in quote)
         return None if said else "words_missing"
 
     auditor: NameFact
     if form.auditor is None:
-        auditor = silent(form.auditor_quote, w.holds(read.sentences, w.AUDITED))
+        auditor = silent(form.auditor_quote, w.holds((read.held.flat,), w.AUDITED))
     else:
         auditor = _named(form.auditor, form.auditor_quote, read, unaudited)
     return AuditorFacts(auditor=auditor, location=_location(form, auditor, read))

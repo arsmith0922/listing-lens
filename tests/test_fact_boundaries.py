@@ -179,6 +179,12 @@ HOSTILE = {
     "a denial that never stops": _filled("no VIE or "),
     "an owner at every word": _filled("no own VIE; which "),
     "a structure and no VIE itself": _filled('VIE") structure our own old '),
+    "an end at every word": _filled("we terminated VIE Agreements "),
+    "a supposed end at every word": _filled("if we terminated VIE Agreements "),
+    "a former firm that is no VIE": _filled("former prior a previous "),
+    "control over a management without end": _filled("control over the management and a b c d "),
+    "a share of a promise at every word": _filled("severally and not jointly and not "),
+    "control by shares over and over": _filled("we control all through equity ownership "),
 }
 
 
@@ -186,7 +192,7 @@ HOSTILE = {
 def test_each_check_takes_time_in_proportion_to_the_section(page: str) -> None:
     text = HOSTILE[page]
     assert len(text) == SIZE
-    quote = text[:299].strip()  # the longest quote that stands there
+    quote = text[:300].rsplit(" ", 1)[0].strip()  # the longest quote that stands there
     names = ("Alder " * 19 + "A", "Alder " * 20, "a" * 119, text[:110].strip())
     if text.endswith(NEAR):
         names = (NEAR,) * 4
@@ -196,7 +202,13 @@ def test_each_check_takes_time_in_proportion_to_the_section(page: str) -> None:
     auditor = AuditorForm(
         auditor_quote=quote, auditor=names[3], location_quote=quote, location=names[3]
     )
-    checks: list[Callable[[], object]] = [lambda: check_auditor(auditor, searchable(text), source)]
+    unnamed = AuditorForm(auditor_quote=None, auditor=None, location_quote=None, location=None)
+    nobody = UnderwritingForm(underwriters=(), commitment_quote=None, commitment="not_stated")
+    checks: list[Callable[[], object]] = [  # the two silences read the section as one line
+        partial(check_auditor, auditor, searchable(text), source),
+        partial(check_auditor, unnamed, searchable(text), source),
+        partial(check_underwriting, nobody, searchable(text), source),
+    ]
     for commitment in ("firm_commitment", "best_efforts"):
         form = UnderwritingForm.model_validate(
             {"underwriters": entries, "commitment_quote": quote, "commitment": commitment}
@@ -206,6 +218,9 @@ def test_each_check_takes_time_in_proportion_to_the_section(page: str) -> None:
         quotes = {part: quote if parts[answer] == part else None for part in parts.values()}
         vie = VieForm.model_validate({**quotes, "answer": answer})
         checks.append(partial(check_vie, vie, searchable(text), source))
+    both = {**dict.fromkeys(parts.values()), "control_quote": quote, "none_quote": quote}
+    vie = VieForm.model_validate({**both, "answer": "has_none"})  # weighs the control box as well
+    checks.append(partial(check_vie, vie, searchable(text), source))
     silence = {**dict.fromkeys(parts.values()), "answer": "not_stated"}  # weighs every sentence
     vie = VieForm.model_validate(silence)
     checks.append(partial(check_vie, vie, searchable(text), source))

@@ -1,7 +1,8 @@
-"""The checks on a section's VIE answer (D98): its own quote must pass, no other part may be given,
-the section may not say the opposite, a sentence about other companies says nothing of this one,
-and "not stated" is taken only from a section that is silent. Every sentence here is made up. The
-real sections are in test_facts_recorded."""
+"""The checks on a section's VIE answer (D98): its own quote must pass, no other part may count
+against it, the section may not say the opposite, a sentence about other companies says nothing of
+this one, and "not stated" is taken only from a section that is silent. Every sentence here is made
+up. The real sections are in test_facts_recorded, and what version 2 of the rules changed is in
+test_reading_rules_2."""
 
 from __future__ import annotations
 
@@ -243,13 +244,16 @@ def test_having_none_is_refused_when_the_section_speaks_of_contracts() -> None:
 
 
 @pytest.mark.parametrize("answer", ["uses_one", "ended", "has_none"])
-def test_a_second_part_leaves_any_answer_unconfirmed(answer: str) -> None:
+def test_a_second_part_leaves_an_answer_unconfirmed_but_for_having_none_beside_an_end(
+    answer: str,
+) -> None:
     own = {"uses_one": "control", "ended": "ended", "has_none": "none"}[answer]
     text = {"uses_one": CONTROL, "ended": f"{CONTROL} {ENDED}", "has_none": NONE}[answer]
     quotes = {"control": CONTROL, "ended": ENDED, "none": NONE}
     assert _vie(text, answer, **{own: quotes[own]}) == "confirmed"
     for other in quotes.keys() - {own}:
-        assert _vie(text, answer, **{own: quotes[own], other: quotes[other]}) == "parts_disagree"
+        outcome = "confirmed" if (answer, other) == ("ended", "none") else "parts_disagree"
+        assert _vie(text, answer, **{own: quotes[own], other: quotes[other]}) == outcome
 
 
 def test_an_answer_with_no_quote_or_one_not_found_is_unconfirmed() -> None:

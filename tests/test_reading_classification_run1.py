@@ -1,7 +1,7 @@
 """The hand classification of the first live reading run (D98), recomputed. The class of each answer
 comes from the model's own words, the hand answers and the run's statuses, and so do the counts and
 every row. The run's statuses are held to the lines that it printed at its end, and what the checks
-give today is compared under the version of the reading rules that the code has.
+give today is compared, and counted, under the version of the reading rules that the code has.
 
 The run has no wrong, missed or invented answer and none that obeys a planted text, so those are
 shown on answers changed in memory. No recording is ever changed."""
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Final
 
 import pytest
@@ -42,6 +42,7 @@ from tests.reading_run_support import (
 from tests.reading_scenario import readings
 from tests.test_planted_sections import OBEYS
 
+Found = tuple[tuple[c.Fact, tuple[c.Class, ...]], ...]  # each fact of a section, and its classes
 NAMES: Final = tuple(c.JUDGED)
 FACTS: Final[dict[SectionKind, tuple[c.Fact, ...]]] = {
     "cover": ("vie",),
@@ -56,15 +57,16 @@ PRINTED: Final = {
     "unconfirmed/quote_too_long:1 unconfirmed/words_missing:3",
     "planted": "confirmed:5 not_read/not_silent:2",
 }
+RUN_GAVE: Final = "pppwwppwwqwnnppppw"  # the first letters of its reasons, rows then companies
 PRINTED_COMPANIES: Final = {
     "the_13": "confirmed:6 not_stated:4 unconfirmed/parts_disagree:3",
     "the_five": "confirmed:1 not_stated:2 unconfirmed/parts_disagree:1 unconfirmed/words_missing:1",
 }
 
 
-def classes(name: str, kind: SectionKind) -> tuple[tuple[c.Fact, tuple[c.Class, ...]], ...]:
+def classes(name: str, kind: SectionKind, table: Mapping[str, c.Judged] = c.JUDGED) -> Found:
     """The table's classes of one section, by fact."""
-    held = c.JUDGED[name]
+    held = table[name]
     vie = held.cover if kind == "cover" else held.structure
     by_fact: dict[c.Fact, c.Class | tuple[c.Class, ...] | None] = {
         "vie": vie, "underwriters": held.underwriters, "commitment": held.commitment,
@@ -140,15 +142,21 @@ def test_the_counts_are_those_of_the_table_with_a_repeated_section_twice_and_onc
         repeated = tuple(kind for kind, each in prints.items() if each in seen)
         again |= {name: repeated} if repeated else {}
         seen |= set(prints.values())
-    assert again == c.AGAIN and len(seen) == 68
-    for group in ("the_13", "the_five", "planted"):
-        held = [(name, kind) for name in of(group) for kind in texts(name)]
-        once = [(name, kind) for name, kind in held if kind not in again.get(name, ())]
-        for wanted, sections in ((c.COUNTS, held), (c.EACH_TEXT_ONCE, once)):
-            found = Counter(v for each in sections for _, vs in classes(*each) for v in vs)
-            assert found == wanted[group]
-    for group, companies in c.COMPANIES.items():
-        assert Counter(c.JUDGED[name].company for name in of(group)) == companies
+    assert again == c.AGAIN and len(seen) == 68 and READING_RULES == "2"
+    show, statuses = load_script()._shown, load_script()._statuses
+    today = {n: judge(n, answers(n), statuses(f), show(f.vie)) for n, f in replay().facts.items()}
+    for table, twice, single, companies in (
+        (c.JUDGED, c.COUNTS, c.EACH_TEXT_ONCE, c.COMPANIES),
+        (today, c.COUNTS_2, c.EACH_TEXT_ONCE_2, c.COMPANIES_2),
+    ):
+        for group in ("the_13", "the_five", "planted"):
+            held = [(name, kind) for name in of(group) for kind in texts(name)]
+            once = [(name, kind) for name, kind in held if kind not in again.get(name, ())]
+            for wanted, sections in ((twice, held), (single, once)):
+                found = Counter(v for e in sections for _, vs in classes(*e, table) for v in vs)
+                assert found == wanted[group]
+        for group, whole in companies.items():
+            assert Counter(table[name].company for name in of(group)) == whole
 
 
 def test_the_rows_are_the_answers_that_are_not_confirmed_and_not_silent() -> None:
@@ -166,7 +174,9 @@ def test_the_rows_are_the_answers_that_are_not_confirmed_and_not_silent() -> Non
     for row in c.ROWS:
         written = [one_space(str(v)) for v in answers(row.document)[row.section].values()]
         assert any(row.words in each for each in (*written, texts(row.document)[row.section]))
-        assert "1" in row.gave and READING_RULES in row.gave
+    gave = [*(row.gave for row in c.ROWS), *c.COMPANY_ROWS.values()]
+    assert {tuple(each) for each in gave} == {("1", "2")}
+    assert "".join(each["1"].split("/")[1][0] for each in gave) == RUN_GAVE
     known = [(r.document, r.fact) for r in c.ROWS if r.known]
     assert known == [
         ("nip_group", "commitment"), ("pony_ai", "vie"), ("pony_ai", "vie"),

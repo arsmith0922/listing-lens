@@ -79,7 +79,7 @@ def test_every_section_is_asked_about_once_in_order_and_its_facts_are_checked() 
         held.cik, held.accession_no, held.document_name
     )  # fmt: skip
     assert (facts.model, facts.prompt_version, facts.reading_rules) == (
-        "claude-haiku-5-5", "1", "1"
+        "claude-haiku-5-5", "1", "2"
     )  # fmt: skip
     check(facts, {})
     assert isinstance(facts.vie, Confirmed) and facts.vie.answer == "has_none"

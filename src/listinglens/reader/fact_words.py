@@ -7,13 +7,14 @@ from typing import Final, NamedTuple
 from listinglens.reader.quote_search import one_space
 from listinglens.reader.sentences import sentence_spans
 
-# The words a model's answer must rest on (D98), reading rules version 1, and the one file in
-# reader/ that holds them. Each entry stands in a recorded prospectus, which its line names, and the
-# other numbers, tenses and hyphens of the same words are taken with it. A rule is read in one
-# sentence at a time, with one space between words and case ignored. The words count only when no
-# negator reaches them. A sentence about other companies says nothing of this one, so it never
-# counts for the VIE rules. A denial has a stricter rule of its own, below.
-READING_RULES: Final = "1"
+# The words a model's answer must rest on (D98), reading rules version 2, and the one file in
+# reader/ that holds them. Version 2 was mended on the answers of the first live run. Each entry
+# stands in a recorded prospectus, which its line names, and the other numbers, tenses and hyphens
+# of the same words are taken with it. A rule is read in one sentence at a time, with one space
+# between words and case ignored. The words count only when no negator reaches them. A sentence
+# about other companies says nothing of this one, so it never counts for the VIE rules. A denial has
+# a stricter rule of its own, below.
+READING_RULES: Final = "2"
 ANY_CASE: Final = re.IGNORECASE
 
 # How far a negator reaches: to the end of its sentence, to a "but", or to the next clause that says
@@ -45,8 +46,13 @@ _NEXT: Final = (
     rf"|(?<!\bown and )(?:(?:instead|therefore) )?{_ACT}(?! any\b))"
 )
 _NO_OPERATIONS: Final = r"(?! (?:\w+ ){0,2}operations? of (?:its|our|their) own\b)"
+# NIP Group: "severally and not jointly" says how firms share a promise and denies none of it.
+_SEVERALLY: Final = (
+    r"(?!(?:(?<=\bseverally and )|(?<=\bseverally, and ))not jointly\b"
+    r"|(?<=\bseveral and )not joint\b)"
+)
 _NEGATOR: Final = (
-    rf"\b(?:no{_NO_OPERATIONS}|not|nor|never|neither|without|cannot|none)\b"
+    rf"\b(?:no{_NO_OPERATIONS}|{_SEVERALLY}not|nor|never|neither|without|cannot|none)\b"
     r"|\b(?:rather than|instead of)\b"
 )
 _TURN: Final = re.compile(rf"(\bbut\b|{_NEXT})|{_NEGATOR}", ANY_CASE)
@@ -97,16 +103,36 @@ _CONTROL: Final = re.compile(
     rf"|{_ENTITY}(?!{_SHORT} structures?\b)"
     r"|\bprimary beneficiary\b"  # ATA, Xiao-I, DDC, Jingrui, Luckin
     # DDC, Jingrui and Luckin: control the VIEs, control over our VIE, control and receive the ...
-    r"|\bcontrol(?:s|led)? (?:over )?(?:and [\w ]{0,40})?(?:the |our )?VIEs?\b",
+    r"|\bcontrol(?:s|led)? (?:over )?(?:and [\w ]{0,40})?(?:the |our )?VIEs?\b"
+    # Jingrui: control over the management and receives the economic benefits of the VIEs
+    r"|\bcontrol over the management (?:and [\w ]{0,40})?of (?:the |our )?VIEs?\b",
     ANY_CASE,
 )
-_ENDED: Final = re.compile(r"\b(?:was|were|been) terminated\b", ANY_CASE)  # DDC
+# What may confirm an end: DDC and NIP Group, and with we before it, Pony AI
+_ENDED: Final = re.compile(r"\b(?:was|were|been|we(?: have| had)?) terminated\b", ANY_CASE)
+# A word that may only suppose what stands behind it. These words confirm nothing. They only keep a
+# sentence from confirming an end, so no document is named. The month May has a capital.
+_SUPPOSING: Final = re.compile(
+    r"\b(?:if|unless|until|whether|could|would|might|should|assuming|in case|in the event"
+    r"|(?-i:may))\b",
+    ANY_CASE,
+)
+# What warns of an end, whoever ended the contracts. These words confirm nothing. They only refuse
+# another answer, so a supposing word takes none of them away. "May be terminated", "is terminated"
+# and "until terminated" are the terms of a contract and no end of it.
+_TERMINATED: Final = re.compile(
+    r"(?<!\bbe )(?<!\bis )(?<!\bare )(?<!\bbeing )(?<!\bif )(?<!\bunless )(?<!\buntil )"
+    r"\bterminated\b",
+    ANY_CASE,
+)
+_NAMES: Final = rf"(?:\bVIEs?\b|{_ENTITY}|\bcontractual arrangements?\b)"
+# NIP Group and Pony AI: our former VIEs, our prior contractual arrangements. A VIE Agreement is
+# found by its first word.
+_FORMER: Final = re.compile(rf"\b(?:former|prior|previous) (?:[\w-]+ )?{_NAMES}", ANY_CASE)
 # Fitness Fanatics, Guitar Group, Hacker Interstellar. The first group holds the words that make it
 # one the company has, with one word between as well, as in Luckin's "our consolidated VIE"
 _STRUCTURE: Final = re.compile(
-    r"(\b(?:the|our|its|each|such|these) (?:[\w-]+ )?)?"
-    rf"(?:\bVIEs?\b|{_ENTITY}|\bcontractual arrangements?\b)",
-    ANY_CASE,
+    rf"(\b(?:the|our|its|each|such|these) (?:[\w-]+ )?)?{_NAMES}", ANY_CASE
 )
 # A VIE itself and not the structure in general, as in Luckin's "through our PRC subsidiaries and
 # consolidated VIE". A structure named behind it, with up to three marks before the space, makes it
@@ -114,6 +140,15 @@ _STRUCTURE: Final = re.compile(
 _ITSELF: Final = re.compile(
     r"\bVIEs?\b(?![^\w\s]{0,3} structures?\b)"
     rf"|\bour (?:[\w-]+ )?(?:\bVIEs?\b|{_ENTITY})",
+    ANY_CASE,
+)
+# Guitar Group: "We control and receive the economic benefits of ... through equity ownership."
+_OWNED: Final = re.compile(r"we control\b.*\bthrough equity ownership\.?", ANY_CASE)
+# With any of these the shares may be held for the company under a contract. These words confirm
+# nothing, so no document is named.
+_FOR_IT: Final = re.compile(
+    r"\b(?:contracts?|agreements?|arrangements?|nominees?|trusts?|prox(?:y|ies)|behalf|for us|VIEs?"
+    r"|variable interests?)\b",
     ANY_CASE,
 )
 
@@ -144,9 +179,19 @@ def _firm(sentence: str) -> Iterator[int]:
     return iter(sorted([*_each(_FIRM)(sentence), *buys]))
 
 
-def _terminated(sentence: str) -> Iterator[int]:
-    """Such contracts were terminated, both said in one sentence."""
-    return _each(_ENDED)(sentence) if _CONTRACT.search(sentence) else iter(())
+def _ended(sentence: str) -> Iterator[int]:
+    """Such contracts were terminated, both said in one sentence, with no supposing word before."""
+    if _CONTRACT.search(sentence) is None:
+        return iter(())
+    supposing = _SUPPOSING.search(sentence)
+    stop = len(sentence) if supposing is None else supposing.start()
+    return (at for at in _each(_ENDED)(sentence) if at < stop)
+
+
+def _over(sentence: str) -> Iterator[int]:
+    """Such contracts may have ended, or a VIE or its contracts are called former."""
+    ends = _each(_TERMINATED)(sentence) if _CONTRACT.search(sentence) else iter(())
+    return iter(sorted([*_each(_FORMER)(sentence), *ends]))
 
 
 def audited_by(name: str) -> Rule:
@@ -164,7 +209,8 @@ AUDITED: Final = Rule(_each(_AUDITED))
 ADDRESS: Final = Rule(_each(_ADDRESS))
 ROLE: Final = Rule(_each(_ROLE))
 CONTROL: Final = Rule(_each(_CONTROL), of_others=False)
-ENDED: Final = Rule(_terminated, of_others=False)
+ENDED: Final = Rule(_ended, of_others=False)
+OVER: Final = Rule(_over, of_others=False)  # a warning, which confirms nothing
 
 
 def sentences_of(text: str) -> tuple[str, ...]:
@@ -213,6 +259,12 @@ def clean_denial(sentence: str) -> bool:
         return False
     places = sorted([*(name.start() for name in names), *CONTROL.places(sentence)])
     return all(_reached(sentence, places, _DENIAL))
+
+
+def by_shares(sentence: str) -> bool:
+    """Whether the sentence says that the company controls by owning shares, and nothing else that
+    could be control by contract."""
+    return _OWNED.fullmatch(sentence) is not None and _FOR_IT.search(sentence) is None
 
 
 def speaks(sentences: Sequence[str]) -> bool:

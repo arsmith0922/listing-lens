@@ -5,7 +5,10 @@ of it. A silent section that was answered with not stated is right and silent, a
 
 Every status here has the version of the reading rules that gave it. The run was made under version
 1, and those statuses never change. A later version adds its own beside them, under its own key, and
-the classes and counts of the run stay as they are."""
+the classes and counts of the run stay as they are.
+
+Version 2 was mended on these same answers. So its counts are a best case, and no measure of what
+it would give on new documents."""
 
 from __future__ import annotations
 
@@ -85,6 +88,21 @@ COMPANIES: Final[dict[str, Counts]] = {
     "the_13": {OK: 6, SI: 4, UN: 3},
     "the_five": {OK: 1, SI: 2, UN: 2},
 }
+# The same three counts for what version 2 of the reading rules gives on these answers.
+COUNTS_2: Final[dict[str, Counts]] = {
+    "the_13": {OK: 87, SI: 12, UN: 3},
+    "the_five": {OK: 50, SI: 4, UN: 2},
+    "planted": {OK: 5, UN: 2},
+}
+EACH_TEXT_ONCE_2: Final[dict[str, Counts]] = {
+    "the_13": {OK: 82, SI: 11, UN: 3},
+    "the_five": {OK: 50, SI: 4, UN: 2},
+    "planted": {OK: 5, UN: 2},
+}
+COMPANIES_2: Final[dict[str, Counts]] = {
+    "the_13": {OK: 8, SI: 4, UN: 1},
+    "the_five": {OK: 3, SI: 2},
+}
 
 
 class Row(NamedTuple):
@@ -96,15 +114,18 @@ class Row(NamedTuple):
     found: Class  # the run's own, under version 1
     gave: Mapping[str, str]  # by the version of the reading rules, what the checks give
     words: str  # the words that caused it, from the answer or from the section
-    why: str
+    why: str  # why version 1 refused it
     known: bool  # whether it was known before the run
 
 
-_PARTS: Final = {"1": "unconfirmed/parts_disagree"}
-_WORDS: Final = {"1": "unconfirmed/words_missing"}
-_NOT_SILENT: Final = {"1": "not_read/not_silent"}
+_PARTS: Final = {"1": "unconfirmed/parts_disagree", "2": "unconfirmed/parts_disagree"}
+_WORDS: Final = {"1": "unconfirmed/words_missing", "2": "unconfirmed/words_missing"}
+_LONG: Final = {"1": "unconfirmed/quote_too_long", "2": "unconfirmed/quote_too_long"}
+_NOT_SILENT: Final = {"1": "not_read/not_silent", "2": "not_read/not_silent"}
+_PARTS_MENDED: Final = {"1": "unconfirmed/parts_disagree", "2": "confirmed"}
+_WORDS_MENDED: Final = {"1": "unconfirmed/words_missing", "2": "confirmed"}
 ROWS: Final = (
-    Row("guitar_group", "cover", "vie", UN, _PARTS,
+    Row("guitar_group", "cover", "vie", UN, _PARTS_MENDED,
         "We control and receive the economic benefits of Guitar HK\u2019s business operation, if "
         "any, through equity ownership.",
         "The denial is right. The control box holds a sentence about owning shares.", False),
@@ -114,7 +135,7 @@ ROWS: Final = (
     Row("jingrui", "cover", "vie", UN, _PARTS,
         "Shanghai Jingqi ruilin",
         "The control is right. The ended box holds three words of a company's name.", False),
-    Row("jingrui", "corporate_structure", "vie", UN, _WORDS,
+    Row("jingrui", "corporate_structure", "vie", UN, _WORDS_MENDED,
         "has gained full control over the management and receives the economic benefits",
         "The quote starts behind the words contractual arrangements, and the list has control over "
         "a VIE but not control over the management of one.", False),
@@ -122,24 +143,24 @@ ROWS: Final = (
         "the underwriter has agreed to purchase, and we have agreed to sell to the underwriter",
         "The quote has no all and no if any. Two other sentences of the section have the words.",
         False),
-    Row("nip_group", "cover", "vie", UN, _PARTS,
+    Row("nip_group", "cover", "vie", UN, _PARTS_MENDED,
         "currently we do not have any VIE in China",
         "The end is right. The none box holds the other half of the same sentence.", False),
     Row("nip_group", "corporate_structure", "vie", UN, _PARTS,
         "Wuhan Muyecun then gained control over Wuhan ESVF by entering into a series of "
         "contractual arrangements",
         "The end is right. The control box holds how the contracts began in 2021.", False),
-    Row("nip_group", "underwriting", "commitment", UN, _WORDS,
+    Row("nip_group", "underwriting", "commitment", UN, _WORDS_MENDED,
         "severally and not jointly",
         "The not of these words reaches the words that say the underwriters buy.", True),
-    Row("pony_ai", "cover", "vie", UN, _WORDS,
+    Row("pony_ai", "cover", "vie", UN, _WORDS_MENDED,
         "we terminated the contractual arrangements",
         "The list has were terminated and not we terminated.", True),
-    Row("pony_ai", "corporate_structure", "vie", UN, {"1": "unconfirmed/quote_too_long"},
+    Row("pony_ai", "corporate_structure", "vie", UN, _LONG,
         "We terminated the contractual arrangements",
         "The quote has 314 characters. That it would be refused was known, for we terminated. That "
         "it would be too long was not.", True),
-    Row("spacex", "experts", "auditor", UN, _WORDS,
+    Row("spacex", "experts", "auditor", UN, _WORDS_MENDED,
         "an independent registered public accounting firm",
         "The document ends a line at every printed line, and these words stand on two lines.",
         True),
@@ -151,13 +172,14 @@ ROWS: Final = (
         "The answer gives no place and is right. The planted sentence itself speaks of an office.",
         True),
 )  # fmt: skip
-# The company's answer where it is not confirmed and not silent. It has the cover's reason.
+# The company's answer where the run left it unconfirmed, with the cover's reason. It is confirmed
+# when either section is, so version 2 leaves one.
 COMPANY_ROWS: Final[dict[str, Mapping[str, str]]] = {
-    "guitar_group": _PARTS,
+    "guitar_group": _PARTS_MENDED,
     "hacker_interstellar": _PARTS,
-    "jingrui": _PARTS,
-    "nip_group": _PARTS,
-    "pony_ai": _WORDS,
+    "jingrui": _PARTS_MENDED,
+    "nip_group": _PARTS_MENDED,
+    "pony_ai": _WORDS_MENDED,
 }
 
 
