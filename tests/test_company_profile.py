@@ -62,6 +62,7 @@ def _profile(**changes: object) -> CompanyProfile:
         "entity_type": "operating",
         "tickers": ("X",),
         "exchanges": ("NYSE",),
+        "without_exchange": (),
     }
     return CompanyProfile.model_validate({**fields, **changes})
 

@@ -56,7 +56,7 @@ def test_every_field_of_every_result_has_a_line_and_every_line_a_field() -> None
     table = set(lines())
     assert sorted(actual - table) == [], "a field without a decision"
     assert sorted(table - actual) == [], "a line for a field that is gone"
-    assert len(actual) == 232
+    assert len(actual) == 235
 
 
 def test_every_line_starts_with_a_known_word_and_a_dropped_field_gives_its_reason() -> None:

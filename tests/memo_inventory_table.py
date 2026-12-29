@@ -22,6 +22,9 @@ ResolveCompanyResult.scope_note | check against the pinned text
 ResolveCompanyResult.tickers | fact company.ticker, one per distinct value
 ResolveCompanyResult.exchanges | fact company.exchange, one per distinct value
 ResolveCompanyResult.entity_type | fact company.entity_type
+ResolveCompanyResult.ticker_notes | dropped: the memo shows the tickers and exchanges alone (D99)
+TickerNoteView.ticker | dropped: the ticker is a company fact already, with or without a note
+TickerNoteView.note | dropped: a fixed sentence for the user of resolve_company alone (D99)
 ListFilingsResult.company | nested
 ListFilingsResult.evaluated_on | dropped: only the check result date is the rules date
 ListFilingsResult.scope_note | check against the pinned text

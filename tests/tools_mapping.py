@@ -122,6 +122,7 @@ MAPPING: dict[type[BaseModel], dict[str, str]] = {
         "entity_type": "ResolveCompanyResult.entity_type",
         "tickers": "ResolveCompanyResult.tickers, TierSourceReport.tickers_tried",
         "exchanges": "ResolveCompanyResult.exchanges, TierSourceReport.sec_exchanges",
+        "without_exchange": "ResolveCompanyResult.ticker_notes",
     },
     FilingRef: {
         "accession_no": "FilingView.accession_no",

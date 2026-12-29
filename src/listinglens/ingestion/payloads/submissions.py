@@ -104,7 +104,7 @@ class SubmissionsDocument(BaseModel):
     entity_type: str = Field(alias="entityType")
     name: str
     tickers: list[str]
-    # A ticker reserved before listing has a null exchange, which the profile leaves out (D95).
+    # A ticker listed with no exchange has a null one here, which the profile leaves out (D95).
     exchanges: list[str | None]
     former_names: list[FormerName] = Field(alias="formerNames")
     filings: FilingsBlock

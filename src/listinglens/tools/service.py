@@ -29,7 +29,12 @@ from listinglens.tools.args import (
 from listinglens.tools.check_flow import check_standards
 from listinglens.tools.echo import echo_of, today_utc
 from listinglens.tools.facts import load_snapshot
-from listinglens.tools.models_basic import ListFilingsResult, ResolveCompanyResult
+from listinglens.tools.models_basic import (
+    TICKER_NOTE,
+    ListFilingsResult,
+    ResolveCompanyResult,
+    TickerNoteView,
+)
 from listinglens.tools.models_check import CheckStandardsResult
 from listinglens.tools.models_financials import ExtractFinancialsResult
 from listinglens.tools.models_flags import ListRedFlagsResult
@@ -79,6 +84,10 @@ class ToolService:
             tickers=profile.tickers,
             exchanges=profile.exchanges,
             entity_type=profile.entity_type,
+            ticker_notes=tuple(
+                TickerNoteView(ticker=ticker, note=TICKER_NOTE)
+                for ticker in profile.without_exchange
+            ),
         )
 
     def list_filings(self, args: ListFilingsArgs) -> ListFilingsResult:

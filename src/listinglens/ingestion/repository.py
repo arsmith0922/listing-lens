@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import httpx
 
 from listinglens.core.errors import (
@@ -35,6 +37,15 @@ from listinglens.ingestion.payloads.tickers import CompanyTickersMap
 from listinglens.ingestion.responses import decode_json, ensure_success
 
 
+def _without_exchange(tickers: Sequence[str], exchanges: Sequence[str | None]) -> tuple[str, ...]:
+    """The tickers the record lists with a null exchange, each by its place in the two lists. Empty
+    when the lists differ in length, since then no place is sure."""
+    if len(tickers) != len(exchanges):
+        return ()
+    pairs = zip(tickers, exchanges, strict=True)
+    return tuple(ticker for ticker, exchange in pairs if exchange is None)
+
+
 class EdgarRepository:
     def __init__(self, client: EdgarClient) -> None:
         self._client = client
@@ -51,7 +62,7 @@ class EdgarRepository:
 
     def company_profile(self, company: ResolvedCompany) -> CompanyProfile:
         """The company's tickers and exchanges, from the same submissions the resolution read. A
-        null exchange, as the SEC gives a ticker that has no exchange yet, is left out (D95)."""
+        null exchange is left out (D95), and its ticker is named in without_exchange (D99)."""
         document = self._submissions(company.cik)
         return CompanyProfile(
             cik=company.cik,
@@ -59,6 +70,7 @@ class EdgarRepository:
             entity_type=document.entity_type,
             tickers=tuple(document.tickers),
             exchanges=tuple(name for name in document.exchanges if name is not None),
+            without_exchange=_without_exchange(document.tickers, document.exchanges),
         )
 
     def list_filings(self, company: ResolvedCompany) -> list[FilingRef]:
