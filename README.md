@@ -78,7 +78,7 @@ LISTINGLENS_ALLOW_NETWORK=1 uv run python scripts/smoke_mcp.py
 The smoke script reads `SEC_EDGAR_CONTACT` from your environment or `.env`, hands it to the server it starts, and never prints it.
 
 ## Make a memo
-`listinglens-memo` writes a cited risk memo for one company. It starts the server itself, calls the four tools, has the model write the narrative from the checked facts (it never sees filing text), checks every sentence, and saves the result. A run costs a few cents and is capped at 1.00 dollar. It reads its settings from the environment, then from `.env` in the folder you run it in:
+`listinglens-memo` writes a cited risk memo for one company. It starts the server itself, calls all seven tools, has the model write the narrative from the checked facts (it never sees filing text), checks every sentence, and saves the result. A run costs a few cents and is capped at 1.00 dollar. It reads its settings from the environment, then from `.env` in the folder you run it in:
 
 - `LISTINGLENS_ANTHROPIC_API_KEY`: your own Anthropic key (a general `ANTHROPIC_API_KEY` is never used)
 - `SEC_EDGAR_CONTACT`: your real email address
