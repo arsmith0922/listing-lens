@@ -84,7 +84,8 @@ def test_the_gate_is_the_one_of_the_live_script_and_no_workflow_names_the_script
     assert named == []
 
 
-def test_the_folder_and_the_run_are_these() -> None:
+def test_the_next_run_has_a_folder_of_its_own_behind_the_runs_that_exist() -> None:
     script = load_script()
-    folder = ("tests", "fixtures", "llm", "live_reading", "run-1")
-    assert script.RUN == "run-1" and _repo_root().joinpath(*folder) == script.FOLDER
+    folder = ("tests", "fixtures", "llm", "live_reading", "run-2")
+    assert script.RUN == "run-2" and _repo_root().joinpath(*folder) == script.FOLDER
+    assert [path.name for path in script.FOLDER.parent.iterdir()] == ["run-1"]
