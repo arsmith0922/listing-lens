@@ -16,10 +16,13 @@ from listinglens.domain.reading import (
     AuditorFacts,
     FactNotRead,
     StatementFacts,
+    SummaryNotAsked,
+    SummaryVie,
     UnderwritingFacts,
     Unread,
     VieFact,
-    company_vie,
+    document_vie,
+    summary_needed,
 )
 from listinglens.domain.statement import Section, SectionKind
 from listinglens.llm.client import ModelClient
@@ -34,11 +37,11 @@ from listinglens.llm.models import (
 from listinglens.llm.projector import project_model
 from listinglens.reader.fact_checks import check_auditor, check_underwriting
 from listinglens.reader.fact_forms import AuditorForm, UnderwritingForm, VieForm
-from listinglens.reader.fact_words import READING_RULES
+from listinglens.reader.fact_words import READING_RULES, names_it
 from listinglens.reader.quote_search import Searchable, Source, searchable
 from listinglens.reader.quotes import Where
 from listinglens.reader.sections import section_text
-from listinglens.reader.vie_checks import check_vie
+from listinglens.reader.vie_checks import check_summary, check_vie
 from listinglens.tools.reading_prompt import (
     AUDITOR_SYSTEM,
     PROMPT_VERSION,
@@ -50,13 +53,14 @@ from listinglens.tools.reading_prompt import (
 from listinglens.tools.statement_step import StatementRead
 
 # The reading step (D98), called by nothing yet: from the document the read step gives to the facts
-# a small model reads in four of its sections, each checked by code. One call for each section, with
-# no tools and no retry. The filing's words stand in the user turn and nowhere else: no error and no
-# log of this module holds them. It takes any ModelClient and builds none, so whoever calls it
-# counts and caps the calls. A section that gives no answer has its reason, and the others go on.
-# Once the provider could not answer at all, nothing more is asked, because each further call could
-# block the thread for minutes. Every other error is a fault in the program or its setup, and is
-# not caught (D80).
+# a small model reads in five of its sections, each checked by code. One call for each section, with
+# no tools and no retry. The fifth, the summary (D99), is asked about last, and only when the cover
+# and the corporate structure say nothing of a VIE and it holds a word of one. The filing's words
+# stand in the user turn and nowhere else: no error and no log of this module holds them. It takes
+# any ModelClient and builds none, so whoever calls it counts and caps the calls. A section that
+# gives no answer has its reason, and the others go on. Once the provider could not answer at all,
+# nothing more is asked, because each further call could block the thread for minutes. Every other
+# error is a fault in the program or its setup, and is not caught (D80).
 STRICT: Final = ConfigDict(frozen=True, strict=True, extra="forbid")
 FORMAT_NAME: Final = "reading"
 _STOPS: Final[dict[StopReason, Unread]] = {
@@ -106,6 +110,7 @@ COVER: Final = Ask("cover", "reading.cover_vie", VIE_SYSTEM, VieForm, check_vie,
 STRUCTURE: Final = Ask(
     "corporate_structure", "reading.structure_vie", VIE_SYSTEM, VieForm, check_vie, _no_vie
 )
+SUMMARY: Final = Ask("summary", "reading.summary_vie", VIE_SYSTEM, VieForm, check_summary, _no_vie)
 UNDERWRITING: Final = Ask(
     "underwriting",
     "reading.underwriting",
@@ -136,15 +141,20 @@ def section_request[F: BaseModel, A](
     )
 
 
+def _text(read: StatementRead, section: Section) -> str:
+    text = section_text(read.body, section)
+    if text is None:  # the read step never gives a document whose bytes are not text
+        raise InputValidationError(field="body", value=read.sections.accession_no.dashed)
+    return text
+
+
 def _to_send(read: StatementRead, kind: SectionKind, most: int) -> tuple[Section, str] | Unread:
     """The one section of the kind with its text, or why nothing is sent. A kind the contents list
     twice is not read: picking one would hide the other."""
     held = [section for section in read.sections.sections if section.kind == kind]
     if len(held) != 1:
         return "section_repeated" if held else "section_missing"
-    text = section_text(read.body, held[0])
-    if text is None:  # the read step never gives a document whose bytes are not text
-        raise InputValidationError(field="body", value=read.sections.accession_no.dashed)
+    text = _text(read, held[0])
     if len(text) > most:
         return "section_too_long"
     return "marker_in_section" if holds_marker(text) else (held[0], text)
@@ -193,13 +203,30 @@ class _Reader:
         return response if response.stop is StopReason.COMPLETED else _STOPS[response.stop]
 
 
+def _summary(
+    reader: _Reader, read: StatementRead, cover: VieFact, structure: VieFact
+) -> SummaryVie:
+    """The summary's answer, or why the model was not asked. The search of its words is free, so it
+    comes first, and it takes in every summary that the contents list."""
+    if not summary_needed(cover, structure):
+        return SummaryNotAsked(reason="not_needed")
+    held = [section for section in read.sections.sections if section.kind == SUMMARY.kind]
+    if not held:
+        return SummaryNotAsked(reason="no_summary")
+    if not any(names_it(_text(read, section)) for section in held):
+        return SummaryNotAsked(reason="no_words")
+    return reader.facts(SUMMARY)
+
+
 def reading_step(
     client: ModelClient, read: StatementRead, config: ReadingConfig = DEFAULT_CONFIG
 ) -> StatementFacts:
-    """The facts of one document, from at most four calls, with the versions they were read
+    """The facts of one document, from at most five calls, with the versions they were read
     under."""
     reader, held = _Reader(client, read, config), read.sections
     cover, structure = reader.facts(COVER), reader.facts(STRUCTURE)
+    underwriting, auditor = reader.facts(UNDERWRITING), reader.facts(AUDITOR)
+    summary = _summary(reader, read, cover, structure)
     return StatementFacts(
         cik=held.cik,
         accession_no=held.accession_no,
@@ -207,9 +234,10 @@ def reading_step(
         model=config.model,
         prompt_version=PROMPT_VERSION,
         reading_rules=READING_RULES,
-        underwriting=reader.facts(UNDERWRITING),
-        auditor=reader.facts(AUDITOR),
+        underwriting=underwriting,
+        auditor=auditor,
         cover_vie=cover,
         structure_vie=structure,
-        vie=company_vie(cover, structure),
+        summary_vie=summary,
+        vie=document_vie(cover, structure, summary),
     )

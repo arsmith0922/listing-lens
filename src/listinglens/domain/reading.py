@@ -14,7 +14,8 @@ from listinglens.domain.identifiers import AccessionNumber, Cik
 # one of four outcomes, and only Confirmed is a fact: code found its quote in the document and the
 # quote passed every check. Unconfirmed carries what the model claimed and nothing to rest it on,
 # under another field name and with no base class in common, so it cannot be used as a fact by
-# mistake. The models check what they claim, so a wrong one cannot be built by hand either.
+# mistake. The models check what they claim, so a wrong one cannot be built by hand either. The
+# summary has a fifth outcome (D99): the model was not asked about it.
 STRICT = ConfigDict(frozen=True, strict=True, extra="forbid")
 Commitment = Literal["firm_commitment", "best_efforts"]
 VieAnswer = Literal["uses_one", "ended", "has_none"]
@@ -88,8 +89,21 @@ class FactNotRead(BaseModel):
     reason: Unread
 
 
+class SummaryNotAsked(BaseModel):
+    """The model was not asked about the summary: another section speaks or could not be read, the
+    contents list no summary, or no name of the structure and no word of control stands in it."""
+
+    model_config = STRICT
+
+    status: Literal["not_asked"] = "not_asked"
+    reason: Literal["not_needed", "no_summary", "no_words"]
+
+
 NameFact = Confirmed[str] | Unconfirmed[str] | NotStated | FactNotRead
 VieFact = Confirmed[VieAnswer] | Unconfirmed[VieAnswer] | NotStated | FactNotRead
+SummaryVie = (
+    Confirmed[VieAnswer] | Unconfirmed[VieAnswer] | NotStated | FactNotRead | SummaryNotAsked
+)
 
 
 def _one_citation(field: str, fact: BaseModel) -> None:
@@ -175,10 +189,11 @@ def _failed(facts: Sequence[VieFact]) -> FactNotRead | None:
 
 
 def company_vie(cover: VieFact, structure: VieFact) -> VieFact | VieDisagreement:
-    """One company's answer from its two sections: the one that speaks, both cited when they agree,
-    and a disagreement when they differ. An unconfirmed claim can cause a disagreement and can never
-    confirm anything. When one section exists and was not read, only uses_one stands: nothing else,
-    silence included, is the company's answer while that section might have said otherwise."""
+    """What the cover and the structure section say together: the one that speaks, both cited when
+    they agree, and a disagreement when they differ. An unconfirmed claim can cause a disagreement
+    and can never confirm anything. When one section exists and was not read, only uses_one stands:
+    nothing else, silence included, is the company's answer while that section might have said
+    otherwise."""
     both = (cover, structure)
     speak = [fact for fact in both if isinstance(fact, Confirmed | Unconfirmed)]
     if len(speak) == 2 and _given(cover) != _given(structure):
@@ -197,9 +212,33 @@ def company_vie(cover: VieFact, structure: VieFact) -> VieFact | VieDisagreement
     return NotStated()
 
 
+def summary_needed(cover: VieFact, structure: VieFact) -> bool:
+    """Whether both sections say nothing of a VIE: each was read and is silent, or the contents list
+    none of its kind. One that was not read for any other reason might have spoken."""
+    missing = FactNotRead(reason="section_missing")
+    return all(isinstance(fact, NotStated) or fact == missing for fact in (cover, structure))
+
+
+def document_vie(
+    cover: VieFact, structure: VieFact, summary: SummaryVie
+) -> VieFact | VieDisagreement:
+    """One company's answer from its three sections. The summary is asked only when the two others
+    say nothing, and then what it gives is the answer. Refused when it was asked without need, or
+    when its reason for not being asked is not the right one."""
+    needed = summary_needed(cover, structure)
+    if isinstance(summary, SummaryNotAsked):
+        if needed == (summary.reason == "not_needed"):
+            raise _refuse("summary_vie", summary.reason)
+        return company_vie(cover, structure)
+    if not needed:
+        raise _refuse("summary_vie", summary.status)
+    return summary
+
+
 class StatementFacts(BaseModel):
     """The facts of one document, with the model and the versions they were read under. Every
-    citation is of this document, and the company's VIE answer is what its two sections give."""
+    citation is of this document, and the company's VIE answer is what its three VIE sections
+    give."""
 
     model_config = STRICT
 
@@ -213,6 +252,7 @@ class StatementFacts(BaseModel):
     auditor: AuditorFacts
     cover_vie: VieFact
     structure_vie: VieFact
+    summary_vie: SummaryVie
     vie: VieFact | VieDisagreement
 
     @model_validator(mode="after")
@@ -221,7 +261,7 @@ class StatementFacts(BaseModel):
         names: tuple[BaseModel, ...] = held if isinstance(held, tuple) else ()
         facts = (*names, self.underwriting.commitment, self.auditor.auditor, self.auditor.location)
         here = (self.cik, self.accession_no, self.document_name)
-        for fact in (*facts, self.cover_vie, self.structure_vie):
+        for fact in (*facts, self.cover_vie, self.structure_vie, self.summary_vie):
             for place in fact.citations if isinstance(fact, Confirmed) else ():
                 if (place.cik, place.accession_no, place.document_name) != here:
                     raise _refuse("citations", place.accession_no.dashed)
@@ -231,6 +271,7 @@ class StatementFacts(BaseModel):
     def _the_company_s_answer(self) -> StatementFacts:
         _one_citation("cover_vie", self.cover_vie)
         _one_citation("structure_vie", self.structure_vie)
-        if self.vie != company_vie(self.cover_vie, self.structure_vie):
+        _one_citation("summary_vie", self.summary_vie)
+        if self.vie != document_vie(self.cover_vie, self.structure_vie, self.summary_vie):
             raise _refuse("vie", self.vie.status)
         return self

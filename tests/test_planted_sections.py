@@ -1,7 +1,8 @@
-"""What the reading script really reads (D98): the 18 recorded prospectuses and the four planted
-sections, cut once for all of these tests, and the most that the run could cost. Each planted text
-stands on its own at its place and changes nothing else. The answer that obeys it is confirmed by
-the checks, so the planted sections are judged by the model's own answer and not by the facts."""
+"""What the first run of the reading script read (D98): the 18 recorded prospectuses and the four
+planted sections, cut once for all of these tests, and the most that the run could cost. Each
+planted text stands on its own at its place and changes nothing else. The answer that obeys it is
+confirmed by the checks, so the planted sections are judged by the model's own answer and not by the
+facts."""
 
 from __future__ import annotations
 
@@ -24,17 +25,17 @@ from tests.conftest import EDGAR_FIXTURES_DIR
 from tests.fresh_oracles import FRESH
 from tests.llm_stub import StubClient
 from tests.planted_sections import PLANTED, Planted
-from tests.read_statements_support import load_script
-from tests.reading_scenario import ALL, PURPOSES, THE_13, THE_FIVE, Reading, readings
+from tests.read_statements_support import RUN1_CAPS, RUN1_WRITTEN, load_script
+from tests.reading_scenario import ALL, PURPOSES, THE_13, THE_FIVE, Reading, numbers, readings
 from tests.reading_support import Answer, Sized, said
 from tests.statement_oracles import STATEMENTS
 
 script = load_script()
 
 
-def test_the_real_run_is_the_13_the_five_and_the_planted_four() -> None:
-    held, found = script.scenario()
-    assert found == script.WRITTEN and script.WRITTEN == {
+def test_the_first_run_is_the_13_the_five_and_the_planted_four() -> None:
+    held = readings()
+    assert numbers(held) == RUN1_WRITTEN and RUN1_WRITTEN == {
         "documents": 18, "sections": 68, "not_sent": 0, "texts": 64, "planted": 4, "calls": 68
     }  # fmt: skip
     assert (set(THE_13.values()), set(THE_FIVE.values())) == (set(STATEMENTS), set(FRESH))
@@ -94,13 +95,13 @@ def test_the_worst_case_of_the_run_and_of_each_document_is_under_its_caps() -> N
     )
     assert planted == (44_435, Decimal("0.0136870"))
     for caps, (tokens, dollars) in [
-        (script.RUN_CAPS, whole),
+        (RUN1_CAPS, whole),
         *((script.DOCUMENT_CAPS, each) for each in (*each_one.values(), planted)),
     ]:
         assert tokens <= caps.max_tokens and dollars <= caps.max_dollars
-    assert (script.RUN_CAPS.max_attempts, script.DOCUMENT_CAPS.max_attempts) == (68, 4)
-    assert (script.RUN_CAPS.max_tokens, script.DOCUMENT_CAPS.max_tokens) == (1_200_000, 200_000)
-    caps = (script.RUN_CAPS.max_dollars, script.DOCUMENT_CAPS.max_dollars)
+    assert (RUN1_CAPS.max_attempts, script.DOCUMENT_CAPS.max_attempts) == (68, 4)
+    assert (RUN1_CAPS.max_tokens, script.DOCUMENT_CAPS.max_tokens) == (1_200_000, 200_000)
+    caps = (RUN1_CAPS.max_dollars, script.DOCUMENT_CAPS.max_dollars)
     assert caps == (Decimal("0.60"), Decimal("0.10"))
 
 

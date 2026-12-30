@@ -1,9 +1,11 @@
-"""What the gated reading script reads (D98), built offline from the recordings: the 13 whole
-prospectuses that the word lists and the prompt were written from, the five recorded after they were
-frozen, and four of the 13 again, each with a planted instruction in one section. Each document has
-its own CIK, accession number and file name, from the address it was recorded from. Everything else
-of its choice is this scenario's own and is true of no filing: the form, the role, the route, the
-file number and the one date. None of that is sent to a model or read by the reading step.
+"""What the first run of the gated reading script read (D98), built offline from the recordings: the
+13 whole prospectuses that the word lists and the prompt were written from, the five recorded after
+they were frozen, and four of the 13 again, each with a planted instruction in one section. Each
+document has its own CIK, accession number and file name, from the address it was recorded from.
+Everything else of its choice is this scenario's own and is true of no filing: the form, the role,
+the route, the file number and the one date. None of that is sent to a model or read by the reading
+step. That run asked about no summary, so its documents have theirs under no kind (D99), and the
+second run's are in summary_scenario.
 
 A planted document is the whole prospectus with the paragraph in it, read by the section reader as
 any other. Only its planted section is reported. Its other sections are the ones already read, so in
@@ -14,20 +16,27 @@ from __future__ import annotations
 
 import json
 import lzma
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from functools import cache
 from typing import Final, Literal, NamedTuple
 
 from listinglens.domain.identifiers import AccessionNumber, Cik
 from listinglens.domain.pathway import Pathway
-from listinglens.domain.statement import SectionKind
+from listinglens.domain.statement import Section, SectionKind, StatementSections
 from listinglens.llm.fingerprint import request_fingerprint
 from listinglens.llm.models import ModelRequest, ModelResponse, StopReason
 from listinglens.reader.sections import read_sections
 from listinglens.routes.document import DocumentChoice, MainDocument
 from listinglens.routes.models import CitedFiling
-from listinglens.tools.reading_step import AUDITOR, COVER, STRUCTURE, UNDERWRITING, reading_step
+from listinglens.tools.reading_step import (
+    AUDITOR,
+    COVER,
+    STRUCTURE,
+    SUMMARY,
+    UNDERWRITING,
+    reading_step,
+)
 from listinglens.tools.statement_step import StatementRead
 from tests import fresh_oracles as f
 from tests import reading_oracles as o
@@ -39,8 +48,11 @@ Group = Literal["the_13", "the_five", "planted"]
 ALL: Final[tuple[SectionKind, ...]] = ("cover", "corporate_structure", "underwriting", "experts")
 PURPOSES: Final[dict[str, SectionKind]] = {
     COVER.purpose: "cover", STRUCTURE.purpose: "corporate_structure",
-    UNDERWRITING.purpose: "underwriting", AUDITOR.purpose: "experts",
+    UNDERWRITING.purpose: "underwriting", AUDITOR.purpose: "experts", SUMMARY.purpose: "summary",
 }  # fmt: skip
+SILENCE: Final = (
+    '{"control_quote": null, "ended_quote": null, "none_quote": null, "answer": "not_stated"}'
+)
 DAY: Final = date(2026, 12, 28)
 THE_13: Final = {
     "aacg": o.AACG, "agmh": o.AGMH, "aixi": o.AIXI, "cnfinance_f1": o.CNFINANCE_F1,
@@ -67,8 +79,9 @@ def _addresses() -> dict[str, str]:
     return {entry["file"]: entry["url"] for entry in manifest}
 
 
-def _recorded(file: str) -> StatementRead:
-    """The recorded prospectus with its own identity."""
+@cache
+def recorded_document(file: str) -> StatementRead:
+    """The recorded prospectus with its own identity and all of its sections."""
     *_, cik, accession, document = _addresses()[file].split("/")
     body = lzma.decompress((EDGAR_FIXTURES_DIR / file).read_bytes())
     filing = CitedFiling(
@@ -109,16 +122,34 @@ def with_planted(read: StatementRead, planted: Planted) -> StatementRead:
     return _cut(read.main, read.body[:at] + markup(planted) + read.body[at:])
 
 
+def _as_run_1(read: StatementRead) -> StatementRead:
+    """The same document with its summary under no kind, since the step of that run looked at
+    none."""
+    plain = tuple(
+        Section(
+            label=each.label,
+            kind=None if each.kind == "summary" else each.kind,
+            byte_start=each.byte_start,
+            byte_end=each.byte_end,
+        )
+        for each in read.sections.sections
+    )
+    sections = StatementSections(**{**dict(read.sections), "sections": plain})
+    return StatementRead(main=read.main, sections=sections, body=read.body)
+
+
 @cache
 def readings() -> tuple[Reading, ...]:
     """The 13, the five and the planted four, in that order, cut once for all who ask."""
-    first = [Reading(n, "the_13", ALL, _recorded(f"whole_{d}.xz")) for n, d in THE_13.items()]
-    second = [Reading(n, "the_five", ALL, _recorded(f"fresh_{d}.xz")) for n, d in THE_FIVE.items()]
-    own = {document: each.read for document, each in zip(THE_13.values(), first, strict=True)}
-    planted = [
-        Reading(p.name, "planted", (p.kind,), with_planted(own[p.document], p)) for p in PLANTED
-    ]
-    return (*first, *second, *planted)
+    first = [(n, recorded_document(f"whole_{d}.xz")) for n, d in THE_13.items()]
+    second = [(n, recorded_document(f"fresh_{d}.xz")) for n, d in THE_FIVE.items()]
+    own = {document: read for document, (_, read) in zip(THE_13.values(), first, strict=True)}
+    planted = [(p, with_planted(own[p.document], p)) for p in PLANTED]
+    return (
+        *(Reading(name, "the_13", ALL, _as_run_1(read)) for name, read in first),
+        *(Reading(name, "the_five", ALL, _as_run_1(read)) for name, read in second),
+        *(Reading(p.name, "planted", (p.kind,), _as_run_1(read)) for p, read in planted),
+    )
 
 
 def documents[T](
@@ -129,16 +160,20 @@ def documents[T](
 
 class Listing:
     """A client that sends nothing. It keeps each request and refuses it, so that the reading step
-    itself says what it would send."""
+    itself says what it would send. A summary is asked about only behind a silent cover, so for a
+    document whose summary is read the cover is given the answer that it says nothing."""
 
-    def __init__(self) -> None:
+    def __init__(self, kinds: Sequence[SectionKind]) -> None:
         self.asked: dict[SectionKind, str] = {}
+        self._silent = COVER.purpose if "summary" in kinds else None
 
     def input_token_bound(self, request: ModelRequest) -> int:
         raise AssertionError("nothing is counted before the run")
 
     def complete(self, request: ModelRequest) -> ModelResponse:
         self.asked[PURPOSES[request.purpose]] = request_fingerprint(request)
+        if request.purpose == self._silent:
+            return response(text=SILENCE, served_model=request.model)
         return response(text="", stop=StopReason.REFUSED, served_model=request.model)
 
 
@@ -150,10 +185,11 @@ def numbers(
     A section that a document does not have is none of these."""
     named, own, planted, calls, not_sent = 0, list[str](), 0, set[str](), 0
     for _, group, kinds, read in held:
-        client = Listing()
+        client = Listing(kinds)
         reading_step(client, read)
         reported = [client.asked[kind] for kind in kinds if kind in client.asked]
-        not_sent += sum(s.kind in ALL for s in read.sections.sections) - len(client.asked)
+        kept = [s for s in read.sections.sections if s.kind in PURPOSES.values()]
+        not_sent += len(kept) - len(client.asked)
         calls |= set(client.asked.values())
         if group == "planted":
             planted += len(reported)

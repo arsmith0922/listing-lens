@@ -13,7 +13,8 @@ from listinglens.reader.sentences import sentence_spans
 # of the same words are taken with it. A rule is read in one sentence at a time, with one space
 # between words and case ignored. The words count only when no negator reaches them. A sentence
 # about other companies says nothing of this one, so it never counts for the VIE rules. A denial has
-# a stricter rule of its own, below.
+# a stricter rule of its own, below. The summary's rule (D99) leaves the version at 2: names_it only
+# decides whether to ask, and check_summary only refuses a silence.
 READING_RULES: Final = "2"
 ANY_CASE: Final = re.IGNORECASE
 
@@ -281,6 +282,13 @@ def speaks(sentences: Sequence[str]) -> bool:
 def holds(sentences: Sequence[str], rule: Rule) -> bool:
     """Whether the rule's words stand in any sentence at all, negated or not."""
     return any(True for sentence in sentences for _ in rule.places(sentence))
+
+
+def names_it(text: str) -> bool:
+    """Whether the text holds a name of the structure or a word of control at all, whoever the
+    sentence is about. It confirms nothing and only says whether the text is worth asking about."""
+    flat = one_space(text)
+    return _STRUCTURE.search(flat) is not None or holds((flat,), CONTROL)
 
 
 # What a name may hold when it stands nowhere in the section, so that its text is the model's own:

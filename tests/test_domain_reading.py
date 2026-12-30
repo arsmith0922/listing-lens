@@ -18,6 +18,7 @@ from listinglens.domain.reading import (
     FactNotRead,
     NotStated,
     StatementFacts,
+    SummaryNotAsked,
     Unconfirmed,
     UnderwritingFacts,
     Unproven,
@@ -83,6 +84,7 @@ def _facts(**changed: object) -> StatementFacts:
         "auditor": AuditorFacts(auditor=_name("Alder LLP"), location=_name("Oxford")),
         "cover_vie": _yes("uses_one"),
         "structure_vie": SILENT,
+        "summary_vie": SummaryNotAsked(reason="not_needed"),
         "vie": _yes("uses_one"),
     }
     return StatementFacts.model_validate({**held, **changed})

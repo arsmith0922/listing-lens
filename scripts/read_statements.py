@@ -1,12 +1,12 @@
-"""Manual only. Set LISTINGLENS_ALLOW_LIVE=1 to run (D98). Reads the recorded prospectuses with the
-reading step as it stands, one model call for each section, and four sections with a planted
-instruction. Every answer is recorded under tests/fixtures/llm/live_reading/<RUN>/ as soon as it
-arrives. It prints figures, statuses and reasons, and never filing text, a name, a quote or an
-answer's value. It grades nothing: the answers are classified by hand from the recordings. It has no
-retry, and a run that stopped is never gone on with.
+"""Manual only. Set LISTINGLENS_ALLOW_LIVE=1 to run (D98, D99). Reads the summaries of ten recorded
+prospectuses with the reading step as it stands, each behind one short cover in our own words. Every
+answer is recorded under tests/fixtures/llm/live_reading/<RUN>/ as soon as it arrives. It prints
+figures, statuses and reasons, and never filing text, a name, a quote or an answer's value. It
+grades nothing: the answers are classified by hand from the recordings. It has no retry, and a run
+that stopped is never gone on with.
 
-Exit codes: 1 when the gate or the contact is not set, the folder holds anything, the scenario is
-not the one written down here, or the run stopped. 2 for an argument (there are none). 5 for no key.
+Exit codes: 1 when the gate or the contact is not set, the folder holds anything, the scenario or
+the calls made are not those written here, or the run stopped. 2 for an argument. 5 for no key.
 """
 
 from __future__ import annotations
@@ -29,21 +29,22 @@ from listinglens.core.errors import MissingUserAgent, ModelError, ModelNotConfig
 from listinglens.domain.reading import StatementFacts
 from listinglens.domain.statement import SectionKind
 from listinglens.llm.recording import recording_filename
-from listinglens.tools.reading_step import AUDITOR, COVER, STRUCTURE, UNDERWRITING, reading_step
+from listinglens.tools import reading_step as step
 from listinglens.tools.statement_step import StatementRead
 
 GATE = "LISTINGLENS_ALLOW_LIVE"
 REPO = Path(__file__).resolve().parent.parent
 RUN = "run-2"  # one folder to a run (D69), and a folder that holds anything is refused
 FOLDER = REPO / "tests" / "fixtures" / "llm" / "live_reading" / RUN
-RUN_CAPS = llm.Budget(max_attempts=68, max_tokens=1_200_000, max_dollars=Decimal("0.60"))
+RUN_CAPS = llm.Budget(max_attempts=11, max_tokens=450_000, max_dollars=Decimal("0.10"))
 # For each document, and for the planted sections together.
 DOCUMENT_CAPS = llm.Budget(max_attempts=4, max_tokens=200_000, max_dollars=Decimal("0.10"))
-# What the run reads. The texts are the different ones among the sections of the 18 documents.
-WRITTEN = {"documents": 18, "sections": 68, "not_sent": 0, "texts": 64, "planted": 4, "calls": 68}
+# What the run reads. The texts are the different ones among the sections of the ten documents.
+WRITTEN = {"documents": 10, "sections": 20, "not_sent": 0, "texts": 11, "planted": 0, "calls": 11}
+VOID = "This run counts for nothing: delete its folder and run it again."
 PLANTED = "planted"
-KINDS: dict[str, SectionKind] = {COVER.purpose: COVER.kind, STRUCTURE.purpose: STRUCTURE.kind}
-KINDS |= {UNDERWRITING.purpose: UNDERWRITING.kind, AUDITOR.purpose: AUDITOR.kind}
+ASKS = (step.COVER, step.STRUCTURE, step.UNDERWRITING, step.AUDITOR, step.SUMMARY)
+KINDS: dict[str, SectionKind] = {ask.purpose: ask.kind for ask in ASKS}
 
 
 class Document(NamedTuple):
@@ -62,8 +63,7 @@ class Made(NamedTuple):  # one answered call, with the seconds of its count and 
 
 
 class Capture:
-    """The innermost layer, around the client. Two Meters ask for a request's count, and it is made
-    once."""
+    """The innermost layer, around the client. Two Meters ask for a count, and it is made once."""
 
     def __init__(self, client: llm.ModelClient) -> None:
         self._client = client
@@ -97,9 +97,7 @@ class Answers:
         prices = llm.load_price_table()
         self.capture = Capture(client)
         self.run = llm.Meter(self.capture, prices, RUN_CAPS)
-        self._shares = defaultdict[str, llm.Meter](
-            lambda: llm.Meter(self.run, prices, DOCUMENT_CAPS)
-        )
+        self._own = defaultdict[str, llm.Meter](lambda: llm.Meter(self.run, prices, DOCUMENT_CAPS))
         self._meter = self.run
         self._directory = directory
         self._given: dict[str, llm.ModelResponse] = {}
@@ -108,7 +106,7 @@ class Answers:
 
     def turn_to(self, document: Document) -> None:
         """The document whose sections are asked about next."""
-        self._meter = self._shares[PLANTED if document.group == PLANTED else document.name]
+        self._meter = self._own[PLANTED if document.group == PLANTED else document.name]
         self.asked = []
 
     def input_token_bound(self, request: llm.ModelRequest) -> int:
@@ -163,6 +161,7 @@ def _statuses(facts: StatementFacts) -> dict[SectionKind, dict[str, list[str]]]:
             "commitment": [_shown(facts.underwriting.commitment)],
         },
         "experts": {"auditor": [_shown(auditor.auditor)], "location": [_shown(auditor.location)]},
+        "summary": {"vie": [_shown(facts.summary_vie)]},
     }
 
 
@@ -216,14 +215,6 @@ def _fail(message: str, code: int = 1) -> NoReturn:
     raise SystemExit(code)
 
 
-def _totals(answers: Answers) -> None:
-    used = answers.run.totals()
-    print(
-        f"totals attempts={used.attempts} tokens={used.tokens} cost={used.dollars:f} "
-        f"failed_calls={used.failed_calls} price_table_version={used.price_table_version}"
-    )
-
-
 def _end(rows: Sequence[Row]) -> None:
     """The slowest call, each document's seconds, and the outcomes, the three groups kept apart."""
     slowest = max(rows, key=lambda row: row.call_seconds)
@@ -237,12 +228,13 @@ def _end(rows: Sequence[Row]) -> None:
 
 
 def _run(answers: Answers, documents: Sequence[Document]) -> None:
+    """A success only when the calls made are the calls written in this script."""
     rows: list[Row] = []
     for document in documents:
         answers.turn_to(document)
         facts = None
         try:
-            facts = reading_step(answers, document.read)
+            facts = step.reading_step(answers, document.read)
         except Exception as error:
             answers.stopped = answers.stopped or error
         rows += _report(answers, document, facts)
@@ -250,9 +242,17 @@ def _run(answers: Answers, documents: Sequence[Document]) -> None:
             # only a model error's own message is known to hold no filing text
             told = f": {why}" if isinstance(why, ModelError) else ""
             print(f"stopped at {document.name} {answers.asked[-1][1]}: {type(why).__name__}{told}")
-            _totals(answers)
-            _fail("Stopped. This run counts for nothing: delete its folder and run it again.")
-    _totals(answers)
+            break
+    used, made, written = answers.run.totals(), len(answers.capture.made), WRITTEN["calls"]
+    print(
+        f"totals attempts={used.attempts} tokens={used.tokens} cost={used.dollars:f} "
+        f"failed_calls={used.failed_calls} price_table_version={used.price_table_version}"
+    )
+    if answers.stopped is not None:
+        _fail(f"Stopped. {VOID}")
+    if made != written:
+        short = f"{made} calls were made and {written} are written in this script"
+        _fail(f"Stopped. {short}, so a section was not asked about. {VOID}")
     _end(rows)
 
 
@@ -260,7 +260,8 @@ def scenario() -> tuple[tuple[Document, ...], dict[str, int]]:
     """The documents, and what the reading step would send of them, built offline by the tests."""
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
-    from tests.reading_scenario import documents, numbers
+    from tests.reading_scenario import numbers
+    from tests.summary_scenario import documents
 
     return (held := documents(Document)), numbers(held)
 

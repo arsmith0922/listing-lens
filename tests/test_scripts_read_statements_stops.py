@@ -27,6 +27,7 @@ from tests.llm_factory import response
 from tests.read_statements_support import (
     CANARY,
     CONTACT,
+    RUN1_CAPS,
     SENT,
     Client,
     Ran,
@@ -117,9 +118,12 @@ def test_each_cap_stops_the_run_before_the_call_that_could_pass_it(
     whose: str,
     cap: str,
 ) -> None:
-    monkeypatch.setattr(script, whose, SMALL[cap])
+    monkeypatch.setattr(
+        script, whose, SMALL[cap]
+    )  # run() sets the run's own caps from its argument
     client = Client()
-    ran = run(monkeypatch, tmp_path, client)
+    caps = SMALL[cap] if whose == "RUN_CAPS" else RUN1_CAPS
+    ran = run(monkeypatch, tmp_path, client, caps=caps)
     lines = stopped(ran, client, capsys.readouterr(), 2, ("one", "underwriting"))
     assert len(client.sent) == 2 and f": BudgetExceeded: The {cap} cap" in lines[-2]
     # the document's cap is looked at first, so the run's Meter never sees that call

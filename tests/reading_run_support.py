@@ -26,7 +26,7 @@ from tests import fresh_facts_oracles as fresh
 from tests import reading_oracles as first
 from tests import reading_oracles_vie as vie
 from tests.planted_sections import PLANTED
-from tests.read_statements_support import load_script, run
+from tests.read_statements_support import RUN1_WRITTEN, run
 from tests.reading_classification_run1 import Class, Judged
 from tests.reading_scenario import PURPOSES, THE_13, THE_FIVE, Reading, readings
 
@@ -86,7 +86,7 @@ def replay_of(held: Sequence[Recording]) -> Replay:
         pytest.MonkeyPatch.context() as patch,
         redirect_stdout(shown),
     ):
-        ran = run(patch, Path(folder), client, readings(), written=load_script().WRITTEN)
+        ran = run(patch, Path(folder), client, readings(), written=RUN1_WRITTEN)
     names = [each.name for each in readings()]
     facts = dict(zip(names, ran.facts, strict=False))
     return Replay(ran.code, shown.getvalue().splitlines(), facts, client.fake.unused())

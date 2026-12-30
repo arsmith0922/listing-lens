@@ -64,8 +64,9 @@ def test_the_script_imports_no_provider_or_http_code_and_no_sibling_script() -> 
 
 def test_the_tests_are_imported_only_inside_the_scenario_and_no_oracle_at_all() -> None:
     assert not [name for name in top_level_imports(TEXT) if name.split(".")[0] == "tests"]
-    assert imported_inside(TEXT) == {"tests.reading_scenario"}
-    assert "oracle" not in TEXT and "reading_scenario import documents, numbers" in TEXT
+    assert imported_inside(TEXT) == {"tests.reading_scenario", "tests.summary_scenario"}
+    assert "oracle" not in TEXT and "from tests.reading_scenario import numbers\n" in TEXT
+    assert "from tests.summary_scenario import documents\n" in TEXT
 
 
 def test_no_request_is_made_in_a_loop_so_there_is_no_retry() -> None:

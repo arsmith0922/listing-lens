@@ -3,7 +3,15 @@ from __future__ import annotations
 from typing import Final
 
 from listinglens.domain.citation import PassageLocator
-from listinglens.domain.reading import Confirmed, Unconfirmed, Unproven, VieAnswer, VieFact
+from listinglens.domain.reading import (
+    Confirmed,
+    FactNotRead,
+    NotStated,
+    Unconfirmed,
+    Unproven,
+    VieAnswer,
+    VieFact,
+)
 from listinglens.reader import fact_words as w
 from listinglens.reader.fact_checks import Read, ready, silent
 from listinglens.reader.fact_forms import VieForm
@@ -91,3 +99,15 @@ def check_vie(form: VieForm, held: Searchable, source: Source) -> VieFact:
     else:
         return Confirmed[VieAnswer](answer=form.answer, citations=(found,))
     return Unconfirmed[VieAnswer](claimed=form.answer, reason=reason)
+
+
+def check_summary(form: VieForm, held: Searchable, source: Source) -> VieFact:
+    """The VIE check, and one rule more: a silence is not believed either when a sentence about this
+    company plainly denies the structure."""
+    fact = check_vie(form, held, source)
+    if isinstance(fact, NotStated) and any(
+        w.clean_denial(sentence) and not w.about_others(sentence)
+        for sentence in w.sentences_of(held.text)
+    ):
+        return FactNotRead(reason="not_silent")
+    return fact

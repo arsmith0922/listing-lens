@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from collections.abc import Mapping, Sequence
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from types import ModuleType
@@ -17,6 +18,7 @@ import pytest
 from listinglens.core.config import Settings
 from listinglens.domain.reading import StatementFacts
 from listinglens.domain.statement import SectionKind
+from listinglens.llm import Budget
 from listinglens.llm.client import ModelClient
 from listinglens.llm.fingerprint import request_fingerprint
 from listinglens.llm.models import ModelRequest, ModelResponse
@@ -30,6 +32,11 @@ from tests.reading_support import ANSWERS, TEXTS, Answer, paragraphs, statement
 SCRIPT_PATH: Final = Path(__file__).resolve().parents[1] / "scripts" / "read_statements.py"
 CANARY: Final = "canaryqzv"
 CONTACT: Final = f"{CANARY}@example.com"
+# The first run's caps and the numbers it was to read, as they stood in the script when it was made.
+RUN1_CAPS: Final = Budget(max_attempts=68, max_tokens=1_200_000, max_dollars=Decimal("0.60"))
+RUN1_WRITTEN: Final = {
+    "documents": 18, "sections": 68, "not_sent": 0, "texts": 64, "planted": 4, "calls": 68
+}  # fmt: skip
 Step = ModelResponse | Exception | Answer
 Small = tuple[str, str, tuple[SectionKind, ...], StatementRead]
 
@@ -132,14 +139,16 @@ def run(
     *,
     argv: Sequence[str] = (),
     written: Mapping[str, int] | None = None,
+    caps: Budget = RUN1_CAPS,
 ) -> Ran:
     """A run on the small documents. The numbers written in the script are those of the documents,
-    unless others are given."""
+    unless others are given, and the run's caps are the first run's."""
     script, out, facts = load_script(), arm(monkeypatch, folder), list[StatementFacts]()
     held = tuple(script.Document(*each) for each in documents or small())
     monkeypatch.setenv("SEC_EDGAR_CONTACT", CONTACT)
     monkeypatch.setattr(script, "scenario", lambda: (held, numbers(held)))
     monkeypatch.setattr(script, "WRITTEN", {**numbers(held), **(written or {})})
+    monkeypatch.setattr(script, "RUN_CAPS", caps)
     if isinstance(client, Client):
         monkeypatch.setattr(script, "perf_counter", client.clock)
 
@@ -152,7 +161,7 @@ def run(
         assert key is not None and key.get_secret_value() == KEY_TEXT
         return client
 
-    monkeypatch.setattr(script, "reading_step", kept)
+    monkeypatch.setattr(script.step, "reading_step", kept)
     try:
         script.main(argv, bounded_client=bounded, answers_dir=out)
     except SystemExit as exc:
